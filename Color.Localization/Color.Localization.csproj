@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Color.Localization</RootNamespace>
+    <AssemblyName>Color.Localization</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Translations\**\*.toml" />
+    <AdditionalFiles Include="Translations\color.toml" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Echoes" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Echoes.Generator" Version="0.5.0" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

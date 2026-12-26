@@ -1,0 +1,6 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Color.Views.RecentColorButton">
+  <Button x:Name="ButtonView" Width="24" Height="24" MinWidth="22" MinHeight="22" Padding="0"
+          Margin="0,0,6,2" CornerRadius="6" BorderThickness="1" Click="OnClick" />
+</UserControl>
