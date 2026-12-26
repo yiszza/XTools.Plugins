@@ -1,0 +1,104 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Scoped to the plugin root. The host supplies the page, text and accent brushes. -->
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="PluginDangerBrush" Color="#B42318" />
+          <SolidColorBrush x:Key="PluginOnAccentBrush" Color="#FFFFFF" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="PluginDangerBrush" Color="#FF9999" />
+          <SolidColorBrush x:Key="PluginOnAccentBrush" Color="#10202A" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <Style Selector="Border.card">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Background" Value="{DynamicResource XFCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource XFCardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BoxShadow" Value="0 1 3 0 #0A000000" />
+  </Style>
+  <Style Selector="Border.editor:focus-within">
+    <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentBrush}" />
+  </Style>
+  <Style Selector="Border.headingIcon">
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource XToolsAccentSoftBrush}" />
+  </Style>
+  <Style Selector="TextBlock.glyph">
+    <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.headingIcon TextBlock.glyph">
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="Foreground" Value="{DynamicResource XToolsAccentTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.panelTitle">
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="TextBlock.cardTitle">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Keep the Fluent control template for focus, hover, disabled and pressed states. -->
+  <Style Selector="Button.action">
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.action.accent">
+    <Setter Property="Background" Value="{DynamicResource XToolsAccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource PluginOnAccentBrush}" />
+  </Style>
+  <Style Selector="Button.action.small">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Padding" Value="9,2" />
+  </Style>
+  <Style Selector="Button.action.icon">
+    <Setter Property="Width" Value="32" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+    <Setter Property="FontSize" Value="15" />
+  </Style>
+  <Style Selector="Button.action.quiet">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+  </Style>
+  <Style Selector="Button.action.quiet:pointerover">
+    <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+  </Style>
+  <Style Selector="ComboBox.field">
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+</Styles>
