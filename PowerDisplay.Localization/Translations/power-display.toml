@@ -1,0 +1,54 @@
+[echoes_config]
+generated_class_name = "Strings"
+generated_namespace = "PowerDisplay.Localization"
+
+[translations]
+
+# Plugin lifecycle
+plugin_not_initialized = "The plugin is not initialized."
+
+# Display service messages
+no_ddcci_display = "No DDC/CI display with brightness control found"
+brightness_value = "Brightness {0}"
+read_brightness_failed = "failed to read current brightness"
+write_failed = "write failed"
+write_failed_error = "Write failed (error {0})"
+display_fallback_name = "Display {0}"
+watcher_start_timeout = "The display event watcher thread did not start in time."
+display_disconnected = "Display disconnected"
+
+# Panel static copy
+panel_title = "Display Brightness"
+panel_desc = "Adjust each DDC/CI display's brightness directly"
+refresh = "Refresh"
+back = "Back"
+linked_label = "Link displays"
+restore_label = "Restore after wake"
+brightness_aria = "Brightness"
+
+# Panel dynamic copy
+detecting_displays = "Detecting displays…"
+detecting_displays_again = "Detecting displays…"
+no_display_hint = "No DDC/CI display with brightness control found.\nMake sure DDC/CI is enabled in the monitor OSD menu and the display is connected over HDMI, DisplayPort or USB-C. Built-in laptop panels usually do not use DDC/CI."
+slider_hint = "Release a slider to write it to the display; DDC/CI usually takes 0.1-0.5 s to respond."
+detection_finished = "Detection finished: {0} display(s)"
+monitor_error = "{0}: {1}"
+linked_on = "Linked mode on: dragging any brightness slider moves every display"
+linked_off = "Linked mode off"
+restore_on = "Enabled: restore the last written brightness after wake or display changes"
+restore_off = "Disabled: brightness is not restored after wake or display changes"
+
+# Quick brightness results command
+brightness_label = "Brightness"
+all_displays_title = "All displays → {0} {1}%"
+apply_all_subtitle = "Press Enter to apply to every display"
+monitor_title = "{0} → {1} {2}%"
+apply_subtitle = "Press Enter to apply"
+current_title = "{0} · {1} {2}%"
+current_subtitle = "Type \"brightness 70\" to set it directly"
+display_gone = "The display is gone"
+set_single_ok = "{0} set to {1}%"
+set_single_failed = "Failed: {0}"
+set_all_ok = "{0} set to {1}% on {2} displays"
+set_some_failed = "{0} display(s) failed: {1}"
+adjust_failed = "Brightness adjust failed: {0}"

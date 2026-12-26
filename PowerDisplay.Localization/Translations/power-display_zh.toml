@@ -1,0 +1,48 @@
+# 插件生命周期
+plugin_not_initialized = "插件尚未初始化。"
+
+# 显示器服务提示
+no_ddcci_display = "未发现可调节亮度的 DDC/CI 显示器"
+brightness_value = "亮度 {0}"
+read_brightness_failed = "读取当前亮度失败"
+write_failed = "写入失败"
+write_failed_error = "写入失败（错误 {0}）"
+display_fallback_name = "显示器 {0}"
+watcher_start_timeout = "显示事件监听线程未能在限定时间内启动。"
+display_disconnected = "显示器已断开"
+
+# 面板静态文案
+panel_title = "显示器亮度"
+panel_desc = "通过 DDC/CI 直接调节每台显示器的亮度"
+refresh = "刷新"
+back = "返回"
+linked_label = "联动调节"
+restore_label = "唤醒后恢复上次亮度"
+brightness_aria = "亮度"
+
+# 面板动态文案
+detecting_displays = "正在检测显示器…"
+detecting_displays_again = "正在重新检测显示器…"
+no_display_hint = "未发现支持亮度调节的 DDC/CI 显示器。\n请确认显示器已开启 DDC/CI（一般在显示器 OSD 菜单的「其他设置 / 系统」里），并已用 HDMI、DisplayPort 或 USB-C 连接。笔记本内置屏幕通常不走 DDC/CI。"
+slider_hint = "拖动滑块后松开即写入显示器；DDC/CI 响应通常有 0.1～0.5 秒延迟。"
+detection_finished = "检测完成：{0} 台显示器"
+monitor_error = "{0}：{1}"
+linked_on = "联动调节已开启：拖动任一亮度滑块会同步所有显示器"
+linked_off = "联动调节已关闭"
+restore_on = "已开启：显示器唤醒或切换后恢复上次写入的亮度"
+restore_off = "已关闭：唤醒或切换后不再自动恢复亮度"
+
+# 亮度快捷设置结果命令
+brightness_label = "亮度"
+all_displays_title = "全部显示器 → {0} {1}%"
+apply_all_subtitle = "按 Enter 立即设置所有显示器"
+monitor_title = "{0} → {1} {2}%"
+apply_subtitle = "按 Enter 立即设置"
+current_title = "{0} · {1} {2}%"
+current_subtitle = "输入「亮度 70」可直接设置"
+display_gone = "显示器已断开"
+set_single_ok = "{0}已设置为 {1}%"
+set_single_failed = "设置失败：{0}"
+set_all_ok = "已把 {2} 台显示器的{0}设为 {1}%"
+set_some_failed = "有 {0} 台显示器设置失败：{1}"
+adjust_failed = "调节亮度失败：{0}"

@@ -1,0 +1,120 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:PowerDisplay.Localization"
+             xmlns:echoes="using:Echoes"
+             x:Class="PowerDisplay.Views.DisplayPanelView"
+             FontFamily="Segoe UI Variable Text, Segoe UI"
+             FontSize="14">
+  <UserControl.Styles>
+    <StyleInclude Source="/Shared/FluentPanel.axaml" />
+    <!-- 与宿主设置页相同的 Fluent 皮肤：平面页底、8px 圆角卡片、32px 控件、强调色开关。 -->
+    <!-- The same Fluent skin as the host settings pages: flat page, 8 px cards, 32 px controls, accent switches. -->
+    <Style Selector="TextBlock.panelDesc">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,1,0,0" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.optionLabel">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.statusText">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.statusText.error">
+      <Setter Property="Foreground" Value="{DynamicResource PluginDangerBrush}" />
+    </Style>
+
+    <!-- Fluent 开关：40×20 轨道，未选中是 1px 灰描边 + 灰圆点，选中换成强调色（与宿主设置页一致）。 -->
+    <!-- Fluent switch: 40x20 track with a 1 px grey outline and thumb when off, accent colour when on (same as the host). -->
+    <Style Selector="ToggleButton.switch">
+      <Setter Property="Width" Value="40" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="Track"
+                  Width="40"
+                  Height="20"
+                  CornerRadius="10"
+                  Background="Transparent"
+                  BorderBrush="{DynamicResource XFTextSecondaryBrush}"
+                  BorderThickness="1">
+            <Ellipse x:Name="Thumb"
+                     Width="12"
+                     Height="12"
+                     Fill="{DynamicResource XFTextSecondaryBrush}"
+                     HorizontalAlignment="Left"
+                     VerticalAlignment="Center"
+                     Margin="3,0,0,0" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+
+    <Style Selector="ToggleButton.switch:checked /template/ Border#Track">
+      <Setter Property="Background" Value="{DynamicResource XToolsAccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentBrush}" />
+    </Style>
+
+    <Style Selector="ToggleButton.switch:checked /template/ Ellipse#Thumb">
+      <Setter Property="Fill" Value="{DynamicResource PluginOnAccentBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Margin" Value="0,0,4,0" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Background="{DynamicResource XFPageBrush}" Padding="16,14">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+    <!-- 头部：图标底衬 + 标题说明 + 刷新 / 返回按钮。 -->
+    <Grid ColumnDefinitions="Auto,*,Auto">
+      <Border Classes="headingIcon">
+        <TextBlock Classes="glyph" Text="&#xE706;" />
+      </Border>
+
+      <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+        <TextBlock x:Name="TitleText" Classes="panelTitle" Text="{echoes:Translate {x:Static l:Strings.panel_title}}" />
+        <TextBlock x:Name="DescText" Classes="panelDesc" TextWrapping="Wrap" Margin="0,0,8,0" Text="{echoes:Translate {x:Static l:Strings.panel_desc}}" />
+      </StackPanel>
+
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Button x:Name="RefreshButton" Classes="action icon quiet" AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.refresh}}" ToolTip.Tip="{echoes:Translate {x:Static l:Strings.refresh}}">
+          <TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" />
+        </Button>
+        <Button x:Name="CloseButton" Classes="action icon quiet" AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.back}}" ToolTip.Tip="{echoes:Translate {x:Static l:Strings.back}}">
+          <TextBlock Text="&#xE72B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" />
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <!-- 选项：联动调节、唤醒后恢复上次亮度。 -->
+    <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="2,0">
+      <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,2,24,2">
+        <ToggleButton x:Name="LinkedSwitch" Classes="switch" AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.linked_label}}" />
+        <TextBlock x:Name="LinkedLabel" Classes="optionLabel" Text="{echoes:Translate {x:Static l:Strings.linked_label}}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,2,24,2">
+        <ToggleButton x:Name="RestoreSwitch" Classes="switch" AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.restore_label}}" />
+        <TextBlock x:Name="RestoreLabel" Classes="optionLabel" Text="{echoes:Translate {x:Static l:Strings.restore_label}}" />
+      </StackPanel>
+    </WrapPanel>
+
+    <!-- 显示器卡片由代码按检测结果动态添加。 -->
+    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="CardsHost" Spacing="8" />
+    </ScrollViewer>
+
+    <TextBlock x:Name="HintText" Grid.Row="2" Classes="statusText" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8,0" IsVisible="False" Text="{echoes:Translate {x:Static l:Strings.detecting_displays}}" />
+    <TextBlock x:Name="StatusText" Grid.Row="3" Classes="statusText" MinHeight="16" Margin="2,0" Text="" />
+    </Grid>
+  </Border>
+</UserControl>

@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>PowerDisplay</RootNamespace>
+    <AssemblyName>PowerDisplay</AssemblyName>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\shared\FluentPanel.axaml" Link="Shared\FluentPanel.axaml" />
+    <PackageReference Include="XTools.Contracts" Version="1.0.1" ExcludeAssets="runtime" PrivateAssets="all"/>
+    <!-- 本地化类库是插件私有依赖，必须随插件一起分发。 -->
+    <!-- The localization library is a private plugin dependency and must ship with the plugin. -->
+    <ProjectReference Include="..\PowerDisplay.Localization\PowerDisplay.Localization.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Avalonia 与宿主使用相同 NuGet 版本，仅编译引用；运行时使用宿主默认加载上下文中的同一份程序集。 -->
+    <!-- Same Avalonia NuGet version as the host, compile-only; runtime resolves the host-loaded copy. -->
+    <PackageReference Include="Avalonia" Version="12.2.1" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- 与宿主相同的 FluentAvalonia 3.1：面板控件（FAFontIcon 等）与 Fluent 样式由宿主主题提供，仅编译期引用。 -->
+    <!-- Same FluentAvalonia 3.1 as the host: panel controls keep only compile-time references; the host theme provides the rest. -->
+    <PackageReference Include="FluentAvaloniaUI" Version="3.1.0" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- Echoes/Echoes.Avalonia 与宿主使用相同 NuGet 版本，仅编译引用；运行时回落到宿主默认加载上下文。 -->
+    <!-- Same Echoes versions as the host, compile-only; runtime falls back to the host's default load context. -->
+    <PackageReference Include="Echoes" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Echoes.Avalonia" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="icon.svg;icons/*.svg" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="README.zh.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 独立工程不继承仓库的 Directory.Build.targets，这里自行清理仅编译引用不应落入插件的程序集。 -->
+  <!-- This standalone project does not inherit repository targets; remove compile-only assemblies that must not ship with the plugin. -->
+  <Target Name="RemoveHostSharedAssemblies" AfterTargets="Build">
+    <ItemGroup>
+      <Shared Include="$(OutDir)XTools.Contracts.*" />
+      <Shared Include="$(OutDir)Avalonia*.dll" />
+      <Shared Include="$(OutDir)FluentAvalonia*.dll" />
+      <Shared Include="$(OutDir)SkiaSharp*.dll" />
+      <Shared Include="$(OutDir)HarfBuzzSharp*.dll" />
+      <Shared Include="$(OutDir)Echoes*.dll" />
+      <Shared Include="$(OutDir)System.Reactive*.dll" />
+      <Shared Include="$(OutDir)*.pdb" />
+      <Shared Include="$(OutDir)*.runtimeconfig*.json" />
+      <StrayNative Include="$(OutDir)runtimes\**\*" />
+    </ItemGroup>
+    <Delete Files="@(Shared)" ContinueOnError="true" />
+    <Delete Files="@(StrayNative)" ContinueOnError="true" />
+    <RemoveDir Directories="$(OutDir)runtimes" ContinueOnError="true" />
+  </Target>
+
+</Project>
