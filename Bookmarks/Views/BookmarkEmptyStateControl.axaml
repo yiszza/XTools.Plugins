@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Bookmarks.Localization"
+             xmlns:echoes="using:Echoes"
+             x:Class="Bookmarks.Views.BookmarkEmptyStateControl">
+  <Border Background="{DynamicResource XFWellBrush}" BorderBrush="{DynamicResource XFWellBorderBrush}"
+          BorderThickness="1" CornerRadius="8" Padding="18,24" Margin="0,16,0,0">
+    <StackPanel Spacing="10" HorizontalAlignment="Center" MaxWidth="520">
+      <Border Classes="headingIcon" HorizontalAlignment="Center"><TextBlock Classes="glyph" Text="&#xE734;" /></Border>
+      <TextBlock x:Name="TitleText" FontSize="16" FontWeight="SemiBold"
+                 Foreground="{DynamicResource XToolsPrimaryTextBrush}" HorizontalAlignment="Center" />
+      <TextBlock x:Name="MessageText" FontSize="13" Foreground="{DynamicResource XFTextSecondaryBrush}"
+                 TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+      <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center">
+        <Button x:Name="AddButtonView" Classes="action accent" Margin="0,0,8,6" Click="OnAddClick">
+          <TextBlock Text="{echoes:Translate {x:Static l:Strings.bookmarks_bookmarks_layout_157}}" />
+        </Button>
+        <Button x:Name="PickButtonView" Classes="action" Margin="0,0,0,6" Click="OnPickClick">
+          <TextBlock Text="{echoes:Translate {x:Static l:Strings.bookmarks_bookmarks_layout_156}}" />
+        </Button>
+      </WrapPanel>
+      <TextBlock x:Name="HintText" FontSize="11" Foreground="{DynamicResource XFTextTertiaryBrush}"
+                 TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+    </StackPanel>
+  </Border>
+</UserControl>

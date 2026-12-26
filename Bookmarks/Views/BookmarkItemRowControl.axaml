@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Bookmarks.Localization"
+             xmlns:echoes="using:Echoes"
+             x:Class="Bookmarks.Views.BookmarkItemRowControl">
+  <Border x:Name="ContainerView" Background="{DynamicResource XFCardBrush}"
+          BorderBrush="{DynamicResource XFWellBorderBrush}" BorderThickness="1" CornerRadius="6"
+          Padding="12,8" HorizontalAlignment="Stretch">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <StackPanel Spacing="3">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+        <TextBlock x:Name="TitleText" FontSize="14" FontWeight="SemiBold"
+                   Foreground="{DynamicResource XToolsPrimaryTextBrush}"
+                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+        <WrapPanel x:Name="BadgesPanel" Grid.Column="1" MaxWidth="162" Orientation="Horizontal">
+          <Border x:Name="PinnedBadgeView" Background="{DynamicResource XToolsAccentSoftBrush}" CornerRadius="6"
+                  Padding="6,1" Margin="0,0,4,0">
+            <TextBlock FontSize="11" Foreground="{DynamicResource XToolsAccentTextBrush}" TextWrapping="NoWrap"
+                       Text="{echoes:Translate {x:Static l:Strings.bookmarks_bookmarks_layout_151}}" />
+          </Border>
+          <Border x:Name="AliasBadgeView" Background="{DynamicResource XFSubtleFillBrush}" CornerRadius="6"
+                  Padding="6,1" Margin="0,0,4,0">
+            <TextBlock x:Name="AliasBadgeText" FontSize="11" Foreground="{DynamicResource XToolsAccentTextBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="142" />
+          </Border>
+          <Border x:Name="SourceBadgeView" Background="{DynamicResource XFSubtleFillBrush}" CornerRadius="6" Padding="6,1" Margin="0,0,4,0">
+            <TextBlock x:Name="SourceBadgeText" FontSize="11" Foreground="{DynamicResource XFTextSecondaryBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="142" />
+          </Border>
+        </WrapPanel>
+        </Grid>
+        <TextBlock x:Name="UrlText" FontSize="12" Foreground="{DynamicResource XFTextSecondaryBrush}"
+                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+        <TextBlock x:Name="MetaText" FontSize="12" Foreground="{DynamicResource XFTextSecondaryBrush}"
+                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+      </StackPanel>
+      <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <Button x:Name="EditButtonView" Classes="action icon quiet" Margin="0,0,2,0" Click="OnEditClick"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.bookmarks_bookmarks_layout_143}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.bookmarks_bookmarks_layout_143}}" Content="&#xE70F;" />
+        <Button x:Name="PinButtonView" Classes="action icon quiet" Margin="0,0,2,0" Click="OnPinClick" />
+        <Button x:Name="SaveAsCopyButtonView" Classes="action icon quiet" Margin="0,0,2,0" Click="OnSaveAsCopyClick"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.bookmarks_tip_save_copy}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.bookmarks_bookmarks_layout_140}}" Content="&#xE710;" />
+        <Button x:Name="CopyButtonView" Classes="action icon quiet" Margin="0,0,2,0" Click="OnCopyClick"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.bookmarks_bookmarks_layout_139}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.bookmarks_bookmarks_layout_139}}" Content="&#xE8C8;" />
+        <Button x:Name="OpenButtonView" Classes="action" Margin="4,0,0,0" Click="OnOpenClick"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.bookmarks_bookmarks_layout_138}}">
+          <TextBlock VerticalAlignment="Center" Text="{echoes:Translate {x:Static l:Strings.bookmarks_bookmarks_layout_138}}" />
+        </Button>
+      </WrapPanel>
+    </Grid>
+  </Border>
+</UserControl>
+
