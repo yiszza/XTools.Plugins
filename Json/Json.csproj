@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Json</RootNamespace>
+    <AssemblyName>Json</AssemblyName>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="..\shared\FluentPanel.axaml" Link="Shared\FluentPanel.axaml" />
+    <PackageReference Include="XTools.Contracts" Version="1.0.1" ExcludeAssets="runtime" PrivateAssets="all"/>
+    <InternalsVisibleTo Include="JsonProbe" />
+    <ProjectReference Include="..\Json.Localization\Json.Localization.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Avalonia 仅编译引用；运行时由宿主提供同一套 12.2.1 控件与主题。 -->
+    <PackageReference Include="Avalonia" Version="12.2.1" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Echoes" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Echoes.Avalonia" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="README.zh.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="icon.svg;icons/*.svg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- 独立工程不继承仓库的 Directory.Build.targets，这里清理宿主共享程序集与符号/运行时配置。 -->
+  <Target Name="RemoveHostSharedAssemblies" AfterTargets="Build">
+    <ItemGroup>
+      <Shared Include="$(OutDir)XTools.Contracts.*" />
+      <Shared Include="$(OutDir)Avalonia*.dll" />
+      <Shared Include="$(OutDir)SkiaSharp*.dll" />
+      <Shared Include="$(OutDir)HarfBuzzSharp*.dll" />
+      <Shared Include="$(OutDir)*.pdb" />
+      <Shared Include="$(OutDir)*.runtimeconfig*.json" />
+      <StrayNative Include="$(OutDir)runtimes\**\*" />
+      <Shared Include="$(OutDir)Echoes*.dll" />
+    </ItemGroup>
+    <Delete Files="@(Shared)" ContinueOnError="true" />
+    <Delete Files="@(StrayNative)" ContinueOnError="true" />
+    <RemoveDir Directories="$(OutDir)runtimes" ContinueOnError="true" />
+  </Target>
+</Project>

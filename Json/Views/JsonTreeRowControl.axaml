@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Json.Views.JsonTreeRowControl">
+  <UserControl.Styles>
+    <Style Selector="Button.treeExpander">
+      <Setter Property="Width" Value="18" /><Setter Property="Height" Value="22" />
+      <Setter Property="MinWidth" Value="18" /><Setter Property="MinHeight" Value="22" />
+      <Setter Property="Padding" Value="0" /><Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="FontSize" Value="12" /><Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" /><Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.treeExpander:pointerover">
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+    </Style>
+    <Style Selector="TextBlock.treeKey">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Courier New, Microsoft YaHei UI" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.treeSummary">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Courier New, Microsoft YaHei UI" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Border.typeBadge">
+      <Setter Property="CornerRadius" Value="3" /><Setter Property="Padding" Value="5,1" />
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XFWellBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" /><Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,7,0" />
+    </Style>
+    <Style Selector="TextBlock.treeType">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+  <Grid x:Name="RowGrid" ColumnDefinitions="Auto,Auto,Auto,*" MinHeight="24" HorizontalAlignment="Left">
+    <Button x:Name="ExpanderButtonView" Grid.Column="0" Classes="treeExpander" Click="OnExpanderClick" />
+    <Border x:Name="SpacerView" Grid.Column="0" Width="18" Height="22" IsVisible="False" />
+    <TextBlock x:Name="KeyText" Grid.Column="1" Classes="treeKey" Margin="4,0,7,0" />
+    <Border Grid.Column="2" Classes="typeBadge">
+      <TextBlock x:Name="TypeText" Classes="treeType" />
+    </Border>
+    <TextBlock x:Name="SummaryText" Grid.Column="3" Classes="treeSummary" />
+  </Grid>
+</UserControl>
+

@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Json.Views.JsonLoadMoreButton">
+  <UserControl.Styles>
+    <Style Selector="Button.loadMore">
+      <Setter Property="Height" Value="24" /><Setter Property="MinHeight" Value="24" />
+      <Setter Property="Padding" Value="6,2" /><Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" /><Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsAccentTextBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.loadMore:pointerover">
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Button x:Name="ButtonView" Classes="loadMore" Click="OnClick" />
+</UserControl>

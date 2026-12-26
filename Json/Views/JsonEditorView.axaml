@@ -1,0 +1,349 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Json.Localization"
+             xmlns:echoes="using:Echoes"
+             x:Class="Json.Views.JsonEditorView"
+             Background="{DynamicResource XFPageBrush}"
+             FontFamily="Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI"
+             FontSize="14">
+  <UserControl.Styles>
+    <StyleInclude Source="/Shared/FluentPanel.axaml" />
+    <Style Selector="Border.codeWell">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="{DynamicResource XFWellBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XFWellBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="ClipToBounds" Value="True" />
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+
+    <Style Selector="Border.codeWell:focus-within">
+      <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.viewToggle">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="MinWidth" Value="42" />
+      <Setter Property="Padding" Value="10,2" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.viewToggle:pointerover">
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+    </Style>
+
+    <Style Selector="Button.viewToggle.active">
+      <Setter Property="Background" Value="{DynamicResource XToolsAccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsAccentTextBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.viewToggle:disabled">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+
+    <Style Selector="TextBox.codeBox">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="12,10" />
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Courier New, Microsoft YaHei UI" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+      <Setter Property="CaretBrush" Value="{DynamicResource XToolsAccentBrush}" />
+      <Setter Property="SelectionBrush" Value="{DynamicResource XToolsAccentSoftBrush}" />
+      <Setter Property="SelectionForegroundBrush" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+
+    <Style Selector="TextBox.codeBox /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="TextBox.codeBox:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="TextBox.codeBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="TextBlock.cardHint">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.placeholder">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
+    <Style Selector="Button.errorLink">
+      <Setter Property="Height" Value="24" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="Padding" Value="6,2" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsAccentTextBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.errorLink:pointerover">
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+    </Style>
+
+    <Style Selector="Button.treeExpander">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinWidth" Value="18" />
+      <Setter Property="MinHeight" Value="22" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.treeExpander:pointerover">
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+    </Style>
+
+    <Style Selector="Button.loadMore">
+      <Setter Property="Height" Value="24" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="Padding" Value="6,2" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsAccentTextBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.loadMore:pointerover">
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.treeKey">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Courier New, Microsoft YaHei UI" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.treeSummary">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Courier New, Microsoft YaHei UI" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <Style Selector="Border.typeBadge">
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="5,1" />
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XFWellBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,7,0" />
+    </Style>
+
+    <Style Selector="TextBlock.treeType">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="16,14,16,12" Background="Transparent">
+    <!-- 顶部工具栏：左格式化 / 压缩 / 复制结果 / 清空，右文本 / 树切换与收起预览。 -->
+    <Grid x:Name="Toolbar" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+      <WrapPanel Grid.Column="0"
+                  Orientation="Horizontal"
+                  VerticalAlignment="Center">
+        <Button x:Name="FormatButton"
+                Classes="action accent"
+                Content="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_092}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_091}}"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_090}}" />
+        <Button x:Name="CompressButton" Margin="8,0,6,0"
+                Classes="action"
+                Content="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_089}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_088}}"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_087}}" />
+        <Button x:Name="CopyButton"
+                Classes="action icon quiet" Content="&#xE8C8;"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_086}}"
+                IsEnabled="False"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_085}}" />
+        <Button x:Name="ClearButton"
+                Classes="action icon quiet" Content="&#xE894;"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_084}}"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_083}}" />
+      </WrapPanel>
+
+      <StackPanel Grid.Column="1"
+                  Orientation="Horizontal"
+                  Spacing="6"
+                  VerticalAlignment="Center">
+        <Border Background="{DynamicResource XFWellBrush}"
+                BorderBrush="{DynamicResource XFWellBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="3">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button x:Name="TextViewButton"
+                    Classes="viewToggle active"
+                    Content="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_082}}"
+                    AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_081}}" />
+            <Button x:Name="TreeViewButton"
+                    Classes="viewToggle"
+                    Content="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_080}}"
+                    AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_079}}" />
+          </StackPanel>
+        </Border>
+        <Button x:Name="CollapseButton"
+                Classes="action"
+                Content="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_046}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_078}}"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_077}}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- 主体：左右等宽；窄屏可收起右栏。 -->
+    <Grid x:Name="ContentGrid" Grid.Row="1" ColumnDefinitions="*,*" MinHeight="300">
+      <Border x:Name="LeftCard" Grid.Column="0" Classes="card" Margin="0,0,5,0">
+        <Grid RowDefinitions="Auto,*">
+          <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="14,12,14,2">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="glyph" Text="&#xE70F;" Foreground="{DynamicResource XToolsAccentTextBrush}" />
+              <TextBlock x:Name="EditorTitleText" Grid.Column="0" Classes="cardTitle" Text="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_076}}" />
+            </StackPanel>
+            <TextBlock x:Name="EditorHintText"
+                       Grid.Column="1"
+                       Classes="cardHint" HorizontalAlignment="Right"
+                       Text="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_075}}" />
+          </Grid>
+          <Border Grid.Row="1" Classes="codeWell" Margin="10,8,10,10">
+            <Grid>
+              <TextBox x:Name="EditorBox"
+                       Classes="codeBox"
+                       AcceptsReturn="True"
+                       TextWrapping="NoWrap"
+                       VerticalAlignment="Stretch"
+                       HorizontalAlignment="Stretch"
+                       AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_074}}"
+                       ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto" />
+              <TextBlock x:Name="EditorPlaceholder"
+                         Classes="placeholder"
+                         Margin="13,11,13,11"
+                         FontFamily="Cascadia Mono, Consolas, Courier New, Microsoft YaHei UI"
+                         FontSize="12.5" />
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+
+      <Border x:Name="RightCard" Grid.Column="1" Classes="card" Margin="5,0,0,0">
+        <Grid RowDefinitions="Auto,*">
+          <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="14,12,14,2">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="glyph" Text="&#xE8A5;" Foreground="{DynamicResource XToolsAccentTextBrush}" />
+              <TextBlock x:Name="RightHeaderText" Grid.Column="0" Classes="cardTitle" Text="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_068}}" />
+            </StackPanel>
+            <TextBlock x:Name="RightSubHeaderText" Grid.Column="1" Classes="cardHint" HorizontalAlignment="Right" Text="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_067}}" />
+          </Grid>
+          <Border Grid.Row="1" Classes="codeWell" Margin="10,8,10,10">
+            <Grid>
+              <Grid x:Name="OutputHost">
+                <TextBox x:Name="OutputBox"
+                         Classes="codeBox"
+                         IsReadOnly="True"
+                         AcceptsReturn="True"
+                         TextWrapping="NoWrap"
+                         VerticalAlignment="Stretch"
+                         HorizontalAlignment="Stretch"
+                         AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_073}}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                <TextBlock x:Name="OutputPlaceholder"
+                           Classes="placeholder"
+                           Margin="13,11,13,11"
+                           IsVisible="False" />
+              </Grid>
+
+              <Border x:Name="TreeHost" IsVisible="False" Background="Transparent">
+                <Grid>
+                  <ScrollViewer x:Name="TreeScroll"
+                                Padding="6,5,6,5"
+                                HorizontalScrollBarVisibility="Auto"
+                                VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="TreeRows" Spacing="1" />
+                  </ScrollViewer>
+                  <TextBlock x:Name="TreeEmptyText"
+                             Classes="placeholder"
+                             Margin="13,11,13,11"
+                             TextAlignment="Center"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             IsVisible="False" />
+                </Grid>
+              </Border>
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- 底部：UTF-8 大小、状态、可点击错误位置。 -->
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="2,10,2,0" MinHeight="24">
+      <TextBlock x:Name="SizeText"
+                 Grid.Column="0"
+                 Text="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_066}}"
+                 FontSize="12"
+                 Foreground="{DynamicResource XFTextSecondaryBrush}"
+                 VerticalAlignment="Center" />
+      <TextBlock x:Name="StatusText"
+                 Grid.Column="1"
+                 Text=""
+                 FontSize="12"
+                 Margin="14,0,10,0"
+                 Foreground="{DynamicResource XFTextSecondaryBrush}"
+                 TextTrimming="CharacterEllipsis"
+                 VerticalAlignment="Center" />
+      <Button x:Name="ErrorPositionButton"
+              Grid.Column="2"
+              Classes="errorLink"
+              IsVisible="False"
+              Content=""
+              AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_072}}"
+              ToolTip.Tip="{echoes:Translate {x:Static l:Strings.json_json_editor_view_axaml_071}}" />
+    </Grid>
+  </Grid>
+</UserControl>
