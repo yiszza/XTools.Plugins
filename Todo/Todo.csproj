@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Todo</RootNamespace>
+    <AssemblyName>Todo</AssemblyName>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\shared\FluentPanel.axaml" Link="Shared\FluentPanel.axaml" />
+    <Compile Include="..\shared\FluentSurface.cs" Link="Shared\FluentSurface.cs" />
+    <PackageReference Include="XTools.Contracts" Version="1.0.1" ExcludeAssets="runtime" PrivateAssets="all"/>
+    <ProjectReference Include="..\Todo.Localization\Todo.Localization.csproj" />
+    <InternalsVisibleTo Include="TodoProbe" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Avalonia 与宿主使用相同 NuGet 版本，仅编译引用；运行时使用宿主默认加载上下文中的同一份程序集。 -->
+    <!-- Same Avalonia NuGet version as the host, compile-only; runtime resolves the host-loaded copy. -->
+    <PackageReference Include="Avalonia" Version="12.2.1" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- Echoes/Echoes.Avalonia 与宿主使用相同 NuGet 版本，仅编译引用；运行时回落到宿主默认加载上下文。 -->
+    <PackageReference Include="Echoes" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Echoes.Avalonia" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="icon.svg;icons/*.svg" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="README.zh.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 独立工程不继承仓库的 Directory.Build.targets，这里自行清理仅编译引用不应落入插件的程序集。 -->
+  <!-- This standalone project does not inherit repository targets; remove compile-only assemblies that must not ship with the plugin. -->
+  <Target Name="RemoveHostSharedAssemblies" AfterTargets="Build">
+    <ItemGroup>
+      <Shared Include="$(OutDir)XTools.Contracts.*" />
+      <Shared Include="$(OutDir)Avalonia*.dll" />
+      <Shared Include="$(OutDir)FluentAvalonia*.dll" />
+      <Shared Include="$(OutDir)SkiaSharp*.dll" />
+      <Shared Include="$(OutDir)HarfBuzzSharp*.dll" />
+      <Shared Include="$(OutDir)Echoes*.dll" />
+      <Shared Include="$(OutDir)System.Reactive*.dll" />
+      <Shared Include="$(OutDir)*.pdb" />
+      <Shared Include="$(OutDir)*.runtimeconfig*.json" />
+      <StrayNative Include="$(OutDir)runtimes\**\*" />
+    </ItemGroup>
+    <Delete Files="@(Shared)" ContinueOnError="true" />
+    <Delete Files="@(StrayNative)" ContinueOnError="true" />
+    <RemoveDir Directories="$(OutDir)runtimes" ContinueOnError="true" />
+  </Target>
+
+</Project>

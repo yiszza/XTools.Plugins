@@ -1,0 +1,51 @@
+<Border xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Todo.Localization"
+        xmlns:echoes="using:Echoes"
+        x:Class="Todo.Views.TodoEmptyStateControl"
+        BoxShadow="0 2 5 0 #10000000"
+        Background="{DynamicResource XFCardBrush}"
+        BorderBrush="{DynamicResource XFCardBorderBrush}"
+        BorderThickness="1"
+        CornerRadius="10"
+        Padding="14,12">
+  <Border.Styles>
+    <Style Selector="Border.exampleChip">
+      <Setter Property="Background" Value="{DynamicResource XFWellBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XFWellBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="TextBlock.exampleText">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsAccentTextBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </Border.Styles>
+  <StackPanel Spacing="6">
+    <TextBlock x:Name="MessageText"
+               FontSize="13"
+               Foreground="{DynamicResource XFTextSecondaryBrush}"
+               TextWrapping="Wrap" />
+    <StackPanel x:Name="ExamplesPanel" Spacing="6" IsVisible="False">
+      <Border Classes="exampleChip">
+        <TextBlock Classes="exampleText" Text="{echoes:Translate {x:Static l:Strings.example_1}}" />
+      </Border>
+      <Border Classes="exampleChip">
+        <TextBlock Classes="exampleText" Text="{echoes:Translate {x:Static l:Strings.example_2}}" />
+      </Border>
+      <Border Classes="exampleChip">
+        <TextBlock Classes="exampleText" Text="{echoes:Translate {x:Static l:Strings.example_3}}" />
+      </Border>
+      <Border Classes="exampleChip">
+        <TextBlock Classes="exampleText" Text="{echoes:Translate {x:Static l:Strings.example_4}}" />
+      </Border>
+      <Border Classes="exampleChip">
+        <TextBlock Classes="exampleText" Text="{echoes:Translate {x:Static l:Strings.example_5}}" />
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</Border>
