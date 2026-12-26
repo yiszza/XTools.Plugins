@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Index.Localization"
+             xmlns:echoes="using:Echoes"
+             x:Class="Index.Views.IndexStatusLayout"
+             FontFamily="Segoe UI Variable Text, Segoe UI"
+             FontSize="13">
+  <UserControl.Styles>
+    <StyleInclude Source="/Shared/FluentPanel.axaml" />
+    <Style Selector="Ellipse#StateDot">
+      <Setter Property="Fill" Value="{DynamicResource XToolsAccentBrush}" />
+    </Style>
+    <Style Selector="Ellipse#StateDot.ready">
+      <Setter Property="Fill" Value="{DynamicResource XToolsSuccessBrush}" />
+    </Style>
+    <Style Selector="Ellipse#StateDot.warning">
+      <Setter Property="Fill" Value="{DynamicResource XToolsWarningBrush}" />
+    </Style>
+    <Style Selector="TextBlock.detail">
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Grid#Metrics TextBlock.cardTitle">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.actionText">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="TextWrapping" Value="NoWrap" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border x:Name="RootBorder"
+          Background="{DynamicResource XFPageBrush}"
+          Padding="16,12">
+    <Grid RowDefinitions="Auto,*" RowSpacing="10">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Border Classes="headingIcon">
+            <TextBlock Classes="glyph" Text="&#xE721;" />
+          </Border>
+          <TextBlock Grid.Column="1" Classes="panelTitle"
+                     Text="{echoes:Translate {x:Static l:Strings.panel_title}}" />
+        </Grid>
+
+        <StackPanel Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center">
+          <Button x:Name="RefreshButton"
+                  Classes="action icon quiet"
+                  AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.refresh_aria}}"
+                  ToolTip.Tip="{echoes:Translate {x:Static l:Strings.refresh_aria}}">
+            <TextBlock Classes="glyph" Text="&#xE72C;" />
+          </Button>
+          <Button x:Name="OpenFolderButton"
+                  Classes="action icon quiet"
+                  IsVisible="False"
+                  AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.open_folder_aria}}"
+                  ToolTip.Tip="{echoes:Translate {x:Static l:Strings.open_folder_aria}}">
+            <TextBlock Classes="glyph" Text="&#xE8B7;" />
+          </Button>
+          <Button x:Name="LaunchHostButton"
+                  Classes="action accent"
+                  IsVisible="False"
+                  AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.build_index_aria}}"
+                  ToolTip.Tip="{echoes:Translate {x:Static l:Strings.build_index_aria}}">
+            <TextBlock Classes="actionText"
+                       Text="{echoes:Translate {x:Static l:Strings.build_index}}" />
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <Border Grid.Row="1" Classes="card" Padding="14,10">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="10" Margin="0,0,10,0" VerticalAlignment="Center">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9">
+              <Ellipse x:Name="StateDot" Width="9" Height="9" VerticalAlignment="Top" Margin="0,6,0,0" />
+              <TextBlock Grid.Column="1" x:Name="HeadlineText" Classes="cardTitle" TextWrapping="Wrap" />
+            </Grid>
+            <Grid x:Name="Metrics" ColumnDefinitions="1.4*,1.2*,*,1.2*" RowDefinitions="Auto,Auto"
+                  ColumnSpacing="10" RowSpacing="3">
+              <TextBlock Classes="detail" Text="{echoes:Translate {x:Static l:Strings.metric_items}}" />
+              <TextBlock Grid.Column="1" Classes="detail" Text="{echoes:Translate {x:Static l:Strings.metric_revision}}" />
+              <TextBlock Grid.Column="2" Classes="detail" Text="{echoes:Translate {x:Static l:Strings.metric_protocol}}" />
+              <TextBlock Grid.Column="3" Classes="detail" Text="{echoes:Translate {x:Static l:Strings.metric_pinyin}}" />
+              <TextBlock Grid.Row="1" x:Name="ItemsText" Classes="cardTitle" />
+              <TextBlock Grid.Row="1" Grid.Column="1" x:Name="RevisionText" Classes="cardTitle" />
+              <TextBlock Grid.Row="1" Grid.Column="2" x:Name="ProtocolText" Classes="cardTitle" />
+              <TextBlock Grid.Row="1" Grid.Column="3" x:Name="PinyinText" Classes="cardTitle" />
+            </Grid>
+            <TextBlock x:Name="DetailText" Classes="detail" />
+            <TextBlock x:Name="HintText" Classes="detail" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>

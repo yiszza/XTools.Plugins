@@ -1,0 +1,47 @@
+[echoes_config]
+generated_class_name = "Strings"
+generated_namespace = "Index.Localization"
+
+[translations]
+
+# Plugin lifecycle
+plugin_not_initialized = "The plugin is not initialized."
+plugin_already_initialized = "The plugin is already initialized."
+
+# Index status panel
+panel_title = "File Index"
+refresh = "Refresh"
+refresh_aria = "Refresh index status"
+open_folder = "Open index folder"
+open_folder_aria = "Open index folder"
+build_index = "Build index"
+build_index_aria = "Build the file index"
+status_reading = "Reading index status…"
+status_search_hint = "Type a filename to search; querying requires no administrator rights."
+status_backend_pulse = "Pulse index service"
+status_backend_host = "XTools index host"
+status_ready = "Ready"
+status_not_ready = "Not ready"
+status_headline = "{0} · {1}"
+metric_items = "Indexed items"
+metric_revision = "Revision"
+metric_protocol = "Protocol"
+metric_pinyin = "Pinyin table"
+status_pipe = "Service pipe: {0}"
+status_side_table_ready = "Ready"
+status_side_table_missing = "Not loaded"
+status_offline_title = "No file index service is available"
+status_index_folder = "Index folder: {0}"
+status_install_hint = "Install and enable the Pulse index service, or start it with administrator rights."
+status_build_hint = "Clicking Build index triggers one UAC prompt and launches the index service through Pulse's own Pulse.Index.exe; it only reads NTFS change records and never modifies files."
+status_missing_exe = "Pulse.Index.exe was not found ({0})."
+pulse_exe_hint = "C:\\Program Files\\Pulse\\AppRuntime\\<current version>\\Pulse.Index.exe"
+status_build_unavailable = "No usable index service or launcher is available. Install Pulse, then refresh."
+
+# Elevated launch outcomes
+launch_requested = "Administrator rights were requested and the Pulse index service is starting; the first index build takes tens of seconds."
+launch_executable_missing = "Pulse.Index.exe was not found (Pulse is not installed and the plugin has no bundled copy)."
+launch_cancelled = "Administrator authorization was cancelled; the index service was not started."
+launch_failed = "Failed to start the Pulse index service."
+launch_error = "Failed to start the Pulse index service: {0}"
+

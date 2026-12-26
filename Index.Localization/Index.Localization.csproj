@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Index.Localization</RootNamespace>
+    <AssemblyName>Index.Localization</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Translations\**\*.toml" />
+    <AdditionalFiles Include="Translations\file-index.toml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Echoes 与宿主使用相同 NuGet 版本，仅编译引用；运行时使用宿主默认加载上下文中已加载的同一份程序集。 -->
+    <PackageReference Include="Echoes" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Echoes.Generator" Version="0.5.0" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>
