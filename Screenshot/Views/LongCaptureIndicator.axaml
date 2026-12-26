@@ -1,0 +1,65 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Screenshot.Localization"
+        xmlns:echoes="using:Echoes"
+        x:Class="Screenshot.Views.LongCaptureIndicator"
+        Title="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_scrolling_screenshot}}"
+        Width="340"
+        Height="112"
+        WindowStartupLocation="Manual"
+        WindowDecorations="None"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ShowActivated="False"
+        Background="#FF202026">
+  <Window.Styles>
+    <Style Selector="Button.indicatorAction">
+      <Setter Property="Height" Value="30" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="MinWidth" Value="30" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.indicatorAction.accent">
+      <Setter Property="Background" Value="{DynamicResource XToolsAccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+  </Window.Styles>
+
+  <Grid Margin="12,10" RowDefinitions="*,Auto" RowSpacing="8">
+    <TextBlock x:Name="StatusText"
+               Grid.Row="0"
+               Foreground="White"
+               FontSize="12"
+               TextWrapping="Wrap" />
+    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="CancelButton"
+              Classes="indicatorAction"
+              Click="OnCancelClick"
+              AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_cancel}}"
+              ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_cancel}}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" />
+          <TextBlock Text="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_cancel}}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="FinishButton"
+              Classes="indicatorAction accent"
+              Click="OnFinishClick"
+              AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_long_capture_indicator_done}}"
+              ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_long_capture_indicator_done}}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" />
+          <TextBlock Text="{echoes:Translate {x:Static l:Strings.view_long_capture_indicator_done}}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+  </Grid>
+</Window>

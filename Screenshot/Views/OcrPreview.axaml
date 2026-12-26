@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Screenshot.Views.OcrPreview">
+  <Canvas x:Name="PreviewCanvas" ClipToBounds="True">
+    <Border x:Name="PreviewFrame"
+            BorderThickness="1"
+            IsVisible="False"
+            IsHitTestVisible="False">
+      <Image x:Name="PreviewPicture" Stretch="Fill" IsHitTestVisible="False" />
+    </Border>
+    <Border x:Name="PreviewHighlight"
+            BorderThickness="1.5"
+            CornerRadius="3"
+            IsVisible="False"
+            IsHitTestVisible="False">
+      <Border x:Name="HighlightOverlay" Opacity="0.18" />
+    </Border>
+  </Canvas>
+</UserControl>

@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Screenshot.Localization"
+        xmlns:echoes="using:Echoes"
+        x:Class="Screenshot.Views.LongCaptureMaskWindow"
+        Title="{echoes:Translate {x:Static l:Strings.view_long_capture_mask_scrolling_screenshot_selection}}"
+        WindowStartupLocation="Manual"
+        WindowDecorations="None"
+        CanResize="False"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="True"
+        Background="#78000000"
+        TransparencyLevelHint="Transparent">
+  <Border x:Name="FrameBorder" BorderBrush="#3AA0FF" />
+</Window>

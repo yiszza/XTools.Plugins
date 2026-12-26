@@ -1,0 +1,170 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Screenshot.Localization"
+             xmlns:echoes="using:Echoes"
+             xmlns:vm="using:Screenshot.Views"
+             x:Class="Screenshot.Views.TranslatePanelView"
+             FontFamily="Segoe UI Variable Text, Segoe UI"
+             FontSize="14">
+  <UserControl.Resources>
+    <SolidColorBrush x:Key="TranslateDangerBrush" Color="#E05A5A" />
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.panelTitle">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+    </Style>
+
+
+    <Style Selector="TextBlock.fieldLabel">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.sectionTitle">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.statusText">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.statusText.error">
+      <Setter Property="Foreground" Value="{StaticResource TranslateDangerBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.imageMeta">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="ComboBox.langBox">
+      <Setter Property="Width" Value="132" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="ComboBox.modelBox">
+      <Setter Property="Width" Value="92" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.ghost">
+      <Setter Property="Background" Value="{DynamicResource XFControlBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XFControlBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.ghost:pointerover">
+      <Setter Property="Background" Value="{DynamicResource XFControlHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.primary">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="14,4" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*">
+    <TextBlock x:Name="ModelNotice" IsVisible="False" Margin="18,8,18,0" TextWrapping="Wrap"
+               Foreground="{DynamicResource XToolsAccentTextBrush}" />
+    <Grid x:Name="PanelContent" Grid.Row="1" Margin="18,14" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Border Width="32" Height="32" CornerRadius="8" Background="{DynamicResource XToolsAccentSoftBrush}">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8C1;" FontSize="16"
+                       Foreground="{DynamicResource XToolsAccentTextBrush}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock x:Name="TitleText" Classes="panelTitle" VerticalAlignment="Center"
+                     Text="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_translate}}" />
+        </StackPanel>
+        <TextBlock x:Name="ProviderLabel" Grid.Column="2" Classes="fieldLabel" Text="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_translation_provider}}" />
+        <ComboBox Grid.Column="3" x:Name="ProviderBox" Classes="langBox" Width="192"
+                  AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_translation_provider}}" PlaceholderText="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_no_provider_enabled}}" />
+        <Button Grid.Column="4" x:Name="CloseButton" Classes="ghost" Content="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="32" MinWidth="0" Padding="0" AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_close}}" ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_close}}" />
+      </Grid>
+
+      <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+        <Border x:Name="ImagePanel" IsVisible="False" Width="244" Margin="0,0,12,0"
+                Background="{DynamicResource XFWellBrush}" CornerRadius="8" Padding="12">
+          <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+            <TextBlock x:Name="ImageNameText" Classes="sectionTitle" TextTrimming="CharacterEllipsis" />
+            <Grid Grid.Row="1">
+              <Image x:Name="ImagePreview" Stretch="Uniform" />
+              <TextBlock x:Name="ImageOverlayText" Classes="statusText" HorizontalAlignment="Center" />
+              <ProgressBar x:Name="OcrProgress" Height="3" VerticalAlignment="Bottom" IsVisible="False" />
+            </Grid>
+            <TextBlock Grid.Row="2" x:Name="ImageSizeText" Classes="imageMeta" />
+            <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
+              <TextBlock x:Name="ModelLabel" Classes="fieldLabel" Text="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_recognition_model}}" />
+              <ComboBox Grid.Column="1" x:Name="ModelBox" Classes="modelBox" AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_screenshot_settings_layout_ocr_model}}" />
+            </Grid>
+          </Grid>
+        </Border>
+
+        <Border Grid.Column="1" BoxShadow="0 2 5 0 #10000000" Background="{DynamicResource XFCardBrush}" CornerRadius="10"
+                BorderBrush="{DynamicResource XFCardBorderBrush}" BorderThickness="1" ClipToBounds="True">
+          <Grid RowDefinitions="*,1,*">
+            <Grid RowDefinitions="Auto,*" Margin="14,10" RowSpacing="6">
+              <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
+                <TextBlock x:Name="SourceLabel" Classes="sectionTitle" Text="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_source}}" />
+                <ComboBox Grid.Column="1" x:Name="SourceBox" Classes="langBox" AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_source_language}}" />
+                <TextBlock Grid.Column="2" x:Name="DirectionText" Classes="statusText" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="3" x:Name="CharCountText" Classes="statusText" />
+              </Grid>
+              <TextBox Grid.Row="1" x:Name="InputBox" FontSize="16" Padding="2,4" MinHeight="0"
+                       AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                       Background="Transparent" BorderThickness="0" VerticalAlignment="Stretch"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_source}}" />
+            </Grid>
+            <Border Grid.Row="1" Background="{DynamicResource XFCardBorderBrush}" />
+            <Grid Grid.Row="2" RowDefinitions="Auto,*" Margin="14,10" RowSpacing="8">
+              <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
+                <TextBlock x:Name="TargetLabel" Classes="sectionTitle" Text="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_translation}}" Foreground="{DynamicResource XToolsAccentTextBrush}" />
+                <ComboBox Grid.Column="1" x:Name="TargetBox" Classes="langBox" AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_target_language}}" />
+                <Button Grid.Column="3" x:Name="RetryButton" Classes="ghost" Content="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="32" MinWidth="0" Padding="0" AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_retry}}" ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_retry_ctrl_enter}}" IsEnabled="False" />
+              </Grid>
+              <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                <Grid>
+                  <TextBlock x:Name="ResultPlaceholder" TextWrapping="Wrap" Foreground="{DynamicResource XFTextTertiaryBrush}" />
+                  <SelectableTextBlock x:Name="ResultText" FontSize="18" LineHeight="27" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource XToolsPrimaryTextBrush}" IsVisible="False" />
+                </Grid>
+              </ScrollViewer>
+            </Grid>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <TextBlock x:Name="StatusText" Classes="statusText" MaxLines="2" TextTrimming="CharacterEllipsis" />
+        <Button Grid.Column="1" x:Name="PasteButton" Classes="ghost" Content="&#xE77F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="32" MinWidth="0" Padding="0" AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_paste_current_window}}" ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_paste_current_window}}" IsEnabled="False" />
+        <Button Grid.Column="2" x:Name="CopyButton" Classes="primary accent" Content="&#xE8C8;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="32" MinWidth="0" Padding="0" AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_copy_translation}}" ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_translate_panel_view_axaml_copy_translation}}" IsEnabled="False" />
+      </Grid>
+    </Grid>
+    <vm:OcrModelDialog x:Name="ModelDialog" Grid.RowSpan="2" />
+  </Grid>
+</UserControl>

@@ -1,0 +1,177 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Screenshot.Localization"
+             xmlns:echoes="using:Echoes"
+             xmlns:v="using:Screenshot.Views"
+             x:Class="Screenshot.Views.AnnotationToolbar"
+             HorizontalAlignment="Center">
+  <UserControl.Styles>
+    <Style Selector="Border.toolbarSurface">
+      <Setter Property="Background" Value="#F625252B" />
+      <Setter Property="BoxShadow" Value="0 2 5 0 #10000000" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.secondarySurface">
+      <Setter Property="Background" Value="#F6101014" />
+      <Setter Property="BoxShadow" Value="0 2 5 0 #10000000" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.toolButton">
+      <Setter Property="Width" Value="34" />
+      <Setter Property="Height" Value="34" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.toolButton.selected">
+      <Setter Property="Background" Value="#FF215070" />
+    </Style>
+    <Style Selector="Button.colorButton">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="Content" Value="" />
+    </Style>
+    <Style Selector="Button.colorButton.selected">
+      <Setter Property="BorderBrush" Value="White" />
+    </Style>
+    <Style Selector="Border.toolbarSeparator">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Background" Value="#40FFFFFF" />
+      <Setter Property="Margin" Value="5,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.toolbarHint">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="#FFCDCDD6" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Orientation="Vertical" Spacing="6">
+    <Border Classes="toolbarSurface">
+      <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Button x:Name="RectangleButton" Classes="toolButton selected" Click="OnToolClick" Tag="Rectangle"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_rectangle}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_rectangle}}">
+          <v:ToolbarIcon Icon="Square" />
+        </Button>
+        <Button x:Name="EllipseButton" Classes="toolButton" Click="OnToolClick" Tag="Ellipse"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_ellipse}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_ellipse}}">
+          <v:ToolbarIcon Icon="Circle" />
+        </Button>
+        <Button x:Name="ArrowButton" Classes="toolButton" Click="OnToolClick" Tag="Arrow"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_arrow}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_arrow}}">
+          <v:ToolbarIcon Icon="Arrow" />
+        </Button>
+        <Button x:Name="PenButton" Classes="toolButton" Click="OnToolClick" Tag="Pen"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_pen}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_pen}}">
+          <v:ToolbarIcon Icon="Pen" />
+        </Button>
+        <Button x:Name="TextButton" Classes="toolButton" Click="OnToolClick" Tag="Text"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_text}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_text}}">
+          <v:ToolbarIcon Icon="Text" />
+        </Button>
+        <Button x:Name="MosaicButton" Classes="toolButton" Click="OnToolClick" Tag="Mosaic"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_mosaic}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_mosaic}}">
+          <v:ToolbarIcon Icon="Mosaic" />
+        </Button>
+        <Button x:Name="UndoButton" Classes="toolButton" Click="OnUndoClick"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_undo}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_undo}}">
+          <v:ToolbarIcon Icon="Undo" />
+        </Button>
+        <Button x:Name="ClearButton" Classes="toolButton" Click="OnClearClick"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_clear_annotations}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_clear_annotations}}">
+          <v:ToolbarIcon Icon="Clear" />
+        </Button>
+        <Border x:Name="LongShotSeparator" Classes="toolbarSeparator" />
+        <Button x:Name="LongShotButton" Classes="toolButton" Click="OnLongShotClick"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_scrolling_screenshot}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_scrolling_screenshot}}">
+          <v:ToolbarIcon Icon="LongShot" />
+        </Button>
+        <Border Classes="toolbarSeparator" />
+        <Button x:Name="SaveButton" Classes="toolButton" Click="OnSaveClick"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_save}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_save}}">
+          <v:ToolbarIcon Icon="Save" />
+        </Button>
+        <Button x:Name="CancelButton" Classes="toolButton" Click="OnCancelClick"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_cancel}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_cancel}}">
+          <v:ToolbarIcon Icon="Cancel" />
+        </Button>
+        <Button x:Name="ConfirmButton" Classes="toolButton" Click="OnConfirmClick"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_confirm}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_confirm}}">
+          <v:ToolbarIcon Icon="Check" />
+        </Button>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="secondarySurface">
+      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Button x:Name="RedButton" Classes="colorButton selected" Click="OnColorClick" Tag="Red" Background="#FFFF3B30"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_red}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_red}}" />
+        <Button x:Name="YellowButton" Classes="colorButton" Click="OnColorClick" Tag="Yellow" Background="#FFFFCC00"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_yellow}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_yellow}}" />
+        <Button x:Name="BlueButton" Classes="colorButton" Click="OnColorClick" Tag="Blue" Background="#FF0A84FF"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_blue}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_blue}}" />
+        <Button x:Name="GreenButton" Classes="colorButton" Click="OnColorClick" Tag="Green" Background="#FF34C759"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_green}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_green}}" />
+        <Button x:Name="WhiteButton" Classes="colorButton" Click="OnColorClick" Tag="White" Background="#FFFFFFFF"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_white}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_white}}" />
+        <Button x:Name="BlackButton" Classes="colorButton" Click="OnColorClick" Tag="Black" Background="#FF000000"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_black}}"
+                AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_black}}" />
+        <Border Classes="toolbarSeparator" Margin="7,0" />
+        <TextBlock Classes="toolbarHint" Text="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_thickness}}" />
+        <Slider x:Name="ThicknessSlider"
+                Minimum="1" Maximum="10" Value="4"
+                Width="150"
+                IsSnapToTickEnabled="True"
+                TickFrequency="1"
+                VerticalAlignment="Center"
+                Margin="2,0,0,0"
+                ValueChanged="OnThicknessChanged" />
+      </StackPanel>
+    </Border>
+
+    <Border Height="18" IsHitTestVisible="False">
+      <TextBlock x:Name="MessageText"
+                 FontSize="12"
+                 Foreground="#FFCDCDD6"
+                 HorizontalAlignment="Center"
+                 VerticalAlignment="Center"
+                 TextTrimming="CharacterEllipsis"
+                 IsHitTestVisible="False" />
+    </Border>
+  </StackPanel>
+</UserControl>

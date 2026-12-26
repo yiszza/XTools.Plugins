@@ -1,0 +1,56 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Screenshot.Localization"
+        xmlns:echoes="using:Echoes"
+        x:Class="Screenshot.Views.TextInputWindow"
+        Title="{echoes:Translate {x:Static l:Strings.view_text_input_window_add_text}}"
+        Width="360"
+        Height="170"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Topmost="True">
+  <Window.Styles>
+    <Style Selector="Button.dialogAction">
+      <Setter Property="Height" Value="32" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="MinWidth" Value="32" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.dialogAction.accent">
+      <Setter Property="Background" Value="{DynamicResource XToolsAccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+  </Window.Styles>
+
+  <StackPanel Margin="16" Spacing="12">
+    <TextBox x:Name="InputBox"
+             AcceptsReturn="False"
+             PlaceholderText="{echoes:Translate {x:Static l:Strings.view_text_input_window_enter_annotation_text}}"
+             AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_text_input_window_enter_annotation_text}}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Classes="dialogAction"
+              Click="OnCancelClick"
+              AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_cancel}}"
+              ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_cancel}}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" />
+          <TextBlock Text="{echoes:Translate {x:Static l:Strings.view_annotation_toolbar_cancel}}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button Classes="dialogAction accent"
+              Click="OnConfirmClick"
+              AutomationProperties.Name="{echoes:Translate {x:Static l:Strings.view_text_input_window_ok}}"
+              ToolTip.Tip="{echoes:Translate {x:Static l:Strings.view_text_input_window_ok}}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" />
+          <TextBlock Text="{echoes:Translate {x:Static l:Strings.view_text_input_window_ok}}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+  </StackPanel>
+</Window>
