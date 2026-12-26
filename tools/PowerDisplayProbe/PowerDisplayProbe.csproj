@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>preview</LangVersion>
+    <RootNamespace>PowerDisplayProbe</RootNamespace>
+    <AssemblyName>PowerDisplayProbe</AssemblyName>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <!-- 直接编译插件的 Services 源码：探针与插件跑的是同一份枚举 / 解析 / DDC 代码。 -->
+  <!-- Compiles the plugin's Services sources directly so the probe exercises the same enumeration, parsing and DDC code as the plugin. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\XTools\src\XTools.Contracts\XTools.Contracts.csproj" />
+    <!-- Services 源码现在通过 Echoes 本地化类库取文案，探针需要同一份本地化程序集。 -->
+    <ProjectReference Include="..\..\PowerDisplay.Localization\PowerDisplay.Localization.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\PowerDisplay\Services\*.cs" Link="Services\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 探针是可执行程序而非插件：这里需要 Echoes 的运行时程序集，用于读取本地化文案。 -->
+    <PackageReference Include="Echoes" Version="0.5.0" />
+  </ItemGroup>
+</Project>
