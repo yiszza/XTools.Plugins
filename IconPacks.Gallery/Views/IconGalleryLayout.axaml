@@ -1,0 +1,656 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:IconPacks.Gallery.Localization"
+             xmlns:views="using:IconPacks.Gallery.Views"
+             xmlns:echoes="using:Echoes"
+             x:Class="IconPacks.Gallery.Views.IconGalleryLayout"
+             FontFamily="Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI"
+             FontSize="13">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <SolidColorBrush x:Key="StarGold" Color="#F0A020" />
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="SegHoverBg" Color="#BFE2FA" />
+          <SolidColorBrush x:Key="SegPressedBg" Color="#A5D1F4" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="SegHoverBg" Color="#28516D" />
+          <SolidColorBrush x:Key="SegPressedBg" Color="#17384D" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <Style Selector="ComboBox.galleryCombo">
+      <Setter Property="Height" Value="38" />
+      <Setter Property="MinHeight" Value="38" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource XFCardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XFCardBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Border.searchBox:focus-within">
+      <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentBrush}" />
+    </Style>
+
+    <!-- 分段选择器：灰色悬停/按下背景只给未选中；选中态在普通/悬停/按下始终保留选中柔蓝背景 -->
+    <Style Selector="Button.segBtn">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="13,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <!-- 自定义极简模板：根 Border 直接画 Button.Background，避免 Fluent 模板在 :pointerover 时覆写内部 ContentPresenter 背景 -->
+      <Setter Property="Template">
+        <ControlTemplate TargetType="Button">
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Foreground="{TemplateBinding Foreground}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+
+    <!-- 未选中：悬停浅灰底 -->
+    <Style Selector="Button.segBtn:pointerover">
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <!-- 未选中：按下深灰底 -->
+    <Style Selector="Button.segBtn:pressed">
+      <Setter Property="Background" Value="{DynamicResource XFCardBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsPrimaryTextBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!-- 选中：普通态 -->
+    <Style Selector="Button.segBtn.active">
+      <Setter Property="Background" Value="{DynamicResource XToolsAccentSoftBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsAccentTextBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <!-- 选中：悬停态（更亮的蓝色背景，非灰色） -->
+    <Style Selector="Button.segBtn.active:pointerover">
+      <Setter Property="Background" Value="{DynamicResource SegHoverBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsAccentTextBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <!-- 选中：按下态（更深的蓝色背景，非灰色） -->
+    <Style Selector="Button.segBtn.active:pressed">
+      <Setter Property="Background" Value="{DynamicResource SegPressedBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsAccentTextBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <!-- 库名与样式徽章（左侧卡片与右侧详情共用同一胶囊样式） -->
+    <Style Selector="Border.packPill">
+      <Setter Property="Background" Value="{DynamicResource XToolsAccentSoftBrush}" />
+      <Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style Selector="Border.variantPill">
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+      <Setter Property="CornerRadius" Value="5" />
+    </Style>
+
+    <Style Selector="Button.iconBtn">
+      <Setter Property="Width" Value="38" />
+      <Setter Property="MinWidth" Value="38" />
+      <Setter Property="Height" Value="38" />
+      <Setter Property="MinHeight" Value="38" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource XFCardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XFCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.iconBtn:pointerover">
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.ghostIconBtn">
+      <Setter Property="Width" Value="26" />
+      <Setter Property="MinWidth" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.ghostIconBtn:pointerover">
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+    </Style>
+
+    <Style Selector="Button.pagerBtn">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="MinWidth" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="{DynamicResource XFCardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XFCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.pagerBtn:pointerover">
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+    </Style>
+
+    <Style Selector="Border.iconCard">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Background" Value="{DynamicResource XFCardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XFCardBorderBrush}" />
+    </Style>
+    <Style Selector="Border.iconCard:pointerover">
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentTextBrush}" />
+    </Style>
+    <Style Selector="Border.iconCard.selected">
+      <Setter Property="Background" Value="{DynamicResource XToolsAccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentBrush}" />
+    </Style>
+    <Style Selector="Border.iconCard.selected Path.cardIcon">
+      <Setter Property="Fill" Value="{DynamicResource XToolsAccentTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cardStar">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="MinWidth" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinHeight" Value="22" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.tagPill">
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinHeight" Value="22" />
+      <Setter Property="Padding" Value="8,1" />
+      <Setter Property="Margin" Value="0,0,5,4" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource XFTextSecondaryBrush}" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.tagPill:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource XToolsAccentTextBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.swatchBtn">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="MinWidth" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinHeight" Value="22" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,7,0" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XFCardBorderBrush}" />
+    </Style>
+    <Style Selector="Button.swatchBtn.selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentBrush}" />
+    </Style>
+
+    <!-- 数据预览与悬停显示的复制图标按钮（全部走 Style Setter，悬停时动态切换） -->
+    <Style Selector="Border.dataPreview">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource XFSubtleFillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource XFCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.dataPreview:pointerover">
+      <Setter Property="BorderBrush" Value="{DynamicResource XToolsAccentBrush}" />
+    </Style>
+    <Style Selector="Button.copyRevealBtn">
+      <Setter Property="IsVisible" Value="False" />
+      <Setter Property="Width" Value="28" />
+      <Setter Property="MinWidth" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource XToolsAccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Template">
+        <ControlTemplate TargetType="Button">
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <!-- 复制按钮悬停：蓝色悬停底（非灰，与选中分段按钮悬停色一致） -->
+    <Style Selector="Button.copyRevealBtn:pointerover">
+      <Setter Property="Background" Value="{DynamicResource SegHoverBg}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <!-- 复制按钮按下：更深的蓝色按下底（非灰） -->
+    <Style Selector="Button.copyRevealBtn:pressed">
+      <Setter Property="Background" Value="{DynamicResource SegPressedBg}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>    <Style Selector="Border.dataPreview:pointerover Button.copyRevealBtn">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Button.emptyActionBtn">
+      <Setter Property="Height" Value="32" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Padding" Value="16,0" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Background" Value="{DynamicResource XToolsAccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource XToolsAccentTextBrush}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border x:Name="RootBorder" Background="{DynamicResource XFPageBrush}" Padding="20,16" Height="620">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+      <!-- Row 0: 顶栏 -->
+      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Height="36">
+        <Border Width="36" Height="36" CornerRadius="9" Background="{DynamicResource XToolsAccentSoftBrush}">
+          <Path Width="18" Height="18" Stretch="Uniform"
+                Fill="{DynamicResource XToolsAccentTextBrush}"
+                Data="M4 3h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm10 0h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM4 13h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1zm10 0h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z" />
+        </Border>
+
+        <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+          <TextBlock FontSize="16" FontWeight="SemiBold" LineHeight="20"
+                     Text="{echoes:Translate {x:Static l:Strings.gallery_title}}"
+                     Foreground="{DynamicResource XToolsPrimaryTextBrush}" />
+          <TextBlock x:Name="GallerySummaryText" FontSize="11.5" LineHeight="15"
+                     TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource XFTextSecondaryBrush}" />
+        </StackPanel>
+
+        <Border Grid.Column="2" VerticalAlignment="Center"
+                Background="{DynamicResource XFSubtleFillBrush}" CornerRadius="8" Padding="3">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button x:Name="AllModeButton" Classes="segBtn"
+                    Content="{echoes:Translate {x:Static l:Strings.all_mode}}"
+                    Click="OnAllModeClick" />
+            <Button x:Name="FavFilterButton" Classes="segBtn"
+                    Content="{echoes:Translate {x:Static l:Strings.favorites_filter}}"
+                    Click="OnFavFilterClick" />
+            <Button x:Name="RecentFilterButton" Classes="segBtn"
+                    Content="{echoes:Translate {x:Static l:Strings.recent_filter}}"
+                    Click="OnRecentFilterClick" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Row 1: 搜索与筛选栏 -->
+      <Grid Grid.Row="1" Height="38" Margin="0,12,0,12"
+            ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+
+        <Border x:Name="SearchBoxFrame" Grid.Column="0" Classes="searchBox" Height="38"
+                Background="{DynamicResource XFCardBrush}"
+                BorderBrush="{DynamicResource XFCardBorderBrush}"
+                BorderThickness="1" CornerRadius="8">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Path Width="15" Height="15" Stretch="Uniform" Margin="11,0,8,0" VerticalAlignment="Center"
+                  Fill="{DynamicResource XFTextTertiaryBrush}"
+                  Data="M10.5 3a7.5 7.5 0 1 0 4.61 13.4l3.7 3.7a1 1 0 0 0 1.4-1.4l-3.7-3.7A7.5 7.5 0 0 0 10.5 3zm-5.5 7.5a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0z" />
+            <TextBox x:Name="SearchInputBox" Grid.Column="1"
+                     Height="36" Padding="0" Background="Transparent" BorderThickness="0"
+                     FontSize="13" VerticalContentAlignment="Center"
+                     PlaceholderText="{echoes:Translate {x:Static l:Strings.search_placeholder}}"
+                     Foreground="{DynamicResource XToolsPrimaryTextBrush}"
+                     CaretBrush="{DynamicResource XToolsAccentTextBrush}"
+                     TextChanged="OnSearchBoxTextChanged" />
+            <Button x:Name="ClearSearchButton" Grid.Column="2"
+                    Classes="ghostIconBtn" Width="26" Height="26" Margin="0,0,6,0"
+                    VerticalAlignment="Center" IsVisible="False"
+                    ToolTip.Tip="{echoes:Translate {x:Static l:Strings.clear_search_tooltip}}"
+                    Click="OnClearSearchClick">
+              <Path Width="10" Height="10" Stretch="Uniform"
+                    Fill="{DynamicResource XFTextSecondaryBrush}"
+                    Data="M6.4 5L5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6z" />
+            </Button>
+          </Grid>
+        </Border>
+
+        <ComboBox x:Name="PackBox" Grid.Column="1" Classes="galleryCombo" MinWidth="158"
+                  SelectionChanged="OnPackSelectionChanged" />
+        <ComboBox x:Name="VariantBox" Grid.Column="2" Classes="galleryCombo" MinWidth="126"
+                  SelectionChanged="OnVariantSelectionChanged" />
+        <ComboBox x:Name="FieldBox" Grid.Column="3" Classes="galleryCombo" MinWidth="112"
+                  SelectionChanged="OnFieldSelectionChanged" />
+
+        <Button x:Name="ResetButton" Grid.Column="4" Classes="iconBtn"
+                ToolTip.Tip="{echoes:Translate {x:Static l:Strings.reset_filters_tooltip}}"
+                Click="OnResetFiltersClick">
+          <TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15"
+                     Foreground="{DynamicResource XFTextSecondaryBrush}" VerticalAlignment="Center" />
+        </Button>
+      </Grid>
+      <!-- Row 2: 主体 -->
+      <Grid Grid.Row="2" ColumnDefinitions="*,292" ColumnSpacing="14">
+
+        <!-- 左列：图标网格 + 分页 -->
+        <Grid Grid.Column="0" RowDefinitions="*,Auto">
+          <Grid Grid.Row="0">
+            <ScrollViewer x:Name="GridScroll"
+                          HorizontalContentAlignment="Stretch"
+                          VerticalContentAlignment="Top"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Background="Transparent">
+              <ItemsControl x:Name="IconItems" HorizontalAlignment="Stretch">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="6" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="views:IconCardItem">
+                    <Border Classes="iconCard" Height="100" Margin="3" Padding="4,7"
+                            BorderThickness="1"
+                            Classes.selected="{Binding IsSelected}"
+                            ToolTip.Tip="{Binding ToolTipText}"
+                            Tapped="OnCardTapped"
+                            DoubleTapped="OnCardDoubleTapped">
+                      <Grid>
+                        <StackPanel Spacing="5" VerticalAlignment="Center" Margin="5,0">
+                          <Path Classes="cardIcon" Width="32" Height="32" Stretch="Uniform"
+                                HorizontalAlignment="Center"
+                                Data="{Binding Entry.PathData}"
+                                Fill="{DynamicResource XToolsPrimaryTextBrush}" />
+                          <TextBlock Text="{Binding Name}"
+                                     FontSize="12" FontWeight="SemiBold" LineHeight="16"
+                                     TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                                     Foreground="{DynamicResource XToolsPrimaryTextBrush}" />
+                          <Border Classes="packPill" Padding="7,3" HorizontalAlignment="Center" MaxWidth="88">
+                            <TextBlock Text="{Binding PackText}" FontSize="10.5" LineHeight="14"
+                                       Foreground="{DynamicResource XToolsAccentTextBrush}"
+                                       TextTrimming="CharacterEllipsis" />
+                          </Border>
+                        </StackPanel>
+
+                        <Button Classes="cardStar" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Click="OnCardFavoriteClick">
+                          <Path Width="12" Height="12" Stretch="Uniform"
+                                Fill="{Binding StarBrush}"
+                                Data="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+
+            <Border x:Name="EmptyStatePanel" IsVisible="False"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    MaxWidth="360" Padding="28,24"
+                    Background="{DynamicResource XFCardBrush}"
+                    BorderBrush="{DynamicResource XFCardBorderBrush}"
+                    BorderThickness="1" CornerRadius="12">
+              <StackPanel Spacing="10" HorizontalAlignment="Center">
+                <Border Width="44" Height="44" CornerRadius="22" HorizontalAlignment="Center"
+                        Background="{DynamicResource XFSubtleFillBrush}">
+                  <Path Width="20" Height="20" Stretch="Uniform"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Fill="{DynamicResource XFTextTertiaryBrush}"
+                        Data="M10.5 3a7.5 7.5 0 1 0 4.61 13.4l3.7 3.7a1 1 0 0 0 1.4-1.4l-3.7-3.7A7.5 7.5 0 0 0 10.5 3zm-5.5 7.5a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0z" />
+                </Border>
+                <TextBlock x:Name="EmptyTitleText" FontSize="14" FontWeight="SemiBold"
+                           TextAlignment="Center"
+                           Foreground="{DynamicResource XToolsPrimaryTextBrush}" />
+                <TextBlock x:Name="EmptyHintText" FontSize="12" TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           Foreground="{DynamicResource XFTextSecondaryBrush}" />
+                <Button x:Name="EmptyActionButton" Classes="emptyActionBtn"
+                        HorizontalAlignment="Center" Margin="0,2,0,0"
+                        Content="{echoes:Translate {x:Static l:Strings.clear_search_button}}"
+                        Click="OnResetFiltersClick" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- 分页栏 -->
+          <Grid Grid.Row="1" Height="32" Margin="0,4,0,0" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <TextBlock x:Name="RangeCountText" VerticalAlignment="Center"
+                       FontSize="11.5" TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource XFTextSecondaryBrush}" />
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                        HorizontalAlignment="Right" VerticalAlignment="Center">
+              <Button x:Name="PrevPageButton" Classes="pagerBtn" Click="OnPrevPageClick">
+                <Path Width="13" Height="13" Stretch="Uniform"
+                      Fill="{DynamicResource XToolsPrimaryTextBrush}"
+                      Data="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
+              </Button>
+              <TextBlock x:Name="PageStatusText" MinWidth="72" VerticalAlignment="Center"
+                         HorizontalAlignment="Center" FontSize="12"
+                         Foreground="{DynamicResource XToolsPrimaryTextBrush}" />
+              <Button x:Name="NextPageButton" Classes="pagerBtn" Click="OnNextPageClick">
+                <Path Width="13" Height="13" Stretch="Uniform"
+                      Fill="{DynamicResource XToolsPrimaryTextBrush}"
+                      Data="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z" />
+              </Button>
+              <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11.5"
+                         Foreground="{DynamicResource XFTextSecondaryBrush}"
+                         Text="{echoes:Translate {x:Static l:Strings.per_page_label}}" />
+              <ComboBox x:Name="PageSizeBox" Classes="galleryCombo"
+                        Height="30" MinHeight="30" Width="78" MinWidth="78"
+                        FontSize="12" Padding="8,0"
+                        SelectionChanged="OnPageSizeChanged" />
+            </StackPanel>
+          </Grid>
+        </Grid>
+
+        <!-- 右列：预览与导出详情卡 -->
+        <Border x:Name="DetailCard" Grid.Column="1"
+                Background="{DynamicResource XFCardBrush}"
+                BorderBrush="{DynamicResource XFCardBorderBrush}"
+                BorderThickness="1" CornerRadius="12" Padding="16">
+          <!-- 权重 Grid：弹性区域自动分配剩余高度，从上到下刚好铺满卡片 -->
+          <Grid RowDefinitions="1.05*,Auto,Auto,Auto,1.2*" RowSpacing="0">
+
+            <!-- Row 0: 固定 72px 预览框（无尺寸滑块） -->
+            <Grid Grid.Row="0" MinHeight="112">
+              <Border x:Name="PreviewStageBorder"
+                      VerticalAlignment="Stretch" CornerRadius="10"
+                      Background="{DynamicResource XFSubtleFillBrush}"
+                      BorderBrush="{DynamicResource XFCardBorderBrush}" BorderThickness="1">
+                <Grid>
+                  <Path x:CompileBindings="False" x:Name="PreviewPath"
+                        Width="72" Height="72" Stretch="Uniform"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Data="{Binding PathData}" />
+                  <Button x:Name="FavoriteButton" Classes="ghostIconBtn"
+                          Width="28" MinWidth="28" Height="28" MinHeight="28"
+                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
+                          Click="OnFavoriteClick">
+                    <Path x:Name="FavoriteStarIcon" Width="15" Height="15" Stretch="Uniform"
+                          Data="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+                  </Button>
+                </Grid>
+              </Border>
+            </Grid>
+            <!-- Row 1: 图标名单独占一行，下方一行放库名+样式徽章 -->
+            <StackPanel Grid.Row="1" Spacing="7" Margin="0,10,0,0">
+              <TextBlock x:Name="DetailNameText"
+                         FontSize="15" FontWeight="SemiBold" LineHeight="20"
+                         TextTrimming="CharacterEllipsis"
+                         Foreground="{DynamicResource XToolsPrimaryTextBrush}" />
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Border x:Name="DetailPackBadge" Classes="packPill" Padding="8,2">
+                  <TextBlock x:Name="DetailPackText" FontSize="10.5"
+                             Foreground="{DynamicResource XToolsAccentTextBrush}" />
+                </Border>
+                <Border x:Name="DetailVariantBadge" Classes="variantPill" Padding="8,2">
+                  <TextBlock x:Name="DetailVariantText" FontSize="10.5"
+                             Foreground="{DynamicResource XFTextSecondaryBrush}" />
+                </Border>
+              </StackPanel>
+            </StackPanel>
+
+            <!-- Row 2: 颜色 -->
+            <Grid Grid.Row="2" Margin="0,10,0,0" Height="24" ColumnDefinitions="28,*" ColumnSpacing="8">
+              <TextBlock VerticalAlignment="Center" FontSize="11.5"
+                         Foreground="{DynamicResource XFTextSecondaryBrush}"
+                         Text="{echoes:Translate {x:Static l:Strings.color_label}}" />
+              <ItemsControl x:Name="ColorSwatchItems" Grid.Column="1"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Height="24">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="views:ColorSwatchItem">
+                    <Button Classes="swatchBtn"
+                            Classes.selected="{Binding IsSelected}"
+                            Background="{Binding Brush}"
+                            ToolTip.Tip="{Binding Hex}"
+                            Click="OnColorSwatchClick" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+
+            <!-- Row 3: 标签（固定恰好两行完整胶囊高度，有无标签高度一致） -->
+            <Grid Grid.Row="3" Margin="0,10,0,0" RowDefinitions="Auto,Auto">
+              <Grid ColumnDefinitions="Auto,*">
+                <TextBlock FontSize="12" FontWeight="SemiBold" LineHeight="17"
+                           Foreground="{DynamicResource XToolsPrimaryTextBrush}"
+                           Text="{echoes:Translate {x:Static l:Strings.tags_heading}}" />
+                <TextBlock Grid.Column="1" HorizontalAlignment="Right" FontSize="10.5"
+                           Foreground="{DynamicResource XFTextTertiaryBrush}"
+                           Text="{echoes:Translate {x:Static l:Strings.tags_hint}}" />
+              </Grid>
+              <ScrollViewer Grid.Row="1" Margin="0,6,0,0" Height="52"
+                            VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="TagsItems" HorizontalAlignment="Stretch">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="views:TagChipItem">
+                      <Button Classes="tagPill" Content="{Binding Display}" Click="OnTagChipClick" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Grid>
+            <!-- Row 4: 格式 + 数据预览（数据预览框弹性铺满剩余高度） -->
+            <Grid Grid.Row="4" Margin="0,10,0,0" RowDefinitions="Auto,*">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource XToolsPrimaryTextBrush}"
+                           Text="{echoes:Translate {x:Static l:Strings.format_label}}" />
+                <Border Grid.Column="1" Width="156" Height="28" CornerRadius="7" Padding="2"
+                        Background="{DynamicResource XFSubtleFillBrush}">
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
+                    <Button x:Name="FormatPathButton" Classes="segBtn"
+                            Height="24" MinHeight="24" Padding="8,0" FontSize="11"
+                            Content="Path" Click="OnFormatButtonClick" />
+                    <Button x:Name="FormatSvgButton" Grid.Column="1" Classes="segBtn"
+                            Height="24" MinHeight="24" Padding="8,0" FontSize="11"
+                            Content="SVG" Click="OnFormatButtonClick" />
+                  </Grid>
+                </Border>
+              </Grid>
+
+              <Border x:Name="DataPreviewBox" Grid.Row="1" Classes="dataPreview"
+                      Margin="0,8,0,0" MinHeight="64"
+                      VerticalAlignment="Stretch" ClipToBounds="True">
+                <Grid>
+                  <TextBlock x:Name="DataPreviewText" Margin="10,8,10,8"
+                             VerticalAlignment="Top"
+                             FontFamily="Consolas, Cascadia Mono, monospace"
+                             FontSize="11" LineHeight="16" TextWrapping="Wrap"
+                             TextTrimming="CharacterEllipsis"
+                             Foreground="{DynamicResource XFTextSecondaryBrush}" />
+
+                  <Button x:Name="CopyDataButton" Classes="copyRevealBtn"
+                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0"
+                          Click="OnCopyClick">
+                    <Path Width="18" Height="18" Stretch="Uniform"
+                          Fill="{DynamicResource XToolsAccentTextBrush}"
+                          Data="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z" />
+                  </Button>
+
+                  <!-- 复制结果悬浮提示：不占布局行高，保证数据预览框底部贴合卡片底部 -->
+                  <Border x:Name="CopyToast" IsVisible="False"
+                          HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                          Margin="8,0,0,8" Padding="6,2" CornerRadius="4"
+                          Background="{DynamicResource XToolsAccentSoftBrush}">
+                    <TextBlock x:Name="CopyStatusText" FontSize="10.5" LineHeight="14" Text=""
+                               Foreground="{DynamicResource XToolsAccentTextBrush}" />
+                  </Border>
+                </Grid>
+              </Border>
+            </Grid>
+          </Grid>
+        </Border>
+      </Grid>
+      <!-- Row 3: 底部快捷键提示 -->
+      <TextBlock Grid.Row="3" Margin="0,8,0,0" HorizontalAlignment="Right"
+                 FontSize="10.5" TextTrimming="CharacterEllipsis"
+                 Foreground="{DynamicResource XFTextTertiaryBrush}"
+                 Text="{echoes:Translate {x:Static l:Strings.footer_shortcuts}}" />
+    </Grid>
+  </Border>
+</UserControl>

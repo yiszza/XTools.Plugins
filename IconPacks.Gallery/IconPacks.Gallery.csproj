@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>IconPacks.Gallery</RootNamespace>
+    <AssemblyName>IconPacks.Gallery</AssemblyName>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="E:\projects\csharp\IconPacks\src\IconPacks.Tags\IconPacks.Tags.csproj" Private="true" />
+    <ProjectReference Include="..\IconPacks.Gallery.Localization\IconPacks.Gallery.Localization.csproj" />
+    <PackageReference Include="XTools.Contracts" Version="1.0.1" ExcludeAssets="runtime" PrivateAssets="all"/>
+    <InternalsVisibleTo Include="IconPacksGalleryProbe" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Avalonia 与宿主使用相同 NuGet 版本，仅编译引用；运行时使用宿主默认加载上下文中的同一份程序集。 -->
+    <PackageReference Include="Avalonia" Version="12.2.1" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- SVG 预览使用宿主已有的 Svg.Skia / SkiaSharp，仅编译引用，不随插件分发。 -->
+    <PackageReference Include="Svg.Skia" Version="5.1.1" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="SkiaSharp" Version="3.119.4" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Echoes" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Echoes.Avalonia" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="native\svg_union.dll" Link="svg_union.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="icon.svg;icons/*.svg" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="README.md;README.zh.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 独立工程不继承仓库的 Directory.Build.targets；IconPacks 系列程序集是插件私有依赖，必须保留随包发布。
+       XTools.Contracts 与宿主共享的 Avalonia/Echoes 等仅编译引用，不随插件分发。 -->
+  <Target Name="RemoveHostSharedAssemblies" AfterTargets="Build">
+    <ItemGroup>
+      <Shared Include="$(OutDir)XTools.Contracts.*" />
+      <Shared Include="$(OutDir)Avalonia*.dll" />
+      <Shared Include="$(OutDir)FluentAvalonia*.dll" />
+      <Shared Include="$(OutDir)SkiaSharp*.dll" />
+      <Shared Include="$(OutDir)ShimSkiaSharp.dll" />
+      <Shared Include="$(OutDir)Svg.Skia.dll" />
+      <Shared Include="$(OutDir)Svg.Animation.dll" />
+      <Shared Include="$(OutDir)Svg.Custom.dll" />
+      <Shared Include="$(OutDir)Svg.Model.dll" />
+      <Shared Include="$(OutDir)Svg.SceneGraph.dll" />
+      <Shared Include="$(OutDir)HarfBuzzSharp*.dll" />
+      <Shared Include="$(OutDir)Echoes*.dll" />
+      <Shared Include="$(OutDir)System.Reactive*.dll" />
+      <Shared Include="$(OutDir)MicroCom.Runtime.dll" />
+      <Shared Include="$(OutDir)*.pdb" />
+      <Shared Include="$(OutDir)*.runtimeconfig*.json" />
+      <StrayNative Include="$(OutDir)runtimes\**\*" />
+    </ItemGroup>
+    <Delete Files="@(Shared)" ContinueOnError="true" />
+    <Delete Files="@(StrayNative)" ContinueOnError="true" />
+    <RemoveDir Directories="$(OutDir)runtimes" ContinueOnError="true" />
+  </Target>
+
+</Project>

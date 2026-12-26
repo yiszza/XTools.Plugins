@@ -1,0 +1,84 @@
+[echoes_config]
+generated_class_name = "Strings"
+generated_namespace = "IconPacks.Gallery.Localization"
+
+[translations]
+
+# Plugin and header
+plugin_initialized = "IconPacks.Gallery plugin initialized."
+plugin_not_initialized = "The IconPacks.Gallery plugin is not initialized."
+gallery_title = "IconPacks.Gallery"
+gallery_subtitle_format = "{0} icons · {1} packs"
+
+# Mode segments
+all_mode = "All"
+favorites_filter = "Favorites"
+recent_filter = "Recent"
+
+# Filter bar
+search_placeholder = "Search name or tag (e.g. home, arrow down, close)..."
+all_packs = "All packs"
+all_variants = "All variants"
+field_all = "Name + tag"
+field_name = "Name"
+field_tag = "Tag"
+reset_filters_tooltip = "Reset search and filters"
+clear_search_tooltip = "Clear search"
+
+# Detail panel
+size_label = "Size"
+color_label = "Color"
+format_label = "Format"
+tags_heading = "Tags"
+tags_hint = "Click to search"
+tags_empty = "No tags"
+favorite_add = "Add to favorites"
+favorite_remove = "Remove from favorites"
+copy_svg_hint = "Copy SVG markup to clipboard (Enter)"
+copy_path_hint = "Copy Path data to clipboard (Enter)"
+
+# Grid and empty states
+empty_title = "No matching icons"
+empty_hint = "Try keywords like home, arrow or close, or reset filters"
+clear_search_button = "Reset filters"
+favorites_empty_title = "No favorites yet"
+favorites_empty_hint = "Click the star on an icon to save favorites"
+recent_empty_title = "No recent icons yet"
+recent_empty_hint = "Icons you copy will appear here"
+
+# Pager and footer
+page_status_format = "{0} / {1}"
+per_page_label = "Per page"
+total_count_format = "{0} icons"
+range_count_format = "{0}–{1} of {2}"
+copied_format = "Copied {0} to clipboard"
+copy_failed = "Copy failed, please try again"
+clipboard_unavailable = "The clipboard is unavailable."
+footer_shortcuts = "↑↓ Select · Enter Copy · Double-click Copy · Esc Close"
+
+# convertShapetoPath
+convert_title = "convertShapetoPath"
+convert_subtitle = "SVG geometry union → single Path data (colors not preserved)"
+convert_original_heading = "Original SVG"
+convert_path_heading = "Converted Path Data"
+convert_only_path_label = "Only path data"
+convert_empty_title = "No SVG loaded yet"
+convert_empty_hint = "Press Esc to return to the launcher, attach an .svg file, then run this command again."
+convert_empty_path_hint = "The converted path will appear here."
+convert_status_converting = "Converting with svg_union..."
+convert_status_rendering = "Rendering original SVG..."
+convert_status_ready_format = "Converted · {0} characters"
+convert_path_length_format = "{0} chars"
+convert_copy_hint = "Copy Path data to clipboard (Enter)"
+convert_copied_format = "Copied Path data to clipboard"
+convert_copy_failed = "Copy failed, please try again"
+convert_preview_failed = "Unable to render the original SVG preview."
+convert_invalid_svg = "Only .svg files are supported."
+convert_file_missing = "The SVG file does not exist."
+convert_error_parse = "The SVG document could not be parsed."
+convert_error_no_geometry = "The SVG contains no convertible geometry."
+convert_error_unsupported = "The SVG uses unsupported features (such as mask, filter, image or text)."
+convert_error_io = "Failed to read the SVG file."
+convert_native_missing = "Unable to load svg_union.dll from the plugin directory."
+convert_failed_format = "Conversion failed: {0}"
+convert_footer_shortcuts = "Enter Copy Path · Esc Close"
