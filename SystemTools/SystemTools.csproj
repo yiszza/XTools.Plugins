@@ -1,55 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <RootNamespace>SystemTools</RootNamespace>
-    <AssemblyName>SystemTools</AssemblyName>
-    <EnableDynamicLoading>true</EnableDynamicLoading>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>preview</LangVersion>
-    <IsPackable>false</IsPackable>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
-  </PropertyGroup>
+  <Import Project="..\Shared\Plugin.props" />
   <ItemGroup>
-    <PackageReference Include="XTools.Contracts" Version="1.0.1" ExcludeAssets="runtime" PrivateAssets="all"/>
-    <ProjectReference Include="..\SystemTools.Localization\SystemTools.Localization.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- 仅编译期引用 Avalonia、FluentAvaloniaUI 与 Echoes：运行时使用宿主提供的同一版本。 -->
-    <!-- Compile-time references to Avalonia, FluentAvaloniaUI, and Echoes only: the host supplies the runtime assemblies. -->
-    <PackageReference Include="Avalonia" Version="12.2.1" ExcludeAssets="runtime" PrivateAssets="all" />
-    <PackageReference Include="FluentAvaloniaUI" Version="3.1.0" ExcludeAssets="runtime" PrivateAssets="all" />
-    <PackageReference Include="Echoes" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- 处理器保持 internal；只对测试工程开放，便于直接验证结果命令的输出。 -->
-    <!-- Handlers stay internal and are opened only to the test project so result commands can be verified directly. -->
     <InternalsVisibleTo Include="SystemTools.Tests" />
   </ItemGroup>
-  <ItemGroup>
-    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="icon.svg;icons/*.svg" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="README.zh.md" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-  <!-- 独立工程不继承仓库的 Directory.Build.targets，这里自行清理宿主共享程序集。 -->
-  <!-- This standalone project does not inherit the repository targets, so host-shared assemblies are removed here. -->
-  <Target Name="RemoveHostSharedAssemblies" AfterTargets="Build">
-    <ItemGroup>
-      <Shared Include="$(OutDir)XTools.Contracts.*" />
-      <Shared Include="$(OutDir)Avalonia*.dll" />
-      <Shared Include="$(OutDir)FluentAvalonia*.dll" />
-      <Shared Include="$(OutDir)SkiaSharp*.dll" />
-      <Shared Include="$(OutDir)HarfBuzzSharp*.dll" />
-      <Shared Include="$(OutDir)*.pdb" />
-      <Shared Include="$(OutDir)*.runtimeconfig*.json" />
-      <StrayNative Include="$(OutDir)runtimes\**\*" />
-      <Shared Include="$(OutDir)Echoes*.dll" />
-    </ItemGroup>
-    <Delete Files="@(Shared)" ContinueOnError="true" />
-    <Delete Files="@(StrayNative)" ContinueOnError="true" />
-    <RemoveDir Directories="$(OutDir)runtimes" ContinueOnError="true" />
-  </Target>
 </Project>

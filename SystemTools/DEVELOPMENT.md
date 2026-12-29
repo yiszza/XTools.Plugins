@@ -7,11 +7,11 @@ This guide is for maintaining the System Tools plugin. User documentation is in 
 | Area | Files | Responsibility |
 | --- | --- | --- |
 | Entry and command handlers | `SystemToolsPlugin.cs` | Registers all 44 command handlers, opens Windows tools/settings/apps, reads local system information, and builds result lists. |
-| Confirmation layer | `ConfirmationService.cs` | `ConfirmationRequiredHandler` wraps dangerous actions; `AvaloniaConfirmationService` serializes Fluent `ContentDialog` prompts. Failures/cancel/Esc always fail closed. |
+| Confirmation layer | `ConfirmationService.cs`, `Views/ConfirmationDialogView.awaui`, `Styles/Confirmation.css`, `Services/PluginStyles.cs` | `ConfirmationRequiredHandler` wraps dangerous actions; `AwAuiConfirmationService` serializes AwAUI dialog windows with extracted CSS. Failures/cancel/Esc always fail closed. |
 | Result formatting | `SystemInfoFormat.cs` | Formats byte sizes, uptime, memory, addresses, and disk rows consistently. |
 | Localization | `../SystemTools.Localization` | Echoes-generated `SystemTools.Localization.Strings`. |
 
-The plugin has no dedicated Views project; result commands use `CommandResultItem`, while Windows UI is opened through standard shell/process APIs.
+The plugin has no layout page; result commands use `CommandResultItem`, Windows tools are opened through standard shell/process APIs, and high-risk actions open the AwAUI confirmation window.
 
 ## Command groups and contracts
 
@@ -23,7 +23,7 @@ The plugin has no dedicated Views project; result commands use `CommandResultIte
 ## Safety invariants
 
 - `DangerousActionPrompts.CommandIds` must remain exactly `sleep`, `shutdown`, `restart`, `empty-recycle`, and `restart-explorer`. Wrap each with `ConfirmationRequiredHandler`; never call the inner handler directly from `GetHandlers`.
-- Confirmation dialogs are serialized with a semaphore. If the owner window is hidden (hotkey activation), show it; if it is too short for the dialog, temporarily resize and restore it afterward.
+- Confirmation dialogs are serialized with a semaphore and shown as a centered AwAUI window, so hotkey activation does not require resizing the launcher. Cancellation closes the dialog and resolves as rejection.
 - `PreserveLauncherOnHotkey => true` keeps the owner visible. A confirmation exception, cancellation, Esc, close request, or unavailable host window must return without executing the action.
 - `lock` is intentionally immediate and is not in the dangerous list.
 - No command declares a default hotkey in the manifest.
@@ -39,7 +39,8 @@ The plugin has no dedicated Views project; result commands use `CommandResultIte
 ## Build and verification
 
 ```powershell
-dotnet test .\tests\SystemTools.Tests\SystemTools.Tests.csproj -c Release
+dotnet build .\SystemTools\SystemTools.csproj -c Release
+dotnet build .\tests\SystemTools.Tests\SystemTools.Tests.csproj -c Release
 ```
 
 The xUnit project references the plugin and verifies manifest/handler correspondence and command logic. It cannot safely exercise real sleep/shutdown/restart, so those handlers are tested through fakes/confirmation wrapping. Manually verify safe read-only actions (`ip`, `mac`, `disks`, `sys-summary`) and non-destructive launchers on a real XTools host.

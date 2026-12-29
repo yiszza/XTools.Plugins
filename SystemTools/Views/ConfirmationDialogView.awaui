@@ -1,0 +1,39 @@
+<AwAUI.UI.Div class="st-confirm-root" OnKeyDownCapture="OnDialogKeyDown">
+    <div class="st-confirm-header">
+        <text class="st-confirm-title">@Title</text>
+        <AwAUI.UI.Button Class="st-confirm-close" AriaLabel="@CancelText" OnClick="OnCancelClick">
+            <text class="st-confirm-close-glyph">&#xE8BB;</text>
+        </AwAUI.UI.Button>
+    </div>
+    <text class="st-confirm-message">@Message</text>
+    <div class="st-confirm-actions">
+        <AwAUI.UI.Button Class="st-confirm-btn" OnClick="OnCancelClick">
+            <text class="st-confirm-btn-text">@CancelText</text>
+        </AwAUI.UI.Button>
+        <AwAUI.UI.Button Class="st-confirm-btn is-primary" OnClick="OnConfirmClick">
+            <text class="st-confirm-btn-text">@ConfirmText</text>
+        </AwAUI.UI.Button>
+    </div>
+</AwAUI.UI.Div>
+
+@code {
+    public string Title { get; set; } = "";
+    public string Message { get; set; } = "";
+    public string ConfirmText { get; set; } = "";
+    public string CancelText { get; set; } = "";
+    public Action<bool>? Decision { get; set; }
+    private bool _decided;
+    private void Decide(bool value)
+    {
+        if (_decided) return;
+        _decided = true;
+        Decision?.Invoke(value);
+    }
+    private void OnConfirmClick(PointerEvent e) { Decide(true); HostWindow?.Close(); }
+    private void OnCancelClick(PointerEvent e) { Decide(false); HostWindow?.Close(); }
+    private void OnDialogKeyDown(KeyEvent e)
+    {
+        if (e.Key == "Escape") { e.PreventDefault(); Decide(false); HostWindow?.Close(); }
+        else if (e.Key == "Enter") { e.PreventDefault(); Decide(true); HostWindow?.Close(); }
+    }
+}

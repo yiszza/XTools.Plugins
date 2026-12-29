@@ -30,7 +30,7 @@ public sealed class SystemToolsPlugin : IPlugin
     public IReadOnlyDictionary<string, ICommandHandler> GetHandlers()
     {
         var context = _context ?? throw new InvalidOperationException(Strings.systemtools_system_tools_plugin_043.CurrentValue);
-        var confirmation = new AvaloniaConfirmationService();
+        var confirmation = new AwAuiConfirmationService(context);
         return new Dictionary<string, ICommandHandler>(StringComparer.Ordinal)
         {
             // 电源与会话。Power and session.

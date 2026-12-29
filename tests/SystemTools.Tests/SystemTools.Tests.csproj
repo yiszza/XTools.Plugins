@@ -10,15 +10,16 @@
     <RootNamespace>SystemTools.Tests</RootNamespace>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <XToolsContractsProject Condition="'$(XToolsContractsProject)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../XTools/src/XTools.Contracts/XTools.Contracts.csproj'))</XToolsContractsProject>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\SystemTools\SystemTools.csproj" />
+    <ProjectReference Include="$(XToolsContractsProject)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
-    <PackageReference Include="Avalonia" Version="12.2.1" />
     <PackageReference Include="Echoes" Version="0.5.0" />
   </ItemGroup>
   <ItemGroup>

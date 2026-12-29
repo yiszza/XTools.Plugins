@@ -1,10 +1,9 @@
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Media;
-using Avalonia.Threading;
-using FluentAvalonia.UI.Controls;
+using AwAUI;
+using AwAUI.Platform;
+using AwAUI.UI;
 using SystemTools.Localization;
+using SystemTools.Services;
+using SystemTools.Views;
 using XTools.Contracts;
 
 namespace SystemTools;
@@ -19,22 +18,29 @@ internal interface IConfirmationService
 }
 
 /// <summary>
-/// 使用 FluentAvalonia 原生 ContentDialog 显示确认框。弹窗串行显示，取消、关闭或 Esc 都视为拒绝。
-/// Shows confirmations with FluentAvalonia's native ContentDialog. Dialogs are serialized; cancelling, closing, or Esc rejects.
+/// 使用 AwAUI 窗口显示确认框。弹窗串行显示，取消、关闭或 Esc 都视为拒绝。
+/// Shows confirmations with an AwAUI window. Dialogs are serialized; cancelling, closing, or Esc rejects.
 /// </summary>
-internal sealed class AvaloniaConfirmationService : IConfirmationService
+internal sealed class AwAuiConfirmationService : IConfirmationService
 {
-    private const double MinimumOwnerHeight = 300;
+    private readonly IPluginContext _plugin;
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    public AwAuiConfirmationService(IPluginContext plugin)
+    {
+        _plugin = plugin ?? throw new ArgumentNullException(nameof(plugin));
+    }
 
     public async Task<bool> ConfirmAsync(ConfirmationPrompt prompt, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await Dispatcher.UIThread
-                .InvokeAsync(() => ShowDialogAsync(prompt, cancellationToken))
-                .ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var dispatcher = _plugin.Dispatcher;
+            await dispatcher.InvokeAsync(() => ShowDialog(prompt, completion, dispatcher, cancellationToken)).ConfigureAwait(false);
+            return await completion.Task.ConfigureAwait(false);
         }
         finally
         {
@@ -42,69 +48,68 @@ internal sealed class AvaloniaConfirmationService : IConfirmationService
         }
     }
 
-    private static async Task<bool> ShowDialogAsync(ConfirmationPrompt prompt, CancellationToken cancellationToken)
+    private static void ShowDialog(
+        ConfirmationPrompt prompt,
+        TaskCompletionSource<bool> completion,
+        IUiDispatcher dispatcher,
+        CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested)
         {
-            return false;
+            completion.TrySetResult(false);
+            return;
         }
 
-        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow
-            ?? throw new InvalidOperationException("系统工具确认框缺少宿主窗口。");
-        var originalHeight = owner.Height;
-        var resizedOwner = false;
-
-        // 全局快捷键触发时启动器可能仍处于隐藏状态；先恢复窗口，ContentDialog 才有可见的宿主。
-        // A global hotkey can fire while the launcher is hidden; restore it so ContentDialog has a visible host.
-        if (!owner.IsVisible)
+        PluginStyles.EnsureRegistered();
+        var view = new ConfirmationDialogView
         {
-            owner.Show();
+            Title = prompt.Title,
+            Message = prompt.Message,
+            ConfirmText = prompt.ConfirmText,
+            CancelText = prompt.CancelText,
+        };
+        var window = new Window(new WindowOptions
+        {
+            Title = prompt.Title,
+            Size = new Size(480, 230),
+            MinWidth = 400,
+            MinHeight = 200,
+            Resizable = false,
+            ShowInTaskbar = false,
+            Decorations = WindowDecorations.ExtendClientArea,
+            StartupLocation = WindowStartupLocation.CenterScreen,
+            Backdrop = WindowBackdrop.None,
+        }) { Content = view };
+
+        var decided = false;
+        CancellationTokenRegistration registration = default;
+        void Finish(bool result)
+        {
+            if (decided) return;
+            decided = true;
+            completion.TrySetResult(result);
         }
 
-        // 启动器搜索结果态最低只有 176 DIP，原生 ContentDialog 会被裁切；临时留出完整高度，关闭后恢复。
-        // The search state can be as short as 176 DIP, which clips the native dialog; expand temporarily and restore.
-        if (owner.Height < MinimumOwnerHeight)
+        view.Decision = Finish;
+        window.Closed += _ =>
         {
-            owner.Height = MinimumOwnerHeight;
-            resizedOwner = true;
-        }
-
-        owner.Activate();
-
-        var dialog = CreateDialog(prompt);
-        using var registration = cancellationToken.Register(() => Dispatcher.UIThread.Post(dialog.Hide));
-        try
+            Finish(false);
+            if (registration != default) registration.Dispose();
+        };
+        if (cancellationToken.CanBeCanceled)
         {
-            if (cancellationToken.IsCancellationRequested)
+            registration = cancellationToken.Register(() => dispatcher.Post(() =>
             {
-                return false;
-            }
-
-            var result = await dialog.ShowAsync(owner);
-            return result == FAContentDialogResult.Primary;
+                if (!window.IsClosed)
+                {
+                    Finish(false);
+                    window.Close();
+                }
+            }));
         }
-        finally
-        {
-            if (resizedOwner)
-            {
-                owner.Height = originalHeight;
-            }
-        }
+        window.Show();
+        window.Activate();
     }
-
-    private static FAContentDialog CreateDialog(ConfirmationPrompt prompt) => new()
-    {
-        Title = prompt.Title,
-        Content = new TextBlock
-        {
-            Text = prompt.Message,
-            TextWrapping = TextWrapping.Wrap,
-        },
-        PrimaryButtonText = prompt.ConfirmText,
-        CloseButtonText = prompt.CancelText,
-        DefaultButton = FAContentDialogButton.Primary,
-        IsPrimaryButtonEnabled = true,
-    };
 }
 
 /// <summary>

@@ -121,7 +121,7 @@ public sealed class PluginCommandTests
 
     private static List<(string Id, string ReturnType)> ReadManifestCommands()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "plugin.json");
+        var path = Path.Combine(Path.GetDirectoryName(typeof(PluginCommandTests).Assembly.Location)!, "plugin.json");
         using var document = JsonDocument.Parse(File.ReadAllText(path));
         return document
             .RootElement.GetProperty("commands")
