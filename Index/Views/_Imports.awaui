@@ -1,0 +1,7 @@
+@using System.Globalization
+@using AwAUI
+@using Index.Localization
+@using Index.Protocol
+@using Index.Services
+@using Index.Views
+@using XTools.Contracts

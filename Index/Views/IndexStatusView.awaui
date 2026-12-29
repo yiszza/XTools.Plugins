@@ -1,0 +1,62 @@
+<AwAUI.UI.Div class="idx-root">
+    <div class="idx-header">
+        <div class="idx-header-left">
+            <div class="idx-heading-icon"><text class="idx-heading-glyph">&#xE721;</text></div>
+            <text class="idx-title">@Strings.panel_title.CurrentValue</text>
+        </div>
+        <div class="idx-actions">
+            <AwAUI.UI.Button Class="idx-icon-btn" AriaLabel="@Strings.refresh_aria.CurrentValue" OnClick="OnRefreshClick">
+                <text class="idx-icon-glyph">&#xE72C;</text>
+            </AwAUI.UI.Button>
+            @if (_showOpenFolder)
+            {
+                <AwAUI.UI.Button Class="idx-icon-btn" AriaLabel="@Strings.open_folder_aria.CurrentValue" OnClick="OnOpenFolderClick">
+                    <text class="idx-icon-glyph">&#xE8B7;</text>
+                </AwAUI.UI.Button>
+            }
+            @if (_showLaunchHost)
+            {
+                <AwAUI.UI.Button Class="idx-build-btn" AriaLabel="@Strings.build_index_aria.CurrentValue" OnClick="OnLaunchHostClick">
+                    <text class="idx-build-text">@Strings.build_index.CurrentValue</text>
+                </AwAUI.UI.Button>
+            }
+        </div>
+    </div>
+    <div class="idx-card">
+        <div class="idx-card-content">
+            <div class="idx-headline-row">
+                <div class="@_stateDotClass"></div>
+                <text class="idx-headline">@_headlineText</text>
+            </div>
+            @if (_showMetrics)
+            {
+                <div class="idx-metrics">
+                    <div class="idx-metric idx-m1">
+                        <text class="idx-metric-label">@Strings.metric_items.CurrentValue</text>
+                        <text class="idx-metric-value">@_itemsText</text>
+                    </div>
+                    <div class="idx-metric idx-m2">
+                        <text class="idx-metric-label">@Strings.metric_revision.CurrentValue</text>
+                        <text class="idx-metric-value">@_revisionText</text>
+                    </div>
+                    <div class="idx-metric idx-m3">
+                        <text class="idx-metric-label">@Strings.metric_protocol.CurrentValue</text>
+                        <text class="idx-metric-value">@_protocolText</text>
+                    </div>
+                    <div class="idx-metric idx-m4">
+                        <text class="idx-metric-label">@Strings.metric_pinyin.CurrentValue</text>
+                        <text class="idx-metric-value">@_pinyinText</text>
+                    </div>
+                </div>
+            }
+            @if (_showDetail)
+            {
+                <text class="idx-detail">@_detailText</text>
+            }
+            @if (_showHint)
+            {
+                <text class="idx-detail">@_hintText</text>
+            }
+        </div>
+    </div>
+</AwAUI.UI.Div>

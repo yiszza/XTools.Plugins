@@ -1,58 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <RootNamespace>Index</RootNamespace>
-    <AssemblyName>Index</AssemblyName>
-    <EnableDynamicLoading>true</EnableDynamicLoading>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>preview</LangVersion>
-    <IsPackable>false</IsPackable>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
-  </PropertyGroup>
-
+  <Import Project="..\Shared\Plugin.props" />
   <ItemGroup>
-    <AvaloniaResource Include="..\shared\FluentPanel.axaml" Link="Shared\FluentPanel.axaml" />
-    <PackageReference Include="XTools.Contracts" Version="1.0.1" ExcludeAssets="runtime" PrivateAssets="all"/>
-    <ProjectReference Include="..\Index.Localization\Index.Localization.csproj" />
     <InternalsVisibleTo Include="IndexProbe" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Avalonia、Echoes 与宿主使用相同 NuGet 版本，仅编译引用；运行时回落到宿主默认加载上下文。 -->
-    <PackageReference Include="Avalonia" Version="12.2.1" ExcludeAssets="runtime" PrivateAssets="all" />
-    <PackageReference Include="Echoes" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
-    <PackageReference Include="Echoes.Avalonia" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="icon.svg;icons/**/*.svg" CopyToOutputDirectory="PreserveNewest" />
-    <!-- 兜底用的 Pulse 索引程序副本（自源码编译）：已安装的 Pulse 找不到时用它提权拉起服务。 -->
     <None Update="PulseIndex\Pulse.Index.exe" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="README.zh.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-
-  <!-- 独立工程不继承仓库的 Directory.Build.targets，这里自行清理宿主共享程序集。 -->
-  <Target Name="RemoveHostSharedAssemblies" AfterTargets="Build">
-    <ItemGroup>
-      <Shared Include="$(OutDir)XTools.Contracts.*" />
-      <Shared Include="$(OutDir)Avalonia*.dll" />
-      <Shared Include="$(OutDir)FluentAvalonia*.dll" />
-      <Shared Include="$(OutDir)SkiaSharp*.dll" />
-      <Shared Include="$(OutDir)HarfBuzzSharp*.dll" />
-      <Shared Include="$(OutDir)Echoes*.dll" />
-      <Shared Include="$(OutDir)System.Reactive*.dll" />
-      <Shared Include="$(OutDir)*.pdb" />
-      <Shared Include="$(OutDir)*.runtimeconfig*.json" />
-      <StrayNative Include="$(OutDir)runtimes\**\*" />
-    </ItemGroup>
-    <Delete Files="@(Shared)" ContinueOnError="true" />
-    <Delete Files="@(StrayNative)" ContinueOnError="true" />
-    <RemoveDir Directories="$(OutDir)runtimes" ContinueOnError="true" />
-  </Target>
-
 </Project>

@@ -1,10 +1,14 @@
+using System.Diagnostics;
 using System.Security.Principal;
 using Index.Client;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
+var waitForReady = args is ["--wait-ready", ..];
+if (waitForReady) args = args[1..];
+
 // 第三个参数可选：把同一份报告写到文件，便于用受限令牌启动后回读。
-var transcript = args.Length > 2
+using var transcript = args.Length > 2
     ? new StreamWriter(args[2], append: false, System.Text.Encoding.UTF8) { AutoFlush = true }
     : null;
 
@@ -14,10 +18,12 @@ void Report(string line)
     transcript?.WriteLine(line);
 }
 
-using var identity = WindowsIdentity.GetCurrent();
-var principal = new WindowsPrincipal(identity);
-Report($"进程权限      : {(principal.IsInRole(WindowsBuiltInRole.Administrator) ? "已提权" : "标准用户（未提权）")}");
-Report($"管道可达      : {IndexPipe.IsReachable(800)}");
+if (OperatingSystem.IsWindows())
+{
+    using var identity = WindowsIdentity.GetCurrent();
+    var principal = new WindowsPrincipal(identity);
+    Report($"进程权限      : {(principal.IsInRole(WindowsBuiltInRole.Administrator) ? "已提权" : "标准用户（未提权）")}");
+}
 
 var needle = args.Length > 0 ? args[0] : "readme";
 var limit = args.Length > 1 && int.TryParse(args[1], out var parsedLimit) ? parsedLimit : 10;
@@ -28,7 +34,25 @@ Report($"目标管道      : {(pipeName is null ? "自动（PulseIndex）" : pip
 
 try
 {
-    var status = IndexPipe.QueryStatus(1200, pipeName);
+    var timeout = TimeSpan.FromSeconds(30);
+    var timer = Stopwatch.StartNew();
+    IndexStatus status;
+    while (true)
+    {
+        try
+        {
+            status = IndexPipe.QueryStatus(1200, pipeName);
+            if (!waitForReady || status.Ready) break;
+        }
+        catch (IndexServiceUnavailableException) when (waitForReady && timer.Elapsed < timeout)
+        {
+            // The installed service may still be creating its pipe after plugin activation.
+        }
+
+        if (timer.Elapsed >= timeout) throw new TimeoutException("等待索引就绪超时。");
+        Thread.Sleep(500);
+    }
+    Report("管道可达      : True");
     Report($"就绪          : {status.Ready}");
     Report($"条目数        : {status.ItemCount:N0}");
     Report($"状态文本      : {status.Text}");
@@ -38,6 +62,7 @@ try
 }
 catch (Exception ex)
 {
+    if (ex is IndexServiceUnavailableException) Report("管道可达      : False");
     Report($"状态查询失败  : {ex.GetType().Name}: {ex.Message}");
     return 2;
 }

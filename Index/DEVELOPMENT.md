@@ -8,7 +8,7 @@ This guide is for maintaining the File Search plugin. User documentation is in [
 | --- | --- | --- |
 | Entry | `IndexPlugin.cs` | Exposes `search` (results) and `status` (UI); querying does not require elevation. |
 | Search handler | `Handlers/FileSearchHandler.cs` | `IResultsCommandHandler`, `IInputMatcher`, and fallback matcher. Strips command prefixes, limits queries, calls the pipe client, builds result items, and opens the selected path. |
-| Status handler | `Handlers/IndexStatusHandler.cs`, `Views/IndexStatusLayout.axaml`, `Views/IndexStatusLayout.cs` | Displays readiness, backend, item count, revision, protocol, pinyin side table, index folder, refresh, and elevated build action. |
+| Status handler | `Handlers/IndexStatusHandler.cs`, `Views/IndexStatusView.awaui`, `Views/IndexStatusView.awaui.cs`, `Views/IndexStatusLayout.cs`, `Styles/Index.css` | Displays readiness, backend, item count, revision, protocol, pinyin side table, index folder, refresh, and elevated build action. Markup is `.awaui`, styling is CSS, and `IndexStatusLayout` is a thin `ILayout` adapter returning plain nodes through `BuildNode()`. |
 | Availability and launch | `Services/IndexAvailability.cs` | Resolves Pulse's installed or bundled `Pulse.Index.exe`, launches it with `--ensure-service-state` through UAC when available, and exposes `C:\ProgramData\Pulse\Index`. |
 | Pipe protocol and client | `IndexProtocol.cs`, `IndexPipeClient.cs` | Named-pipe client and protocol contracts shared with the Pulse index runtime. |
 
@@ -22,7 +22,7 @@ This guide is for maintaining the File Search plugin. User documentation is in [
 
 ## Status and elevation
 
-[The status panel](Views/IndexStatusLayout.axaml) opens with a loading message. [IndexStatusLayout.cs](Views/IndexStatusLayout.cs) applies the probe result on the UI thread. The [launcher](../xtools-plugins-dev.md#launcher-layouts) measures the updated controls and adjusts the window height. Keep the title and actions outside the scrolling details area.
+[The status panel](Views/IndexStatusView.awaui) opens with a loading message. [IndexStatusView.awaui.cs](Views/IndexStatusView.awaui.cs) applies the probe result on the UI thread and raises `LayoutInvalidated` so the host rebuilds the node tree. The [launcher](../xtools-plugins-dev.md#launcher-layouts) measures the updated content and adjusts the window height. Keep the title and actions outside the scrolling details area.
 
 - `Services/IndexKeepAlive.cs` maintains a separate pipe from initialization through disposal. It drains broadcasts, reconnects after disconnects and requests SERVICE_START without elevation. Search and status queries keep their short-lived pipes.
 - Status reports service reachability, ready state, item count, revision, protocol version, pinyin side-table status, and the backend label.
@@ -39,6 +39,6 @@ dotnet run --project .\tools\IndexProbe\IndexProbe.csproj -c Release -- readme 1
 
 `IndexProbe` accepts a search term, result limit, optional report path, and optional pipe name. Its status/query checks require a running and ready Pulse index service; verify both an elevated and a standard user token because queries must work without administrator rights.
 
-Open `index status` in XTools and refresh the panel. Check the ready, pending and offline states in English and Chinese. Verify that long messages wrap, the details scroll at the height limit and the panel shrinks again when the message clears.
+Open `index status` in XTools and refresh the panel. The status view uses AwAUI nodes and `Styles/Index.css`; there is no Avalonia dependency. Check the ready, pending and offline states in English and Chinese. Verify that long messages wrap, the details scroll at the height limit and the panel shrinks again when the message clears.
 
 Publish with `tools/publish-plugin.ps1` (id `file-index`). If a bundled `PulseIndex` directory is used, verify it is preserved in the package and does not include host-owned files.
