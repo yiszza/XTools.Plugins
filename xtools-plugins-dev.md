@@ -1,5 +1,7 @@
 # Developing XTools plugins
 
+> **AwAUI branch:** This archived example targets contract v1 and Avalonia. For the current contract v2 APIs, use `xtools-plugins-dev.md` in the sibling XTools checkout on `experiment/awaui`. See [local acceptance checks](README.md#本地验收) and [the shared layout implementation](Shared/PluginLayout.cs) for this library.
+
 [User guide](https://github.com/yiszza/XTools/blob/master/README.md) · [Contributor guide](https://github.com/yiszza/XTools/blob/master/AGENT.md) · [XTools.Contracts on NuGet](https://www.nuget.org/packages/XTools.Contracts/)
 
 This guide builds **Quick Note**, a plugin that copies a saved line of text. The same command works from search and from a global hotkey. Its settings page lets the user edit the line without rebuilding the plugin.
