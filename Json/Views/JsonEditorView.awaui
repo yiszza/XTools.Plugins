@@ -1,0 +1,137 @@
+<AwAUI.UI.Div class="json-root" OnKeyDownCapture="OnRootKeyDown">
+    <div class="json-toolbar">
+        <div class="json-toolbar-left">
+            <AwAUI.UI.Button Class="json-action json-action-accent json-format-btn" AriaLabel="@Strings.json_json_editor_view_axaml_091.CurrentValue" OnClick="OnFormatClick">
+                <text class="json-action-text">@Strings.json_json_editor_view_axaml_092.CurrentValue</text>
+            </AwAUI.UI.Button>
+            <AwAUI.UI.Button Class="json-action json-compress json-compress-btn" AriaLabel="@Strings.json_json_editor_view_axaml_088.CurrentValue" OnClick="OnCompressClick">
+                <text class="json-action-text">@Strings.json_json_editor_view_axaml_089.CurrentValue</text>
+            </AwAUI.UI.Button>
+            <AwAUI.UI.Button Class="json-action json-action-icon json-action-quiet json-copy-btn" Disabled="@(!_canCopy)" AriaLabel="@Strings.json_json_editor_view_axaml_086.CurrentValue" OnClick="OnCopyClick">
+                <text class="json-action-glyph">&#xE8C8;</text>
+            </AwAUI.UI.Button>
+            <AwAUI.UI.Button Class="json-action json-action-icon json-action-quiet json-clear-btn" AriaLabel="@Strings.json_json_editor_view_axaml_084.CurrentValue" OnClick="OnClearClick">
+                <text class="json-action-glyph">&#xE894;</text>
+            </AwAUI.UI.Button>
+        </div>
+
+        <div class="json-toolbar-right">
+            <div class="json-view-toggle">
+                <div class="json-view-toggle-inner">
+                    <AwAUI.UI.Button Class="@TextViewButtonClass" AriaLabel="@Strings.json_json_editor_view_axaml_081.CurrentValue" OnClick="OnTextViewClick">
+                        <text class="json-view-toggle-text">@Strings.json_json_editor_view_axaml_082.CurrentValue</text>
+                    </AwAUI.UI.Button>
+                    <AwAUI.UI.Button Class="@TreeViewButtonClass" Disabled="@(!_treeAvailable)" AriaLabel="@Strings.json_json_editor_view_axaml_079.CurrentValue" OnClick="OnTreeViewClick">
+                        <text class="json-view-toggle-text">@Strings.json_json_editor_view_axaml_080.CurrentValue</text>
+                    </AwAUI.UI.Button>
+                </div>
+            </div>
+            <AwAUI.UI.Button Class="json-action json-collapse-btn" AriaLabel="@Strings.json_json_editor_view_axaml_078.CurrentValue" OnClick="OnCollapseClick">
+                <text class="json-action-text">@_collapseText</text>
+            </AwAUI.UI.Button>
+        </div>
+    </div>
+
+    <div class="json-content">
+        <div class="@LeftCardClass">
+            <div class="json-card-header">
+                <div class="json-card-title-row">
+                    <text class="json-glyph json-glyph-accent">&#xE70F;</text>
+                    <text class="json-card-title">@Strings.json_json_editor_view_axaml_076.CurrentValue</text>
+                </div>
+                <text class="json-card-hint">@Strings.json_json_editor_view_axaml_075.CurrentValue</text>
+            </div>
+            <div class="json-code-well json-left-well">
+                <div class="json-editor-stack">
+                    <AwAUI.UI.TextArea @ref="_editorRef" Class="json-code-box" Value="@_inputText"
+                        OnInput="OnEditorInput"
+                        AriaLabel="@Strings.json_json_editor_view_axaml_074.CurrentValue" />
+                    @if (_inputText.Length == 0)
+                    {
+                        <text class="json-placeholder json-editor-placeholder">@EditorPlaceholderText</text>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (!_previewCollapsed)
+        {
+            <div class="json-card json-right-card">
+                <div class="json-card-header">
+                    <div class="json-card-title-row">
+                        <text class="json-glyph json-glyph-accent">&#xE8A5;</text>
+                        <text class="json-card-title">@_rightHeaderText</text>
+                    </div>
+                    <text class="json-card-hint">@_rightSubHeaderText</text>
+                </div>
+                <div class="json-code-well json-right-well">
+                    @if (_paneMode == EditorPaneMode.Text)
+                    {
+                        <div class="json-editor-stack">
+                            <AwAUI.UI.TextArea Class="json-code-box" Value="@_outputText"
+                                ReadOnly="true" OnInput="OnOutputInput"
+                                AriaLabel="@Strings.json_json_editor_view_axaml_073.CurrentValue" />
+                            @if (_outputPlaceholderVisible)
+                            {
+                                <text class="json-placeholder json-output-placeholder">@_outputPlaceholderText</text>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="json-tree-host">
+                            <div class="json-tree-scroll">
+                                <div class="json-tree-rows">
+                                    @foreach (var row in _treePanel.Rows)
+                                    {
+                                        @if (row.IsLoadMore)
+                                        {
+                                            <AwAUI.UI.Button @key="row.RowKey" Class="@row.RowClass" AriaLabel="@row.LoadMoreAria" OnClick="e => OnLoadMoreClick(row, e)">
+                                                <text class="json-load-more-text">@row.LoadMoreText</text>
+                                            </AwAUI.UI.Button>
+                                        }
+                                        else
+                                        {
+                                            <div @key="row.RowKey" class="@row.RowClass">
+                                                @if (row.HasChildren)
+                                                {
+                                                    <AwAUI.UI.Button Class="json-tree-expander" AriaLabel="@row.ToggleAria" OnClick="e => OnTreeToggleClick(row, e)">
+                                                        <text class="json-tree-expander-glyph">@row.ExpanderGlyph</text>
+                                                    </AwAUI.UI.Button>
+                                                }
+                                                else
+                                                {
+                                                    <div class="json-tree-spacer"></div>
+                                                }
+                                                <text class="json-tree-key">@row.Key</text>
+                                                <div class="json-tree-type-badge">
+                                                    <text class="json-tree-type">@row.TypeName</text>
+                                                </div>
+                                                <text class="json-tree-summary">@row.Summary</text>
+                                            </div>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                            @if (_treePanel.EmptyVisible)
+                            {
+                                <text class="json-placeholder json-tree-empty">@_treePanel.EmptyText</text>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="json-status-bar">
+        <text class="json-size">@_sizeText</text>
+        <text class="@StatusClass">@_statusText</text>
+        @if (_errorPositionVisible)
+        {
+            <AwAUI.UI.Button Class="json-error-link" AriaLabel="@Strings.json_json_editor_view_axaml_072.CurrentValue" OnClick="OnErrorPositionClick">
+                <text class="json-error-link-text">@_errorPositionText</text>
+            </AwAUI.UI.Button>
+        }
+    </div>
+</AwAUI.UI.Div>

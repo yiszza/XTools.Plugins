@@ -1,42 +1,32 @@
-using Avalonia.Controls;
+using XTools.Plugins.Shared;
+using AwAUI.UI;
 using XTools.Contracts;
 using Json.Services;
 
 namespace Json.Views;
 
-/// <summary>“编辑 JSON”界面命令的布局适配器。</summary>
-internal sealed class JsonLayout : ILayout
+/// <summary>
+/// JSON 编辑器面板的契约生命周期适配：界面节点由 JsonEditorView.awaui 构建，宿主通过 BuildNode() 渲染普通节点树。
+/// </summary>
+internal sealed class JsonLayout : PluginLayout
 {
     private readonly JsonEditorView _view;
-    private bool _disposed;
 
     internal JsonLayout(ILayoutContext context, LauncherInput input)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(input);
         _view = new JsonEditorView(context, JsonInput.GetInitialText(input));
+        _view.RefreshRequested = RaiseInvalidated;
     }
 
-    /// <inheritdoc />
-    public Control Root => _view;
+    protected override Node RenderNodes() => _view.RenderNodes();
 
-    /// <inheritdoc />
-    public string? SearchBoxPlaceholder => null;
-
-    /// <inheritdoc />
-    public void OnSearchTextChanged(string text)
+    protected override void DisposeView()
     {
+        _view.RefreshRequested = null;
+        _view.DisposeView();
     }
 
-    /// <inheritdoc />
-    public ValueTask DisposeAsync()
-    {
-        if (!_disposed)
-        {
-            _disposed = true;
-            _view.Dispose();
-        }
-
-        return ValueTask.CompletedTask;
-    }
+    internal JsonEditorView View => _view;
 }

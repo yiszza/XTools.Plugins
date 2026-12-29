@@ -1,152 +1,70 @@
-using Avalonia;
-using Avalonia.Automation;
-using Avalonia.Controls;
-using Avalonia.Layout;
-using Avalonia.Media;
-using Json.Services;
 using Json.Localization;
 
-namespace Json.Views;
+namespace Json.Services;
 
 /// <summary>
-/// 右侧树视图渲染器：根节点默认展开，子节点按页加载（每页 200 项），
-/// 支持展开 / 折叠与“加载更多”。渲染状态只保存节点包装，不持有 <see cref="System.Text.Json.JsonDocument"/>。
+/// 树视图的纯数据行模型。节点状态由这里维护，可视化节点全部交给 JsonEditorView.awaui 生成。
 /// </summary>
 internal sealed class JsonTreePanel
 {
     private readonly JsonTree _tree;
-    private readonly StackPanel _rows;
-    private readonly ScrollViewer _scroll;
-    private readonly TextBlock _emptyText;
-
+    private readonly List<JsonTreeRowItem> _rows = [];
     private NodeState? _root;
+    private int _nextId;
 
-    public JsonTreePanel(JsonTree tree, StackPanel rows, ScrollViewer scroll, TextBlock emptyText)
+    public JsonTreePanel(JsonTree tree)
     {
         _tree = tree;
-        _rows = rows;
-        _scroll = scroll;
-        _emptyText = emptyText;
     }
 
-    /// <summary>清空全部行与展开状态，但不解绑 <see cref="JsonTree"/>。</summary>
+    public IReadOnlyList<JsonTreeRowItem> Rows => _rows;
+
+    public string EmptyText { get; private set; } = string.Empty;
+
+    public bool EmptyVisible { get; private set; }
+
     public void Reset()
     {
         _root = null;
-        _rows.Children.Clear();
-        _scroll.IsVisible = true;
-        _emptyText.IsVisible = false;
-        _emptyText.Text = string.Empty;
+        _rows.Clear();
+        EmptyVisible = false;
+        EmptyText = string.Empty;
     }
 
-    /// <summary>显示无树可用的提示并清除旧行。</summary>
     public void ShowMessage(string message)
     {
         _root = null;
-        _rows.Children.Clear();
-        _scroll.IsVisible = false;
-        _emptyText.Text = message;
-        _emptyText.IsVisible = true;
+        _rows.Clear();
+        EmptyVisible = true;
+        EmptyText = message;
     }
 
-    /// <summary>按当前 <see cref="JsonTree"/> 根节点重建可见行；根节点默认展开第一页。</summary>
     public void RenderTree()
     {
-        _rows.Children.Clear();
+        _rows.Clear();
         var root = _tree.Root;
         if (root is null)
         {
             _root = null;
-            _scroll.IsVisible = false;
-            _emptyText.IsVisible = true;
+            EmptyVisible = true;
             return;
         }
 
         if (_root is null || !ReferenceEquals(_root.Model, root))
         {
-            _root = new NodeState(root, depth: 0) { IsExpanded = true };
+            _root = CreateState(root, depth: 0);
+            _root.IsExpanded = true;
             LoadNextPage(_root);
         }
 
-        _scroll.IsVisible = true;
-        _emptyText.IsVisible = false;
+        EmptyVisible = false;
+        EmptyText = string.Empty;
         AddRows(_root);
     }
 
-    private void LoadNextPage(NodeState state)
+    public void Toggle(JsonTreeRowItem row)
     {
-        if (state.Loaded && !state.HasMore)
-        {
-            return;
-        }
-
-        JsonTreePage page;
-        try
-        {
-            page = _tree.GetChildren(state.Model, state.NextOffset, JsonTree.PageSize);
-        }
-        catch (InvalidOperationException)
-        {
-            Reset();
-            return;
-        }
-
-        foreach (var item in page.Items)
-        {
-            state.Children.Add(new NodeState(item, state.Depth + 1));
-        }
-
-        state.Loaded = true;
-        state.HasMore = page.HasMore;
-        state.NextOffset = page.NextOffset;
-    }
-
-    private void AddRows(NodeState state)
-    {
-        _rows.Children.Add(CreateRow(state));
-        if (!state.IsExpanded)
-        {
-            return;
-        }
-
-        foreach (var child in state.Children)
-        {
-            AddRows(child);
-        }
-
-        if (state.HasMore)
-        {
-            var loadMore = new JsonLoadMoreButton(
-                Strings.json_json_tree_panel_096.CurrentValue,
-                string.Format(Strings.json_json_tree_panel_095.CurrentValue, state.NextOffset + 1))
-            {
-                Margin = new Thickness(((state.Depth + 1) * 14) + 22, 0, 0, 0),
-                HorizontalAlignment = HorizontalAlignment.Left,
-            };
-            var owner = state;
-            loadMore.Clicked += (_, _) =>
-            {
-                LoadNextPage(owner);
-                RenderTree();
-            };
-            _rows.Children.Add(loadMore);
-        }
-    }
-
-    private Control CreateRow(NodeState state)
-    {
-        var row = new JsonTreeRowControl(state.Model, state.Depth, state.IsExpanded);
-        if (state.Model.HasChildren)
-        {
-            var owner = state;
-            row.ToggleRequested += (_, _) => Toggle(owner);
-        }
-        return row;
-    }
-
-    private void Toggle(NodeState state)
-    {
-        if (!state.Model.HasChildren)
+        if (row.IsLoadMore || row.State is not { } state || !state.Model.HasChildren)
         {
             return;
         }
@@ -168,14 +86,78 @@ internal sealed class JsonTreePanel
         RenderTree();
     }
 
-    private sealed class NodeState
+    public void LoadMore(JsonTreeRowItem row)
     {
-        public NodeState(JsonTreeNode model, int depth)
+        if (!row.IsLoadMore || row.State is not { } state)
         {
+            return;
+        }
+
+        LoadNextPage(state);
+        RenderTree();
+    }
+
+    private NodeState CreateState(JsonTreeNode model, int depth) => new(model, depth, ++_nextId);
+
+    private void LoadNextPage(NodeState state)
+    {
+        if (state.Loaded && !state.HasMore)
+        {
+            return;
+        }
+
+        JsonTreePage page;
+        try
+        {
+            page = _tree.GetChildren(state.Model, state.NextOffset, JsonTree.PageSize);
+        }
+        catch (InvalidOperationException)
+        {
+            Reset();
+            return;
+        }
+
+        foreach (var item in page.Items)
+        {
+            state.Children.Add(CreateState(item, state.Depth + 1));
+        }
+
+        state.Loaded = true;
+        state.HasMore = page.HasMore;
+        state.NextOffset = page.NextOffset;
+    }
+
+    private void AddRows(NodeState state)
+    {
+        var row = new JsonTreeRowItem(state);
+        _rows.Add(row);
+        if (!state.IsExpanded)
+        {
+            return;
+        }
+
+        foreach (var child in state.Children)
+        {
+            AddRows(child);
+        }
+
+        if (state.HasMore)
+        {
+            _rows.Add(JsonTreeRowItem.LoadMore(state));
+        }
+    }
+
+    internal sealed class NodeState
+    {
+        public NodeState(JsonTreeNode model, int depth, int id)
+        {
+            Id = id;
             Model = model;
             Depth = depth;
             HasMore = model.HasChildren;
         }
+
+        public int Id { get; }
 
         public JsonTreeNode Model { get; }
 
@@ -190,5 +172,54 @@ internal sealed class JsonTreePanel
         public int NextOffset { get; set; }
 
         public List<NodeState> Children { get; } = [];
+    }
+
+    internal sealed class JsonTreeRowItem
+    {
+        public JsonTreeRowItem(NodeState state)
+            : this(state, isLoadMore: false)
+        {
+        }
+
+        private JsonTreeRowItem(NodeState state, bool isLoadMore)
+        {
+            State = state;
+            IsLoadMore = isLoadMore;
+            Depth = isLoadMore ? state.Depth + 1 : state.Depth;
+        }
+
+        public bool IsLoadMore { get; }
+
+        internal NodeState? State { get; }
+
+        public int Depth { get; }
+
+        public string DepthClass => $"json-depth-{Math.Min(Depth, 12)}";
+
+        public string RowKey => IsLoadMore ? $"l-{State!.Id}-{State.NextOffset}" : $"n-{State!.Id}";
+
+        public string RowClass => IsLoadMore ? $"json-tree-load-more {DepthClass}" : $"json-tree-row {DepthClass}";
+
+        public string Key => IsLoadMore ? string.Empty : State!.Model.DisplayKey;
+
+        public string TypeName => IsLoadMore ? string.Empty : State!.Model.TypeName;
+
+        public string Summary => IsLoadMore ? string.Empty : State!.Model.Summary;
+
+        public bool HasChildren => !IsLoadMore && State!.Model.HasChildren;
+
+        public bool IsExpanded => !IsLoadMore && State!.IsExpanded;
+
+        public string ExpanderGlyph => IsExpanded ? "▾" : "▸";
+
+        public string ToggleAria => IsExpanded
+            ? string.Format(Strings.json_json_tree_panel_094.CurrentValue, State!.Model.DisplayKey)
+            : string.Format(Strings.json_json_tree_panel_093.CurrentValue, State!.Model.DisplayKey);
+
+        public string LoadMoreText => Strings.json_json_tree_panel_096.CurrentValue;
+
+        public string LoadMoreAria => string.Format(Strings.json_json_tree_panel_095.CurrentValue, (State?.NextOffset ?? 0) + 1);
+
+        internal static JsonTreeRowItem LoadMore(NodeState state) => new(state, isLoadMore: true);
     }
 }

@@ -1,0 +1,368 @@
+/* JSON editor plugin — every visual rule is centralized here and reused by markup classes. */
+.json-root {
+    width: 920px;
+    max-width: 100%;
+    height: 520px;
+    min-height: 420px;
+    box-sizing: border-box;
+    padding: 14px 16px 12px;
+    background-color: var(--xt-bg);
+    color: var(--xt-ink);
+    font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+}
+
+.json-toolbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+.json-toolbar-left,
+.json-toolbar-right { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+.json-compress { margin-right: 2px; }
+.json-action {
+    height: 32px;
+    min-height: 32px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--xt-line);
+    background-color: var(--xt-card);
+    color: var(--xt-ink);
+    font-size: 13px;
+    cursor: pointer;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+.json-action:hover { background-color: var(--xt-subtle-fill); }
+.json-action:disabled { opacity: 0.45; cursor: default; }
+.json-action-accent {
+    background-color: var(--xt-accent);
+    border-color: var(--xt-accent);
+    color: var(--xt-accent-text);
+}
+.json-action-accent:hover {
+    background-color: var(--xt-accent-hover);
+    border-color: var(--xt-accent-hover);
+}
+.json-action-icon { width: 32px; min-width: 32px; padding: 0; }
+.json-action-quiet {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--xt-secondary);
+}
+.json-action-quiet:hover { background-color: var(--xt-subtle-fill); color: var(--xt-ink); }
+.json-action-text { font-size: 13px; line-height: 18px; color: inherit; white-space: nowrap; }
+.json-action-glyph {
+    font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+    font-size: 15px;
+    line-height: 18px;
+    color: inherit;
+}
+
+.json-view-toggle {
+    background-color: var(--xt-well);
+    border: 1px solid var(--xt-line);
+    border-radius: 8px;
+    padding: 3px;
+    box-sizing: border-box;
+}
+.json-view-toggle-inner { display: flex; flex-direction: row; align-items: center; gap: 2px; }
+.json-view-toggle-btn {
+    height: 28px;
+    min-height: 28px;
+    min-width: 42px;
+    padding: 2px 10px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    background-color: transparent;
+    color: var(--xt-secondary);
+    cursor: pointer;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.json-view-toggle-btn:hover { background-color: var(--xt-subtle-fill); }
+.json-view-toggle-btn.is-active {
+    background-color: var(--xt-accent-soft);
+    border-color: transparent;
+    color: var(--xt-accent-ink);
+}
+.json-view-toggle-btn:disabled { opacity: 0.4; cursor: default; }
+.json-view-toggle-text { font-size: 12.5px; line-height: 17px; color: inherit; white-space: nowrap; }
+.json-view-toggle-btn.is-active .json-view-toggle-text { font-weight: 600; }
+
+.json-content {
+    flex: 1;
+    min-height: 300px;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+}
+.json-card {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: 8px;
+    background-color: var(--xt-card);
+    border: 1px solid var(--xt-line);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    box-sizing: border-box;
+}
+.json-left-card { margin-right: 5px; }
+.json-left-card.is-wide { margin-right: 0; }
+.json-card-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px 2px 14px;
+    flex-shrink: 0;
+}
+.json-card-title-row { display: flex; flex-direction: row; align-items: center; gap: 8px; min-width: 0; }
+.json-glyph {
+    font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+    font-size: 15px;
+    line-height: 18px;
+    color: var(--xt-secondary);
+    flex-shrink: 0;
+}
+.json-glyph-accent { color: var(--xt-accent-ink); }
+.json-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 19px;
+    color: var(--xt-ink);
+    white-space: nowrap;
+}
+.json-card-hint {
+    min-width: 0;
+    font-size: 12px;
+    line-height: 17px;
+    color: var(--xt-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.json-code-well {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    margin: 8px 10px 10px 10px;
+    border-radius: 6px;
+    background-color: var(--xt-well);
+    border: 1px solid var(--xt-line);
+    overflow: hidden;
+    box-sizing: border-box;
+    display: flex;
+}
+.json-code-well:focus-within { border-color: var(--xt-accent); }
+.json-editor-stack { flex: 1; min-width: 0; min-height: 0; display: flex; position: relative; }
+
+.json-code-box {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+    box-sizing: border-box;
+    color: var(--xt-ink);
+    caret-color: var(--xt-accent);
+    font-family: "Cascadia Mono", Consolas, "Courier New", "Microsoft YaHei UI", monospace;
+    font-size: 13px;
+    line-height: 20px;
+    resize: none;
+    white-space: pre;
+    overflow: auto;
+}
+.json-code-box:focus { outline: none; border: 0; box-shadow: none; }
+.json-code-box::selection { background-color: var(--xt-accent-soft); color: var(--xt-ink); }
+
+.json-placeholder {
+    position: absolute;
+    left: 13px;
+    top: 11px;
+    right: 13px;
+    bottom: 11px;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--xt-secondary);
+    white-space: pre-wrap;
+    pointer-events: none;
+}
+.json-editor-placeholder {
+    font-family: "Cascadia Mono", Consolas, "Courier New", "Microsoft YaHei UI", monospace;
+    font-size: 12.5px;
+}
+
+.json-tree-host { flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; }
+.json-tree-scroll {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    padding: 5px 6px;
+    box-sizing: border-box;
+}
+.json-tree-rows { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: max-content; }
+.json-tree-row {
+    height: 24px;
+    min-height: 24px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+}
+.json-tree-expander {
+    width: 18px;
+    height: 22px;
+    min-width: 18px;
+    min-height: 22px;
+    padding: 0;
+    margin: 0;
+    background-color: transparent;
+    border: 0;
+    color: var(--xt-secondary);
+    font-size: 12px;
+    cursor: pointer;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.json-tree-expander:hover { background-color: var(--xt-subtle-fill); }
+.json-tree-expander-glyph { font-size: 12px; line-height: 16px; color: inherit; }
+.json-tree-spacer { width: 18px; height: 22px; flex-shrink: 0; }
+.json-tree-key {
+    margin-left: 4px;
+    margin-right: 7px;
+    font-family: "Cascadia Mono", Consolas, "Courier New", "Microsoft YaHei UI", monospace;
+    font-size: 12.5px;
+    line-height: 18px;
+    color: var(--xt-ink);
+    white-space: nowrap;
+}
+.json-tree-type-badge {
+    margin-right: 7px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background-color: var(--xt-subtle-fill);
+    border: 1px solid var(--xt-line);
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+.json-tree-type { font-size: 11px; line-height: 15px; color: var(--xt-secondary); white-space: nowrap; }
+.json-tree-summary {
+    font-family: "Cascadia Mono", Consolas, "Courier New", "Microsoft YaHei UI", monospace;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--xt-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.json-tree-load-more {
+    height: 24px;
+    min-height: 24px;
+    padding: 2px 6px;
+    background-color: transparent;
+    border: 0;
+    color: var(--xt-accent-ink);
+    font-size: 12px;
+    cursor: pointer;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+}
+.json-tree-load-more:hover { background-color: var(--xt-subtle-fill); }
+.json-load-more-text { font-size: 12px; line-height: 17px; color: inherit; white-space: nowrap; }
+.json-tree-empty { left: 16px; right: 16px; top: 18px; bottom: auto; text-align: center; }
+
+.json-depth-0 { padding-left: 0; }
+.json-depth-1 { padding-left: 14px; }
+.json-depth-2 { padding-left: 28px; }
+.json-depth-3 { padding-left: 42px; }
+.json-depth-4 { padding-left: 56px; }
+.json-depth-5 { padding-left: 70px; }
+.json-depth-6 { padding-left: 84px; }
+.json-depth-7 { padding-left: 98px; }
+.json-depth-8 { padding-left: 112px; }
+.json-depth-9 { padding-left: 126px; }
+.json-depth-10 { padding-left: 140px; }
+.json-depth-11 { padding-left: 154px; }
+.json-depth-12 { padding-left: 168px; }
+.json-tree-load-more.json-depth-0 { margin-left: 22px; padding-left: 6px; }
+.json-tree-load-more.json-depth-1 { margin-left: 36px; padding-left: 6px; }
+.json-tree-load-more.json-depth-2 { margin-left: 50px; padding-left: 6px; }
+.json-tree-load-more.json-depth-3 { margin-left: 64px; padding-left: 6px; }
+.json-tree-load-more.json-depth-4 { margin-left: 78px; padding-left: 6px; }
+.json-tree-load-more.json-depth-5 { margin-left: 92px; padding-left: 6px; }
+.json-tree-load-more.json-depth-6 { margin-left: 106px; padding-left: 6px; }
+.json-tree-load-more.json-depth-7 { margin-left: 120px; padding-left: 6px; }
+.json-tree-load-more.json-depth-8 { margin-left: 134px; padding-left: 6px; }
+.json-tree-load-more.json-depth-9 { margin-left: 148px; padding-left: 6px; }
+.json-tree-load-more.json-depth-10 { margin-left: 162px; padding-left: 6px; }
+.json-tree-load-more.json-depth-11 { margin-left: 176px; padding-left: 6px; }
+.json-tree-load-more.json-depth-12 { margin-left: 190px; padding-left: 6px; }
+
+.json-status-bar {
+    min-height: 24px;
+    margin: 10px 2px 0 2px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+.json-size { font-size: 12px; line-height: 17px; color: var(--xt-secondary); white-space: nowrap; }
+.json-status {
+    flex: 1;
+    min-width: 0;
+    margin-left: 14px;
+    margin-right: 10px;
+    font-size: 12px;
+    line-height: 17px;
+    color: var(--xt-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.json-status.is-success { color: var(--aw-success); }
+.json-status.is-warning { color: var(--aw-warning); }
+.json-status.is-error { color: var(--aw-danger); }
+.json-error-link {
+    height: 24px;
+    min-height: 24px;
+    padding: 2px 6px;
+    background-color: transparent;
+    border: 0;
+    border-radius: 4px;
+    color: var(--xt-accent-ink);
+    cursor: pointer;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+}
+.json-error-link:hover { background-color: var(--xt-subtle-fill); }
+.json-error-link-text { font-size: 12px; line-height: 17px; color: inherit; white-space: nowrap; }

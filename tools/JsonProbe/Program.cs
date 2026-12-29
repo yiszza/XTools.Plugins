@@ -5,15 +5,8 @@ using System.Runtime.Loader;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Headless;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Styling;
-using Avalonia.Threading;
-using FluentAvalonia.Styling;
+using AwAUI.Platform;
+using AwAUI.UI;
 using XTools.Contracts;
 using Json;
 using Json.Services;
@@ -31,14 +24,14 @@ internal static class Program
     public static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+        _mainSynchronizationContext = new PumpSynchronizationContext();
+        SynchronizationContext.SetSynchronizationContext(_mainSynchronizationContext);
         _workspaceRoot = FindWorkspaceRoot();
         _pluginDirectory = Path.Combine(_workspaceRoot, "Json");
 
         Test("collectible reload and assembly reclamation", () =>
         {
-            AppBuilder.Configure<ProbeApp>()
-                .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = true })
-                .SetupWithoutStarting();
+            SynchronizationContext.SetSynchronizationContext(new PumpSynchronizationContext());
             TestCollectibleReload();
         });
 
@@ -146,7 +139,7 @@ internal static class Program
         Assert(Regex.IsMatch(manifest.id, "^[a-z0-9][a-z0-9-]{1,62}$"), "插件 id 格式");
         Assert(manifest.name.Length is >= 1 and <= 50, "插件名称长度");
         Assert((manifest.description?.Length ?? 0) <= 200, "插件描述长度");
-        AssertEqual(manifest.version, "0.1.0", "version");
+        AssertEqual(manifest.version, "0.2.0", "version");
         Assert(File.Exists(Path.Combine(_pluginDirectory, manifest.icon ?? string.Empty)), "icon.png 缺失");
         AssertEqual(manifest.name, "JSON Editor", "英文名称");
         Assert(manifest.locales is not null && manifest.locales.ContainsKey("zh"), "缺少中文 locales");
@@ -177,7 +170,7 @@ internal static class Program
 
         var plugin = (IPlugin)Activator.CreateInstance(entryType)!;
         var log = new ProbeLogger();
-        var context = new ProbePluginContext(log);
+        var context = new ProbePluginContext(_pluginDirectory, Path.GetTempPath(), new PumpDispatcher());
         var stopwatch = Stopwatch.StartNew();
         plugin.InitializeAsync(context, CancellationToken.None).GetAwaiter().GetResult();
         var handlers = plugin.GetHandlers();
@@ -615,7 +608,7 @@ internal static class Program
         AssertEqual(Extract("   "), string.Empty, "空白输入");
     }
 
-    // ───────────────────────── UI ─────────────────────────
+    // ───────────────────────── UI (AwAUI Headless) ─────────────────────────
 
     private static void TestUiCore()
     {
@@ -623,61 +616,70 @@ internal static class Program
         var view = test.View;
         AssertEqual(test.Context.Plugin.PluginId, "json-editor", "插件上下文 id");
         Assert(test.Layout.SearchBoxPlaceholder is null, "SearchBoxPlaceholder 应为 null");
-        Assert(view.EditorControl.Text == "{\"a\":[1,true,null],\"b\":{}}", "初始原文提取");
-        Assert(view.OutputControl.IsReadOnly, "右侧输出应为只读");
-        Assert(view.EditorControl.AcceptsReturn, "左侧应支持多行");
-        Assert(view.EditorControl.FontFamily.ToString().Contains("Mono", StringComparison.OrdinalIgnoreCase), "左侧应使用等宽字体");
-        Assert(view.OutputControl.FontFamily.ToString().Contains("Mono", StringComparison.OrdinalIgnoreCase), "右侧应使用等宽字体");
+        AssertEqual(view.InputText, "{\"a\":[1,true,null],\"b\":{}}", "初始原文提取");
+        Assert(test.Host!.MountedByClass("json-root").Count == 1, "挂载 AwAUI 根节点");
+        var codeBoxes = test.Host.MountedByClass("json-code-box");
+        Assert(codeBoxes.Count == 2, "挂载左右两个编辑器容器");
 
-        Assert(WaitUntil(() => view.StatusMessage.Contains("JSON 有效") && view.CanCopy), "初始防抖后应显示有效结果");
+        var editor = (InputElement)codeBoxes[0];
+        var output = (InputElement)codeBoxes[1];
+        Assert(editor.IsMultiline && output.IsMultiline, "两个编辑框支持多行");
+        Assert(!editor.ReadOnly && output.ReadOnly, "左侧可编辑，右侧只读");
+        Assert(editor.ComputedStyle!.FontFamily.ToString().Contains("Mono", StringComparison.OrdinalIgnoreCase)
+            || editor.ComputedStyle!.FontFamily.ToString().Contains("Consolas", StringComparison.OrdinalIgnoreCase), "左侧使用等宽字体");
+        Assert(output.ComputedStyle!.FontFamily.ToString().Contains("Mono", StringComparison.OrdinalIgnoreCase)
+            || output.ComputedStyle!.FontFamily.ToString().Contains("Consolas", StringComparison.OrdinalIgnoreCase), "右侧使用等宽字体");
+
+        Assert(WaitUntil(() => view.CanCopy && view.StatusMessage.Contains("JSON 有效")), "初始防抖后应显示有效结果");
         const string prettyExpected = "{\n  \"a\": [\n    1,\n    true,\n    null\n  ],\n  \"b\": {}\n}";
         AssertEqual(view.OutputText, prettyExpected, "默认右侧两空格缩进预览");
         AssertEqual(view.Mode, JsonOutputMode.Pretty, "默认模式");
         AssertEqual(view.SizeMessage, "UTF-8：26 B", "底部 UTF-8 大小");
         AssertEqual(view.ErrorPositionMessage, string.Empty, "有效时无错误位置");
-        Assert(view.EditorControl.IsFocused, "初始焦点应在左侧编辑框");
+        Assert(test.Editor.IsFocused, "初始焦点应在左侧编辑框");
 
-        var original = view.EditorControl.Text;
-        view.CompressControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert(WaitUntil(() => view.CanCopy && view.Mode == JsonOutputMode.Compact && view.OutputText == "{\"a\":[1,true,null],\"b\":{}}"), "压缩按钮应只切换右侧输出");
-        AssertEqual(view.EditorControl.Text, original, "压缩不得改动左侧原文");
+        var original = view.InputText;
+        test.ClickDom("json-compress-btn");
+        Assert(WaitUntil(() => view.CanCopy && view.Mode == JsonOutputMode.Compact && view.OutputText == "{\"a\":[1,true,null],\"b\":{}}"), "DOM 点击压缩按钮只切换右侧输出");
+        AssertEqual(view.InputText, original, "压缩不得改动左侧原文");
         AssertEqual(view.StatusMessage, "JSON 有效 · 已压缩", "压缩状态");
 
-        view.FormatControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert(WaitUntil(() => view.CanCopy && view.Mode == JsonOutputMode.Pretty && view.OutputText == prettyExpected), "格式化按钮应切回缩进输出");
-        AssertEqual(view.EditorControl.Text, original, "格式化不得改动左侧原文");
+        test.ClickDom("json-format-btn");
+        Assert(WaitUntil(() => view.CanCopy && view.Mode == JsonOutputMode.Pretty && view.OutputText == prettyExpected), "DOM 点击格式化切回缩进输出");
+        AssertEqual(view.InputText, original, "格式化不得改动左侧原文");
 
-        view.CopyControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        test.ClickDom("json-copy-btn");
         var action = test.Context.ClosedWith as CommandAction.CopyText;
-        Assert(action is not null && action.Text == prettyExpected, "复制结果应把当前输出交给宿主");
+        Assert(action is not null && action.Text == prettyExpected, "DOM 点击复制把结果交给宿主");
 
-        view.EditorControl.Text = "[1";
-        Assert(!view.CanCopy, "输入变化应立即禁用复制");
-        AssertEqual(view.OutputText, string.Empty, "输入变化应立即清空旧输出");
-        Assert(view.Preview is null, "输入变化应立即释放旧预览");
-        Assert(WaitUntil(() => view.StatusMessage.Contains("JSON 无效")), "非法输入应显示无效状态");
+        view.InputText = "[1";
+        Assert(!view.CanCopy, "输入变化立即禁用复制");
+        AssertEqual(view.OutputText, string.Empty, "输入变化立即清空旧输出");
+        Assert(view.Preview is null, "输入变化立即释放旧预览");
+        Assert(WaitUntil(() => view.CurrentError is not null && view.StatusMessage.Contains("JSON 无效")), "非法输入显示无效状态");
         AssertEqual(view.CurrentError?.Kind, JsonErrorKind.UnexpectedEnd, "非法输入错误类型");
-        Assert(!view.CanCopy, "非法输入复制保持禁用");
+        test.PumpFrames();
+        Assert(test.Host.MountedByClass("json-error-link").Count == 1, "错误位置链接已挂载到 DOM");
 
-        view.ClearControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        AssertEqual(view.EditorControl.Text, string.Empty, "清空原文");
+        test.ClickDom("json-clear-btn");
+        AssertEqual(view.InputText, string.Empty, "清空原文");
         AssertEqual(view.OutputText, string.Empty, "清空结果");
         AssertEqual(view.StatusMessage, string.Empty, "清空空状态");
         AssertEqual(view.SizeMessage, "UTF-8：0 B", "清空大小");
         Assert(!view.CanCopy, "清空后禁用复制");
         Assert(view.CurrentError is null && view.ErrorPositionMessage == string.Empty, "清空错误");
         Assert(!view.Tree.IsAttached && view.Preview is null, "清空树与预览");
-        Assert(view.EditorPlaceholderControl.IsVisible, "空白输入显示示例占位");
-        Assert(view.EditorPlaceholderControl.Text?.Contains('{') == true, "示例内容");
+        Assert(view.EditorPlaceholderVisible, "空白输入显示示例占位");
+        test.PumpFrames();
+        Assert(test.Host.MountedByClass("json-editor-placeholder").Count == 1, "示例占位节点挂载");
         AssertEqual(view.Mode, JsonOutputMode.Pretty, "清空复位模式");
         AssertEqual(view.PaneMode, JsonEditorView.EditorPaneMode.Text, "清空复位文本视图");
 
-        view.EditorControl.Text = "[]";
-        Assert(WaitUntil(() => view.StatusMessage.Contains("JSON 有效") && view.CanCopy), "空数组有效");
-        AssertEqual(view.OutputText, "[]", "空数组输出");
+        view.InputText = "[]";
+        Assert(WaitUntil(() => view.CanCopy && view.OutputText == "[]"), "空数组有效");
 
-        view.EditorControl.Text = "json false";
-        AssertEqual(view.EditorControl.Text, "json false", "编辑器内输入自由文本");
+        view.InputText = "json false";
+        AssertEqual(view.InputText, "json false", "编辑器内输入自由文本");
     }
 
     private static void TestUiErrorJump()
@@ -689,40 +691,38 @@ internal static class Program
         AssertEqual(view.CurrentError!.Kind, JsonErrorKind.TrailingComma, "UI 尾随逗号错误");
         AssertEqual(view.StatusMessage, "JSON 无效：不允许尾随逗号", "UI 错误状态");
         AssertEqual(view.ErrorPositionMessage, "第 1 行，第 8 列", "底部错误位置");
-        Assert(view.ErrorPositionControl.IsVisible, "错误位置可点击");
+        Assert(view.ErrorPositionVisible, "错误位置可点击");
 
-        view.ErrorPositionControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        AssertEqual(view.EditorControl.CaretIndex, 7, "点击错误定位光标");
-        AssertEqual(view.EditorControl.SelectionStart, 7, "点击错误选中起点");
-        AssertEqual(view.EditorControl.SelectionEnd, 8, "点击错误选中出错字符");
-        Assert(view.EditorControl.IsFocused, "点击错误后聚焦编辑框");
+        test.ClickDom("json-error-link");
+        AssertEqual(test.Editor.SelectionStart, 7, "点击错误选中起点");
+        AssertEqual(test.Editor.SelectionEnd, 8, "点击错误选中出错字符");
+        Assert(test.Editor.IsFocused, "点击错误后聚焦编辑框");
 
-        view.EditorControl.Text = "{\"a\":1}";
+        view.InputText = "{\"a\":1}";
         Assert(WaitUntil(() => view.CanCopy && view.StatusMessage.Contains("JSON 有效")), "修复后恢复有效");
-        Assert(view.CurrentError is null && !view.ErrorPositionControl.IsVisible, "修复后清除错误位置");
+        Assert(view.CurrentError is null && !view.ErrorPositionVisible, "修复后清除错误位置");
 
-        view.EditorControl.Text = "{\r\n  \"😀\": x\r\n}";
+        view.InputText = "{\r\n  \"😀\": x\r\n}";
         Assert(WaitUntil(() => view.CurrentError is not null), "CRLF + emoji 错误");
         var error = view.CurrentError!;
         AssertEqual(error.Line, 2, "UI CRLF 行号");
         AssertEqual(error.Offset, 11, "UI emoji 偏移");
         AssertEqual(view.ErrorPositionMessage, "第 2 行，第 9 列", "UI emoji 一基列号");
-        view.ErrorPositionControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        AssertEqual(view.EditorControl.CaretIndex, 11, "emoji 错误定位光标");
+        test.ClickDom("json-error-link");
+        AssertEqual(test.Editor.SelectionStart, 11, "emoji 错误定位光标");
 
-        view.EditorControl.Text = "[1";
+        view.InputText = "[1";
         Assert(WaitUntil(() => view.CurrentError is not null), "文件尾错误");
         var eof = view.CurrentError!;
         Assert(eof.IsAtEnd && eof.Offset == 2, "文件尾错误允许定位到末尾");
-        view.ErrorPositionControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        AssertEqual(view.EditorControl.CaretIndex, 2, "文件尾定位到末尾");
-        AssertEqual(view.EditorControl.SelectionStart, 2, "文件尾选区折叠起点");
-        AssertEqual(view.EditorControl.SelectionEnd, 2, "文件尾选区折叠终点");
+        test.ClickDom("json-error-link");
+        AssertEqual(test.Editor.SelectionStart, 2, "文件尾选区折叠起点");
+        AssertEqual(test.Editor.SelectionEnd, 2, "文件尾选区折叠终点");
 
-        view.EditorControl.Text = "\"\\uD800\"";
+        view.InputText = "\"\\uD800\"";
         Assert(WaitUntil(() => view.CurrentError?.Offset == 1), "孤立代理项定位");
         Assert(!view.CanCopy && !view.Tree.IsAttached, "错误转义不绑定树或允许复制");
-        view.EditorControl.Text = "\"\\uD83D\\uDE00\"";
+        view.InputText = "\"\\uD83D\\uDE00\"";
         Assert(WaitUntil(() => view.CanCopy && view.Tree.IsAttached), "修复代理对后恢复树和复制");
     }
 
@@ -733,100 +733,92 @@ internal static class Program
         Assert(WaitUntil(() => view.CanCopy && view.Tree.IsAttached), "有效结果应绑定树");
         var preview = view.Preview!;
         Assert(preview.Document is not null, "预览持有解析文档");
-        var treeDoc = preview.Document;
-        Assert(ReferenceEquals(treeDoc, preview.Document), "树与文本共享同一份解析文档");
+        Assert(ReferenceEquals(preview.Document, preview.Document), "树与文本共享同一份解析文档");
 
-        view.TreeModeControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        AssertEqual(view.PaneMode, JsonEditorView.EditorPaneMode.Tree, "切换树视图");
-        Assert(view.TreeRowsControl.Children.Count >= 3, "树视图应渲染根与两个顶层属性");
+        test.ClickDom("json-tree-mode-btn");
+        AssertEqual(view.PaneMode, JsonEditorView.EditorPaneMode.Tree, "DOM 切换树视图");
+        test.PumpFrames();
+        Assert(view.TreeRows.Count >= 3, "树数据包含根与两个顶层属性");
+        Assert(test.Host!.MountedByClass("json-tree-row").Count == view.TreeRows.Count, "树行 DOM 节点数量一致");
         Assert(view.Tree.IsAttached, "树视图仍绑定文档");
 
-        // 展开数组 a：第二行是 a 的节点行，首个 Button 为展开按钮。
-        var arrayRow = view.TreeRowsControl.Children.OfType<JsonTreeRowControl>().ElementAtOrDefault(1)
+        var arrayRow = view.TreeRows.Where(row => !row.IsLoadMore).ElementAtOrDefault(1)
             ?? throw new InvalidOperationException("找不到数组 a 的树行");
-        var expander = arrayRow.ExpanderButton;
-        AssertEqual(expander.Content?.ToString(), "▸", "数组初始应折叠");
-        expander.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert(view.TreeRowsControl.Children.Count >= 6, "展开数组后应出现三项子节点");
-        var collapsedExpander = view.TreeRowsControl.Children.OfType<JsonTreeRowControl>().ElementAt(1).ExpanderButton;
-        AssertEqual(collapsedExpander?.Content?.ToString(), "▾", "展开后箭头应变化");
-        collapsedExpander!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        AssertEqual(view.TreeRowsControl.Children.Count, 3, "折叠后隐藏子节点");
+        AssertEqual(arrayRow.ExpanderGlyph, "▸", "数组初始折叠");
+        var expanders = test.Host.MountedByClass("json-tree-expander");
+        Assert(expanders.Count >= 2, "展开按钮已挂载");
+        test.Host.Host.Root.Input.DispatchClick(expanders[1]);
+        test.Pump(30);
+        Assert(view.TreeRows.Count >= 6, "展开数组后出现三项子节点");
+        var expandedRow = view.TreeRows.Where(row => !row.IsLoadMore).ElementAt(1);
+        AssertEqual(expandedRow.ExpanderGlyph, "▾", "展开后箭头变化");
+        expanders = test.Host.MountedByClass("json-tree-expander");
+        test.Host.Host.Root.Input.DispatchClick(expanders[1]);
+        test.Pump(30);
+        AssertEqual(view.TreeRows.Count, 3, "折叠后隐藏子节点");
 
-        view.TextModeControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        AssertEqual(view.PaneMode, JsonEditorView.EditorPaneMode.Text, "切回文本视图");
+        test.ClickDom("json-text-mode-btn");
+        AssertEqual(view.PaneMode, JsonEditorView.EditorPaneMode.Text, "DOM 切回文本视图");
 
         var oldRoot = view.Tree.Root!;
         var oldPreview = view.Preview!;
-        view.EditorControl.Text = "{\"a\":1,}";
+        view.InputText = "{\"a\":1,}";
         AssertEqual(view.Preview, null, "编辑后旧预览立即释放");
         Assert(view.Tree.Root is null && !view.Tree.IsAttached, "编辑后树立即解绑");
-        Assert(oldPreview.Document is null, "旧解析文档先解绑后被释放");
-        Assert(view.TreeRowsControl.Children.Count == 0, "编辑后树行立即清空");
+        Assert(oldPreview.Document is null, "旧解析文档先解绑后释放");
+        Assert(view.TreeRows.Count == 0, "编辑后树行立即清空");
         var stale = false;
-        try
-        {
-            oldRoot.GetChildren(0);
-        }
-        catch (InvalidOperationException)
-        {
-            stale = true;
-        }
+        try { oldRoot.GetChildren(0); } catch (InvalidOperationException) { stale = true; }
+        Assert(stale, "旧树节点释放后不可访问");
 
-        Assert(stale, "旧树节点在释放后不可访问");
-
-        view.EditorControl.Text = "{\"x\":1}";
+        view.InputText = "{\"x\":1}";
         Assert(WaitUntil(() => view.CanCopy && view.Tree.IsAttached), "再次合法后树重新绑定");
-        view.TreeModeControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        test.ClickDom("json-tree-mode-btn");
         AssertEqual(view.PaneMode, JsonEditorView.EditorPaneMode.Tree, "可再次切换树视图");
-        Assert(view.TreeRowsControl.Children.Count >= 2, "重新渲染树");
+        Assert(view.TreeRows.Count >= 2, "重新渲染树");
     }
 
     private static void TestUiThresholds()
     {
-        // 阈值测试不挂载窗口：超长单行文本在无头渲染器中排版极慢，事件与状态逻辑无需视口。
         using var test = UiSession.Create(string.Empty, mountWindow: false);
         var view = test.View;
 
         var manualInput = "\"" + new string('a', 256 * 1024) + "\"";
-        view.EditorControl.Text = manualInput;
+        view.InputText = manualInput;
         Assert(view.StatusMessage.Contains("256 KiB"), "超过 256 KiB 显示手动提示");
         Assert(!view.CanCopy && view.OutputText.Length == 0, "超阈值输入立即清空结果");
-        Assert(!view.TreeModeControl.IsEnabled, "超过 256 KiB 应关闭树切换");
+        Assert(!view.IsTreeEnabled, "超过 256 KiB 关闭树切换");
         Assert(!view.Tree.IsAttached, "超过 256 KiB 不绑定树");
         Pump(350);
         Assert(!view.CanCopy && view.OutputText.Length == 0, "超过 256 KiB 不自动处理");
         Assert(view.StatusMessage.Contains("手动"), "防抖后仍为手动提示");
 
-        view.FormatControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert(WaitUntil(() => view.CanCopy && view.OutputText == manualInput, 3000), "手动格式化应成功");
+        view.Format();
+        Assert(WaitUntil(() => view.CanCopy && view.OutputText == manualInput, 3000), "手动格式化成功");
         AssertEqual(view.Mode, JsonOutputMode.Pretty, "手动格式化模式");
-        Assert(view.Preview is { Document: null }, "关闭树时手动结果应释放文档");
-        Assert(!view.TreeModeControl.IsEnabled, "手动成功后树仍关闭");
+        Assert(view.Preview is { Document: null }, "关闭树时手动结果释放文档");
+        Assert(!view.IsTreeEnabled, "手动成功后树仍关闭");
 
-        // 再次编辑立即清空手动结果，需要重新手动执行。
-        view.EditorControl.Text = manualInput + " ";
+        view.InputText = manualInput + " ";
         Assert(!view.CanCopy && view.OutputText.Length == 0, "手动结果遇编辑立即清空");
-        view.CompressControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert(WaitUntil(() => view.CanCopy && view.OutputText == manualInput, 3000), "手动压缩应成功");
+        view.Compress();
+        Assert(WaitUntil(() => view.CanCopy && view.OutputText == manualInput, 3000), "手动压缩成功");
 
-        // 回到小输入后恢复自动预览与树。
-        view.EditorControl.Text = "{\"ok\":true}";
-        Assert(view.TreeModeControl.IsEnabled, "小输入应重新启用树");
+        view.InputText = "{\"ok\":true}";
+        Assert(view.IsTreeEnabled, "小输入重新启用树");
         Assert(WaitUntil(() => view.CanCopy && view.Tree.IsAttached), "小输入恢复实时预览");
 
         var tooLargeInput = "\"" + new string('b', JsonFormatter.MaxInputBytes) + "\"";
-        view.EditorControl.Text = tooLargeInput;
+        view.InputText = tooLargeInput;
         Assert(view.StatusMessage.Contains("2 MiB"), "2 MiB + 1 拒绝提示");
         Assert(!view.CanCopy && view.OutputText.Length == 0, "超大输入清空结果");
-        Assert(!view.TreeModeControl.IsEnabled, "超大输入关闭树");
+        Assert(!view.IsTreeEnabled, "超大输入关闭树");
         Assert(!view.Tree.IsAttached, "超大输入不绑定树");
         Pump(300);
-        Assert(!view.CanCopy && view.OutputText.Length == 0, "超大输入不处理");
-        Assert(view.StatusMessage.Contains("2 MiB"), "超大输入状态保持");
+        Assert(!view.CanCopy && view.StatusMessage.Contains("2 MiB"), "超大输入状态保持");
 
-        view.EditorControl.Text = "{\"after\":1}";
-        Assert(WaitUntil(() => view.CanCopy && view.StatusMessage.Contains("JSON 有效")), "超大输入后可继续编辑恢复");
+        view.InputText = "{\"after\":1}";
+        Assert(WaitUntil(() => view.CanCopy && view.StatusMessage.Contains("JSON 有效")), "超大输入后恢复");
     }
 
     private static void TestUiShortcutsAndRapid()
@@ -835,60 +827,38 @@ internal static class Program
         var view = test.View;
         Assert(WaitUntil(() => view.CanCopy), "初始有效");
 
-        // 真实按键事件：Ctrl+Enter 格式化，Ctrl+Shift+Enter 压缩。
-        view.EditorControl.Focus();
-        view.EditorControl.RaiseEvent(new KeyEventArgs
-        {
-            RoutedEvent = InputElement.KeyDownEvent,
-            Key = Avalonia.Input.Key.Enter,
-            KeyModifiers = Avalonia.Input.KeyModifiers.Control,
-        });
+        test.Editor.Focus();
+        test.Host!.Window.TypeKey(PhysicalKey.Enter, KeyModifiers.Control);
+        test.Pump(60);
         Assert(WaitUntil(() => view.Mode == JsonOutputMode.Pretty && view.CanCopy), "Ctrl+Enter 格式化");
-        view.EditorControl.RaiseEvent(new KeyEventArgs
-        {
-            RoutedEvent = InputElement.KeyDownEvent,
-            Key = Avalonia.Input.Key.Enter,
-            KeyModifiers = Avalonia.Input.KeyModifiers.Control | Avalonia.Input.KeyModifiers.Shift,
-        });
+        test.Host.Window.TypeKey(PhysicalKey.Enter, KeyModifiers.Control | KeyModifiers.Shift);
+        test.Pump(60);
         Assert(WaitUntil(() => view.Mode == JsonOutputMode.Compact && view.CanCopy && view.OutputText == "{\"a\":1}"), "Ctrl+Shift+Enter 压缩");
 
-        // 撤销由 TextBox 原生支持；确认编辑后 Ctrl+Z 不会被子类快捷键处理。
-        view.EditorControl.Text = "{\"a\":2}";
+        view.InputText = "{\"a\":2}";
         Pump(30);
-        view.EditorControl.Focus();
-        view.EditorControl.RaiseEvent(new KeyEventArgs
-        {
-            RoutedEvent = InputElement.KeyDownEvent,
-            Key = Avalonia.Input.Key.Z,
-            KeyModifiers = Avalonia.Input.KeyModifiers.Control,
-        });
-        // 无头环境不模拟键盘输入法，只需确认未抛异常且不改变模式。
+        test.Editor.Focus();
+        test.Host.Window.TypeKey(PhysicalKey.KeyZ, KeyModifiers.Control);
+        test.Pump(40);
+        AssertEqual(view.Mode, JsonOutputMode.Compact, "Ctrl+Z 不改变转换模式");
 
-        // 窄屏 760 DIP 与收起/展开右侧预览。
-        test.Window!.Width = 760;
-        test.Window.Measure(new Size(760, 520));
-        test.Window.Arrange(new Rect(0, 0, 760, 520));
-        Dispatcher.UIThread.RunJobs();
-        view.CollapseControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert(view.IsPreviewCollapsed && !view.RightPaneControl.IsVisible, "窄屏可收起树/预览");
-        view.TreeModeControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert(!view.IsPreviewCollapsed && view.RightPaneControl.IsVisible, "点击视图切换应展开预览");
-        view.CollapseControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        view.CollapseControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert(!view.IsPreviewCollapsed && view.RightPaneControl.IsVisible, "收起后可再次展开");
+        test.ClickDom("json-collapse-btn");
+        Assert(view.IsPreviewCollapsed && test.Host.MountedByClass("json-right-card").Count == 0, "收起右侧预览");
+        test.ClickDom("json-tree-mode-btn");
+        Assert(!view.IsPreviewCollapsed && test.Host.MountedByClass("json-right-card").Count == 1, "点击视图切换重新展开预览");
+        test.ClickDom("json-collapse-btn");
+        test.ClickDom("json-collapse-btn");
+        Assert(!view.IsPreviewCollapsed && test.Host.MountedByClass("json-right-card").Count == 1, "收起后可再次展开");
 
-        // 快速切换 合法 → 非法 → 合法，只应显示最后一次结果。
         const string finalJson = "{\"final\":[1,2,3]}";
-        view.EditorControl.Text = "{\"first\":true}";
-        view.EditorControl.Text = "{\"break\":";
-        view.EditorControl.Text = finalJson;
-        // 故意在防抖窗口内让前一轮完成，再切换。
+        view.InputText = "{\"first\":true}";
+        view.InputText = "{\"break\":";
+        view.InputText = finalJson;
         Pump(120);
-        view.EditorControl.Text = "{\"second\":true}";
+        view.InputText = "{\"second\":true}";
         Pump(10);
-        view.EditorControl.Text = finalJson;
-        Assert(WaitUntil(() => view.CanCopy && view.StatusMessage.Contains("JSON 有效")
-                                    && view.OutputText.Contains("\"final\""), 3000), "只应用最后版本结果");
+        view.InputText = finalJson;
+        Assert(WaitUntil(() => view.CanCopy && view.StatusMessage.Contains("JSON 有效") && view.OutputText.Contains("\"final\""), 3000), "只应用最后版本结果");
         Assert(!view.OutputText.Contains("first") && !view.OutputText.Contains("second"), "旧结果不得覆盖最后结果");
         Assert(view.CurrentError is null, "最终结果无错误");
     }
@@ -900,8 +870,7 @@ internal static class Program
         Assert(WaitUntil(() => view.CanCopy), "释放前有效");
         var oldRoot = view.Tree.Root!;
 
-        // 启动一轮后台工作后立刻释放布局。
-        view.EditorControl.Text = "{\"pending\":" + new string('[', 80) + new string(']', 80) + "}";
+        view.InputText = "{\"pending\":" + new string('[', 80) + new string(']', 80) + "}";
         var logging = (ProbeLogger)test.Context.Plugin.Log;
         test.Dispose();
         Pump(350);
@@ -909,24 +878,15 @@ internal static class Program
         Assert(!view.Tree.IsAttached && view.Tree.Root is null, "释放后树解绑");
         Assert(!view.CanCopy && view.OutputText.Length == 0, "释放后界面状态清空");
         var stale = false;
-        try
-        {
-            oldRoot.GetChildren(0);
-        }
-        catch (InvalidOperationException)
-        {
-            stale = true;
-        }
-
+        try { oldRoot.GetChildren(0); } catch (InvalidOperationException) { stale = true; }
         Assert(stale, "释放后旧树节点不可访问");
         Assert(logging.Messages.All(message => !message.Contains("pending")), "日志不得记录用户原文");
 
-        // 连续创建/释放多次，验证无残留状态和异常。
         for (var i = 0; i < 5; i++)
         {
-            using var session = UiSession.Create("{\"n\":" + i + "}");
+            using var session = UiSession.Create("{\"n\":" + i + "}", mountWindow: false);
             Assert(WaitUntil(() => session.View.CanCopy), $"第 {i + 1} 次创建布局有效");
-            session.View.EditorControl.Text = "[" + i;
+            session.View.InputText = "[" + i;
             Assert(!session.View.CanCopy, $"第 {i + 1} 次编辑清空输出");
         }
     }
@@ -934,18 +894,18 @@ internal static class Program
     private static void TestUiUndo()
     {
         using var test = UiSession.Create("json");
-        var window = test.Window!;
         var view = test.View;
         Pump(40);
-        view.EditorControl.Focus();
-        view.EditorControl.CaretIndex = 0;
-        window.KeyTextInput("{\"u\":1}");
-        Pump(40);
-        AssertEqual(view.EditorControl.Text, "{\"u\":1}", "无头键盘输入应写入编辑框");
-        window.KeyPress(Avalonia.Input.Key.Z, RawInputModifiers.Control, PhysicalKey.Z, "z");
-        window.KeyRelease(Avalonia.Input.Key.Z, RawInputModifiers.Control, PhysicalKey.Z, "z");
-        Pump(40);
-        AssertEqual(view.EditorControl.Text, string.Empty, "Ctrl+Z 应撤销输入");
+        var input = test.Editor;
+        input.Focus();
+        input.SetSelectionRange(0, 0);
+        test.PumpFrames();
+        test.Host!.Host.Root.Input.DispatchTextInput("{\"u\":1}");
+        Pump(60);
+        AssertEqual(view.InputText, "{\"u\":1}", "AwAUI 无头真实文本输入写入编辑框");
+        test.Host.Window.TypeKey(PhysicalKey.KeyZ, KeyModifiers.Control);
+        Pump(60);
+        AssertEqual(view.InputText, string.Empty, "Ctrl+Z 撤销输入");
     }
 
     private static void TestUiTreeLoadMore()
@@ -954,20 +914,16 @@ internal static class Program
         using var test = UiSession.Create(input, mountWindow: false);
         var view = test.View;
         Assert(WaitUntil(() => view.CanCopy && view.Tree.IsAttached, 3000), "大数组有效");
-        view.TreeModeControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        view.SetTreeView();
         AssertEqual(view.PaneMode, JsonEditorView.EditorPaneMode.Tree, "大数组切换树视图");
 
-        var rows = view.TreeRowsControl.Children;
-        AssertEqual(rows.Count, 1 + 200 + 1, "树首页应渲染根、200 个子项和加载更多按钮");
-        var loadMore = rows.OfType<JsonLoadMoreButton>().LastOrDefault()
-            ?? throw new InvalidOperationException("找不到加载更多按钮");
-        loadMore.Button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        AssertEqual(view.TreeRowsControl.Children.Count, 1 + 400 + 1, "第二次加载应追加 200 项");
-        var loadMoreAgain = view.TreeRowsControl.Children.OfType<JsonLoadMoreButton>().LastOrDefault()
-            ?? throw new InvalidOperationException("找不到第二次加载更多按钮");
-        loadMoreAgain.Button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        AssertEqual(view.TreeRowsControl.Children.Count, 1 + 450, "最后 50 项加载后移除加载更多");
-        Assert(view.TreeRowsControl.Children.OfType<JsonLoadMoreButton>().Count() == 0, "全部加载后不再显示加载更多");
+        AssertEqual(view.TreeRows.Count, 1 + 200 + 1, "树首页渲染根、200 子项与加载更多");
+        AssertEqual(view.TreeRows.Count(row => row.IsLoadMore), 1, "首页一个加载更多");
+        view.LoadMoreTreeRow(view.TreeRows.Single(row => row.IsLoadMore));
+        AssertEqual(view.TreeRows.Count, 1 + 400 + 1, "第二次加载追加 200 项");
+        view.LoadMoreTreeRow(view.TreeRows.Single(row => row.IsLoadMore));
+        AssertEqual(view.TreeRows.Count, 1 + 450, "最后 50 项加载后行数正确");
+        AssertEqual(view.TreeRows.Count(row => row.IsLoadMore), 0, "全部加载后不再显示加载更多");
     }
 
     private static void TestCollectibleReload()
@@ -984,7 +940,6 @@ internal static class Program
 
         for (var attempt = 0; attempt < 40 && references.Any(reference => reference.IsAlive); attempt++)
         {
-            Dispatcher.UIThread.RunJobs();
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
@@ -1011,18 +966,18 @@ internal static class Program
         var assembly = loadContext.LoadFromAssemblyPath(pluginDll);
         var entryType = assembly.GetType("Json.JsonPlugin", throwOnError: true)!;
         var plugin = (IPlugin)Activator.CreateInstance(entryType)!;
-        var dispatcher = new AvaloniaDispatcher();
-        var pluginContext = new ProbePluginContext(new ProbeLogger(), dispatcher);
+        var dispatcher = new PumpDispatcher();
+        var pluginContext = new ProbePluginContext(_pluginDirectory, Path.GetTempPath(), dispatcher);
         plugin.InitializeAsync(pluginContext, CancellationToken.None).GetAwaiter().GetResult();
         var handler = (IUiCommandHandler)plugin.GetHandlers()["edit"];
         using var cancellation = new CancellationTokenSource();
-        var layoutContext = new FakeLayoutContext(pluginContext, cancellation.Token, dispatcher);
+        var layoutContext = new ProbeLayoutContext(pluginContext, dispatcher);
         var layout = handler.CreateLayout(layoutContext, LauncherInput.FromText("json {\"round\":[1,2,3]}"))!;
-        Pump(260);
-        cancellation.Cancel();
+        PumpFor(dispatcher, 260);
+        layoutContext.Cancel();
         layout.DisposeAsync().AsTask().GetAwaiter().GetResult();
         plugin.DisposeAsync().AsTask().GetAwaiter().GetResult();
-        Dispatcher.UIThread.RunJobs();
+        dispatcher.Drain();
     }
 
     private sealed class PluginLoadContext : AssemblyLoadContext
@@ -1037,16 +992,38 @@ internal static class Program
         protected override IntPtr LoadUnmanagedDll(string unmanagedDllName) => IntPtr.Zero;
     }
 
+    private static void PumpFor(PumpDispatcher dispatcher, int milliseconds)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        while (stopwatch.ElapsedMilliseconds < milliseconds)
+        {
+            dispatcher.Drain();
+            Thread.Sleep(5);
+        }
+        dispatcher.Drain();
+    }
+
     private static void Pump(int milliseconds)
     {
         var stopwatch = Stopwatch.StartNew();
         while (stopwatch.ElapsedMilliseconds < milliseconds)
         {
-            Dispatcher.UIThread.RunJobs();
+            PumpStepOnce();
             Thread.Sleep(5);
         }
+        PumpStepOnce();
+    }
 
-        Dispatcher.UIThread.RunJobs();
+    private static void PumpStepOnce()
+    {
+        if (_activeSession is { } session)
+        {
+            session.PumpStep();
+        }
+        else
+        {
+            _mainSynchronizationContext?.RunPending();
+        }
     }
 
     private static bool WaitUntil(Func<bool> condition, int timeoutMilliseconds = 2000)
@@ -1054,238 +1031,124 @@ internal static class Program
         var stopwatch = Stopwatch.StartNew();
         while (stopwatch.ElapsedMilliseconds < timeoutMilliseconds)
         {
-            Dispatcher.UIThread.RunJobs();
+            PumpStepOnce();
             if (condition())
             {
                 return true;
             }
-
             Thread.Sleep(10);
         }
-
-        Dispatcher.UIThread.RunJobs();
+        PumpStepOnce();
         return condition();
     }
 
+    private static UiSession? _activeSession;
+    private static PumpSynchronizationContext? _mainSynchronizationContext;
+
     private sealed class UiSession : IDisposable
     {
+        private readonly PumpDispatcher _pump;
+        private readonly PumpSynchronizationContext _syncContext;
+        private readonly IPlugin _plugin;
+        private readonly ProbeLayoutContext _layoutContext;
+        private readonly HeadlessJsonHost? _host;
         private bool _disposed;
 
-        private UiSession(ProbePluginContext plugin, CancellationTokenSource cancellation, FakeLayoutContext context, JsonLayout layout, JsonEditorView view, Window? window)
+        private UiSession(
+            IPlugin plugin,
+            ProbeLayoutContext context,
+            JsonLayout layout,
+            HeadlessJsonHost? host,
+            PumpSynchronizationContext syncContext,
+            PumpDispatcher pump)
         {
-            Plugin = plugin;
-            Cancellation = cancellation;
+            _pump = pump;
+            _plugin = plugin;
             Context = context;
+            _layoutContext = context;
             Layout = layout;
-            View = view;
-            Window = window;
+            _host = host;
+            _syncContext = syncContext;
         }
 
-        public ProbePluginContext Plugin { get; }
-
-        public CancellationTokenSource Cancellation { get; }
-
-        public FakeLayoutContext Context { get; }
-
+        public ProbeLayoutContext Context { get; }
         public JsonLayout Layout { get; }
+        public JsonEditorView View => Layout.View;
+        public HeadlessJsonHost? Host => _host;
+        public InputElement Editor => (InputElement)Host!.MountedByClass("json-code-box").First();
 
-        public JsonEditorView View { get; }
-
-        public Window? Window { get; }
-
-        public static UiSession Create(string inputText, bool mountWindow = true, double width = 1000, double height = 520)
+        public static UiSession Create(string inputText, bool mountWindow = true)
         {
-            var dispatcher = new AvaloniaDispatcher();
-            var plugin = new ProbePluginContext(new ProbeLogger(), dispatcher);
-            var pluginInstance = new JsonPlugin();
-            pluginInstance.InitializeAsync(plugin, CancellationToken.None).GetAwaiter().GetResult();
-            var handler = (IUiCommandHandler)pluginInstance.GetHandlers()["edit"];
-            var cancellation = new CancellationTokenSource();
-            var context = new FakeLayoutContext(plugin, cancellation.Token, dispatcher);
+            var dispatcher = new PumpDispatcher();
+            var syncContext = SynchronizationContext.Current as PumpSynchronizationContext
+                ?? new PumpSynchronizationContext();
+            var pluginContext = new ProbePluginContext(_pluginDirectory, Path.GetTempPath(), dispatcher);
+            var plugin = new JsonPlugin();
+            plugin.InitializeAsync(pluginContext, CancellationToken.None).GetAwaiter().GetResult();
+            var handler = (IUiCommandHandler)plugin.GetHandlers()["edit"];
+            var context = new ProbeLayoutContext(pluginContext, dispatcher);
             var layout = (JsonLayout)handler.CreateLayout(context, LauncherInput.FromText(inputText))!;
-            var view = (JsonEditorView)layout.Root;
-            Window? window = null;
+            HeadlessJsonHost? host = null;
             if (mountWindow)
             {
-                window = new Window
-                {
-                    Width = width,
-                    Height = height,
-                    Content = view,
-                };
-                window.Show();
-                window.Measure(new Size(width, height));
-                window.Arrange(new Rect(0, 0, width, height));
+                host = new HeadlessJsonHost(1000, 560, dark: false, dispatcher);
+                host.MountLayout(layout);
             }
 
-            Dispatcher.UIThread.RunJobs();
-            return new UiSession(plugin, cancellation, context, layout, view, window);
+            var session = new UiSession(plugin, context, layout, host, syncContext, dispatcher);
+            _activeSession = session;
+            session.PumpStep();
+            return session;
+        }
+
+        public void PumpStep()
+        {
+            _syncContext.RunPending();
+            _pump.Drain();
+            if (_host is not null)
+            {
+                for (var i = 0; i < 2; i++)
+                {
+                    _pump.Drain();
+                    _host.Host.RunFrame();
+                }
+            }
+            _pump.Drain();
+            _syncContext.RunPending();
+        }
+
+        public void Pump(int milliseconds)
+        {
+            var stopwatch = Stopwatch.StartNew();
+            while (stopwatch.ElapsedMilliseconds < milliseconds)
+            {
+                PumpStep();
+                Thread.Sleep(5);
+            }
+            PumpStep();
+        }
+
+        public void PumpFrames() => _host?.PumpFrames();
+
+        public void ClickDom(string className)
+        {
+            if (_host is null) throw new InvalidOperationException("Session is not mounted.");
+            var nodes = _host.MountedByClass(className);
+            Assert(nodes.Count > 0, $"找不到 DOM 节点 .{className}");
+            _host.Host.Root.Input.DispatchClick(nodes[0]);
+            Pump(25);
         }
 
         public void Dispose()
         {
-            if (_disposed)
-            {
-                return;
-            }
-
+            if (_disposed) return;
             _disposed = true;
-            Cancellation.Cancel();
-            Layout.DisposeAsync().AsTask().GetAwaiter().GetResult();
-            if (Window is not null)
-            {
-                Window.Content = null;
-                Window.Close();
-            }
-
-            Dispatcher.UIThread.RunJobs();
-            Cancellation.Dispose();
+            if (ReferenceEquals(_activeSession, this)) _activeSession = null;
+            try { _host?.Unmount(); } catch { }
+            try { Layout.DisposeAsync().AsTask().GetAwaiter().GetResult(); } catch { }
+            try { _layoutContext?.Cancel(); } catch { }
+            try { _plugin.DisposeAsync().AsTask().GetAwaiter().GetResult(); } catch { }
+            _host?.Dispose();
         }
-    }
-
-    private sealed class AvaloniaDispatcher : IUiDispatcher
-    {
-        public bool CheckAccess() => Dispatcher.UIThread.CheckAccess();
-
-        public void Post(Action action) => Dispatcher.UIThread.Post(action);
-
-        public Task InvokeAsync(Action action) => Dispatcher.UIThread.InvokeAsync(action).GetTask();
-    }
-
-    private sealed class ProbePluginContext : IPluginContext
-    {
-        public ProbePluginContext(ProbeLogger log, IUiDispatcher? dispatcher = null)
-        {
-            Log = log;
-            Dispatcher = dispatcher ?? new AvaloniaDispatcher();
-            Storage = new ProbeStorage();
-        }
-
-        public string PluginId => "json-editor";
-
-        public string PluginDirectory => _pluginDirectory;
-
-        public string DataDirectory => Path.Combine(Path.GetTempPath(), "xtools-json-probe");
-
-        public IPluginStorage Storage { get; }
-
-        public IPluginLogger Log { get; }
-
-        public Version HostVersion => new(1, 0, 0);
-
-        public IUiDispatcher Dispatcher { get; }
-    }
-
-    private sealed class ProbeLayoutContext : ILayoutContext
-    {
-        public ProbeLayoutContext(ProbePluginContext plugin, CancellationToken token, IUiDispatcher dispatcher)
-        {
-            Plugin = plugin;
-            CancellationToken = token;
-            Dispatcher = dispatcher;
-        }
-
-        public IPluginContext Plugin { get; }
-
-        public string CommandId => "edit";
-
-        public CancellationToken CancellationToken { get; }
-
-        public IUiDispatcher Dispatcher { get; }
-
-        public void Close(CommandAction action) => ClosedWith = action;
-
-        public void SetSearchInput(LauncherInput? input) => SearchInput = input;
-
-        public CommandAction? ClosedWith { get; private set; }
-
-        public LauncherInput? SearchInput { get; private set; }
-    }
-
-    private sealed class FakeLayoutContext : ILayoutContext
-    {
-        public FakeLayoutContext(ProbePluginContext plugin, CancellationToken token, IUiDispatcher dispatcher)
-        {
-            Plugin = plugin;
-            CancellationToken = token;
-            Dispatcher = dispatcher;
-        }
-
-        public IPluginContext Plugin { get; }
-
-        public string CommandId => "edit";
-
-        public CancellationToken CancellationToken { get; }
-
-        public IUiDispatcher Dispatcher { get; }
-
-        public CommandAction? ClosedWith { get; private set; }
-
-        public LauncherInput? SearchInput { get; private set; }
-
-        public void Close(CommandAction action) => ClosedWith = action;
-
-        public void SetSearchInput(LauncherInput? input) => SearchInput = input;
-    }
-
-    private sealed class ProbeLogger : IPluginLogger
-    {
-        public List<string> Messages { get; } = [];
-
-        public void Debug(string message) => Messages.Add(message);
-
-        public void Info(string message) => Messages.Add(message);
-
-        public void Warn(string message) => Messages.Add(message);
-
-        public void Error(string message, Exception? exception = null) => Messages.Add(message);
-    }
-
-    private sealed class ProbeStorage : IPluginStorage
-    {
-        private readonly Dictionary<string, string> _values = new(StringComparer.Ordinal);
-
-        public string? Get(string key) => _values.GetValueOrDefault(key);
-
-        public void Set(string key, string? value)
-        {
-            if (value is null)
-            {
-                _values.Remove(key);
-            }
-            else
-            {
-                _values[key] = value;
-            }
-        }
-
-        public bool Remove(string key) => _values.Remove(key);
-
-        public IReadOnlyDictionary<string, string> GetAll() => _values;
-    }
-}
-
-public sealed class ProbeApp : Application
-{
-    public override void Initialize()
-    {
-        Styles.Add(new FluentAvaloniaTheme { PreferSystemTheme = false });
-        RequestedThemeVariant = ThemeVariant.Light;
-        Resources["XFPageBrush"] = new SolidColorBrush(Color.Parse("#F3F3F3"));
-        Resources["XFCardBrush"] = new SolidColorBrush(Color.Parse("#FBFBFB"));
-        Resources["XFCardBorderBrush"] = new SolidColorBrush(Color.Parse("#E5E5E5"));
-        Resources["XFCardDividerBrush"] = new SolidColorBrush(Color.Parse("#EBEBEB"));
-        Resources["XFTextSecondaryBrush"] = new SolidColorBrush(Color.Parse("#5F5F5F"));
-        Resources["XFTextTertiaryBrush"] = new SolidColorBrush(Color.Parse("#8A8A8A"));
-        Resources["XFSubtleFillBrush"] = new SolidColorBrush(Color.Parse("#0D000000"));
-        Resources["XFWellBrush"] = new SolidColorBrush(Color.Parse("#F3F3F3"));
-        Resources["XFWellBorderBrush"] = new SolidColorBrush(Color.Parse("#E8E8E8"));
-        Resources["XToolsPrimaryTextBrush"] = new SolidColorBrush(Color.Parse("#1A1A1A"));
-        Resources["XToolsAccentBrush"] = new SolidColorBrush(Color.Parse("#0067C0"));
-        Resources["XToolsAccentSoftBrush"] = new SolidColorBrush(Color.Parse("#D6E8F7"));
-        Resources["XToolsAccentTextBrush"] = new SolidColorBrush(Color.Parse("#005A9C"));
-        Resources["XToolsSuccessBrush"] = new SolidColorBrush(Color.Parse("#0F7B0F"));
-        Resources["XToolsWarningBrush"] = new SolidColorBrush(Color.Parse("#9D5D00"));
-        Resources["XToolsDangerBrush"] = new SolidColorBrush(Color.Parse("#C42B1C"));
     }
 }

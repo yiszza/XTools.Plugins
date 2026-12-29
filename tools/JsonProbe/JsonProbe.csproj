@@ -10,15 +10,19 @@
     <LangVersion>preview</LangVersion>
     <IsPackable>false</IsPackable>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <XToolsContractsProject Condition="'$(XToolsContractsProject)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../XTools/src/XTools.Contracts/XTools.Contracts.csproj'))</XToolsContractsProject>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Json\Json.csproj" />
+    <ProjectReference Include="$(XToolsContractsProject)" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.2.1" />
-    <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
-    <PackageReference Include="FluentAvaloniaUI" Version="3.1.0" />
+    <PackageReference Include="AwAUI.Headless" Version="0.3.25" />
+    <PackageReference Include="AwAUI.Render" Version="0.3.25" />
+    <PackageReference Include="AwAUI.Controls" Version="0.3.25" />
+    <PackageReference Include="AwAUI.Themes.Fluent" Version="0.3.25" />
+    <PackageReference Include="AwAUI.Imaging" Version="0.3.25" />
     <PackageReference Include="Echoes" Version="0.5.0" />
-    <PackageReference Include="Echoes.Avalonia" Version="0.5.0" />
   </ItemGroup>
 </Project>
