@@ -68,29 +68,33 @@ internal sealed record BookmarkItem
 /// <summary>不可变内存快照；只在加载或写入成功后整体替换。</summary>
 internal sealed class BookmarkSnapshot
 {
-    private readonly BookmarkSource[] _sources;
-    private readonly BookmarkItem[] _items;
     private readonly Dictionary<string, BookmarkItem> _byId;
     private readonly Dictionary<string, BookmarkSource> _sourceById;
+    private readonly Dictionary<string, int> _sourceCounts = new(StringComparer.Ordinal);
+    private readonly int _customCount;
 
     public BookmarkSnapshot(IEnumerable<BookmarkSource> sources, IEnumerable<BookmarkItem> items, long revision)
     {
-        _sources = sources.ToArray();
-        _items = items.ToArray();
-        _byId = new Dictionary<string, BookmarkItem>(_items.Length, StringComparer.Ordinal);
-        foreach (var item in _items)
+        var sourceArray = sources.ToArray();
+        var itemArray = items.ToArray();
+        _byId = new Dictionary<string, BookmarkItem>(itemArray.Length, StringComparer.Ordinal);
+        foreach (var item in itemArray)
         {
             _byId[item.Id] = item;
+            if (item.SourceId is { } sourceId)
+                _sourceCounts[sourceId] = _sourceCounts.GetValueOrDefault(sourceId) + 1;
+            else
+                _customCount++;
         }
 
-        _sourceById = new Dictionary<string, BookmarkSource>(_sources.Length, StringComparer.Ordinal);
-        foreach (var source in _sources)
+        _sourceById = new Dictionary<string, BookmarkSource>(sourceArray.Length, StringComparer.Ordinal);
+        foreach (var source in sourceArray)
         {
             _sourceById[source.Id] = source;
         }
 
-        Sources = Array.AsReadOnly(_sources);
-        Items = Array.AsReadOnly(_items);
+        Sources = Array.AsReadOnly(sourceArray);
+        Items = Array.AsReadOnly(itemArray);
         Revision = revision;
     }
 
@@ -118,9 +122,7 @@ internal sealed class BookmarkSnapshot
         id is not null && _sourceById.TryGetValue(id, out var source) ? source : null;
 
     public int CountItems(string? sourceId) =>
-        sourceId is null
-            ? _items.Count(static item => item.SourceId is null)
-            : _items.Count(item => string.Equals(item.SourceId, sourceId, StringComparison.Ordinal));
+        sourceId is null ? _customCount : _sourceCounts.GetValueOrDefault(sourceId);
 }
 
 /// <summary>自建快捷网址的新增或编辑输入（未校验的原始字段）。</summary>
