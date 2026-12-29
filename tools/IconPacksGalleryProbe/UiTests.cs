@@ -1,588 +1,507 @@
+using System.Globalization;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Interactivity;
-using Avalonia.Input;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Styling;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
-using FluentAvalonia.Styling;
-using IconPacks.Tags;
+using AwAUI.Platform;
+using AwAUI.UI;
+using Echoes;
 using IconPacks.Gallery;
+using IconPacks.Gallery.Localization;
 using IconPacks.Gallery.Services;
 using IconPacks.Gallery.Views;
+using IconPacks.Tags;
 using XTools.Contracts;
 
 namespace IconPacksGalleryProbe;
 
 internal static class UiTests
 {
-    private const int PreviewWidth = 980;
-    private const int PreviewHeight = 560;
-
     public static int RunAllTests(string stagedDir)
     {
         var runner = new TestRunner();
-        var builder = AppBuilder.Configure<ProbeApp>().UsePlatformDetect().LogToTrace();
-        builder.AfterSetup(_ =>
-        {
-            Dispatcher.UIThread.Post(async () =>
-            {
-                try
-                {
-                    if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-                    {
-                        desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                    }
-
-                    Program.RunNonUiTests(runner, stagedDir);
-                    Console.WriteLine("\n== Avalonia 面板交互测试 ==");
-                    await RunSuiteAsync(runner, stagedDir);
-                    runner.Summary();
-                }
-                catch (Exception ex)
-                {
-                    runner.Check("UI 测试套件无未捕获异常", false, ex.ToString());
-                }
-                finally
-                {
-                    if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime life)
-                    {
-                        life.Shutdown();
-                    }
-                }
-            });
-        });
-        builder.StartWithClassicDesktopLifetime([]);
-        return runner.Failed == 0 ? 0 : 1;
-    }
-
-    private static async Task RunSuiteAsync(TestRunner runner, string stagedDir)
-    {
-        var dataDir = Path.Combine(Path.GetTempPath(), "iconpacks-gallery-ui-data-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dataDir);
-        var pluginContext = new ProbePluginContext(stagedDir, dataDir);
-        var plugin = new IconGalleryPlugin();
-        await plugin.InitializeAsync(pluginContext, CancellationToken.None);
-        var handler = (IUiCommandHandler)plugin.GetHandlers()["gallery"];
-
-        var window = new Window
-        {
-            Width = 1080,
-            Height = 620,
-            CanResize = false,
-            ShowInTaskbar = false,
-            RequestedThemeVariant = ThemeVariant.Dark,
-            WindowStartupLocation = WindowStartupLocation.Manual,
-            Position = new PixelPoint(60, 60),
-        };
-
-        var layoutContext = new ProbeLayoutContext(pluginContext, "gallery");
-        var layout = (IconGalleryLayout)handler.CreateLayout(layoutContext, LauncherInput.FromText("icon home"))!;
-        window.Content = layout.Root;
-        window.Show();
-        await Task.Delay(350);
-
-        Point RootPos(Control c) => c.TranslatePoint(new Point(0, 0), layout) ?? new Point();
-
-        runner.Check("从 icon home 激活时内部搜索框预填 home", layout.SearchBox.Text == "home");
-        var nativeHomeCount = IconPacksTags.Search("home", new IconSearchOptions { Limit = 0 }).Count;
-        runner.Check("面板搜索结果数量与 IconPacks.Tags 一致", layout.FilteredCount == nativeHomeCount, $"{layout.FilteredCount} vs {nativeHomeCount}");
-        runner.Check("分页网格默认选中第一项且数量受页大小约束", layout.PageItems.Count > 0 && layout.PageItems.Count <= 120 && layout.SelectedCard is not null);
-
-        await Task.Delay(150);
-        window.UpdateLayout();
-        var renderedPaths = layout.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Where(p => p.Data is not null).ToList();
-        runner.Check("图标卡片与预览直接绑定 PathData 并生成几何", renderedPaths.Count >= 20, $"count={renderedPaths.Count}");
-        var selectedBorder = layout.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains("iconCard") && b.Classes.Contains("selected"));
-        runner.Check("选中卡片高亮类生效", selectedBorder is not null);
-
-        var cardPackPills = layout.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("packPill")).ToList();
-        runner.Check("左侧图标下方以胶囊徽章显示库名", cardPackPills.Count >= 20 && layout.PageItems.All(i => !string.IsNullOrEmpty(i.PackText)));
-
-        runner.Check("画廊预览固定为 72px 且已移除尺寸滑块",
-            layout.PreviewPathControl.Width == 72 && layout.PreviewPathControl.Height == 72
-            && IconGalleryLayout.PreviewSize == 72
-            && !layout.GetVisualDescendants().OfType<Avalonia.Controls.Slider>().Any());
-
-        var cardInnerBottom = RootPos(layout.DetailCardControl).Y + layout.DetailCardControl.Bounds.Height - 16;
-
-        runner.Check("右侧名称独占一行、库名样式另起一行且并排",
-            RootPos(layout.PackBadgeControl).Y >= RootPos(layout.NameTextControl).Y + layout.NameTextControl.Bounds.Height - 1
-            && Math.Abs(RootPos(layout.PackBadgeControl).Y - RootPos(layout.VariantBadgeControl).Y) < 2);
-
-        var firstCard = layout.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("iconCard"));
-        var allVariantPillsInCard = firstCard.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("variantPill"));
-        var allPackPillsInCard = firstCard.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("packPill"));
-        runner.Check("左侧只显示库名徽章、不显示样式名徽章", allPackPillsInCard == 1 && allVariantPillsInCard == 0 && firstCard.Height >= 100);
-
-        var dataBoxBottom = RootPos(layout.DataPreviewBoxPanel).Y + layout.DataPreviewBoxPanel.Bounds.Height;
-        runner.Check("数据预览框底部贴合卡片内底边（真正铺满到底部）", Math.Abs(dataBoxBottom - cardInnerBottom) <= 2, $"dataBoxBottom={dataBoxBottom}, cardInnerBottom={cardInnerBottom}");
-
-        var pointerOverProp = typeof(InputElement).GetProperty("IsPointerOver");
-        pointerOverProp?.SetValue(layout.DataPreviewBoxControl, false);
-        pointerOverProp?.SetValue(layout.CopyButtonControl, false);
-        await Task.Delay(40);
-        window.UpdateLayout();
-        var initialPreview = layout.DataPreviewControl.Text ?? string.Empty;
-        runner.Check("数据预览默认为非空 Path 文本且复制按钮默认隐藏",
-            initialPreview.StartsWith("M", StringComparison.Ordinal)
-            && !initialPreview.StartsWith("<svg", StringComparison.Ordinal)
-            && !layout.CopyButtonControl.IsVisible
-            && layout.FormatPathActive && !layout.FormatSvgActive,
-            $"text={initialPreview[..Math.Min(60, initialPreview.Length)]}, visible={layout.CopyButtonControl.IsVisible}, path={layout.FormatPathActive}, svg={layout.FormatSvgActive}");
-        runner.Check("格式分段按钮顺序为 Path 在左、SVG 在右",
-            RootPos(layout.FormatPathToggle).X < RootPos(layout.FormatSvgToggle).X);
-        runner.Check("复制按钮纯图标（Content 为 Path 图形）且没有任何文字", layout.CopyButtonControl.Content is Avalonia.Controls.Shapes.Path);
-
-        var iconPath = (Avalonia.Controls.Shapes.Path)layout.CopyButtonControl.Content!;
-        runner.Check("复制按钮为 28x28 圆角按钮、背景同选中分段按钮且图标 18px",
-            layout.CopyButtonControl.Width == 28 && layout.CopyButtonControl.Height == 28
-            && layout.CopyButtonControl.CornerRadius.TopLeft >= 6
-            && layout.CopyButtonControl.Background is Avalonia.Media.SolidColorBrush btnBg
-            && layout.FormatPathToggle.Background is Avalonia.Media.SolidColorBrush segBtnBg
-            && btnBg.Color == segBtnBg.Color
-            && iconPath.Width >= 18);
-
-        var textMarginRight = layout.DataPreviewControl.Margin.Right;
-        var textBoundsBeforeHover = (RootPos(layout.DataPreviewControl).X, RootPos(layout.DataPreviewControl).Y, layout.DataPreviewControl.Bounds.Width, layout.DataPreviewControl.Bounds.Height);
-        runner.Check("数据文本占满数据框宽度（右侧不为按钮预留通道）", textMarginRight <= 12, $"marginRight={textMarginRight}");
-        pointerOverProp?.SetValue(layout.DataPreviewBoxControl, true);
-        await Task.Delay(80);
-        var visibleOnHover = layout.CopyButtonControl.IsVisible;
-        window.UpdateLayout();
-        runner.Check("复制按钮位于数据预览右上方且无边框",
-            layout.CopyButtonControl.BorderThickness.Bottom == 0 && layout.CopyButtonControl.BorderThickness.Top == 0
-            && Math.Abs(RootPos(layout.CopyButtonControl).Y - RootPos(layout.DataPreviewBoxControl).Y) < 14
-            && (RootPos(layout.CopyButtonControl).X + layout.CopyButtonControl.Bounds.Width) > (RootPos(layout.DataPreviewBoxControl).X + layout.DataPreviewBoxControl.Bounds.Width) - 50);
-        pointerOverProp?.SetValue(layout.DataPreviewBoxControl, false);
-        await Task.Delay(80);
-        var hiddenAfterLeave = !layout.CopyButtonControl.IsVisible;
-        runner.Check("鼠标移入数据预览时显示复制按钮，移出后隐藏", visibleOnHover && hiddenAfterLeave, $"enter={visibleOnHover}, leave={hiddenAfterLeave}");
-
-        var textBoundsAfterHover = (RootPos(layout.DataPreviewControl).X, RootPos(layout.DataPreviewControl).Y, layout.DataPreviewControl.Bounds.Width, layout.DataPreviewControl.Bounds.Height);
-        runner.Check("复制按钮悬浮显示不改变数据文本区域尺寸与位置", textBoundsBeforeHover == textBoundsAfterHover);
-        // 复制按钮自身的悬停与按下样式（读取模板内实际渲染的 Border 背景）
-        pointerOverProp?.SetValue(layout.DataPreviewBoxControl, true);
-        pointerOverProp?.SetValue(layout.CopyButtonControl, true);
-        await Task.Delay(50);
-        window.UpdateLayout();
-        Avalonia.Media.Color InnerBorderBg(Button b) =>
-            b.GetVisualDescendants().OfType<Border>().FirstOrDefault()?.Background is Avalonia.Media.SolidColorBrush br
-                ? br.Color : Avalonia.Media.Colors.Transparent;
-        var copyNormalBg = (selectedBorder?.Background as ISolidColorBrush)?.Color;
-        // 未悬停时背景（先将按钮 IsPointerOver 关掉测普通色）
-        pointerOverProp?.SetValue(layout.CopyButtonControl, false);
-        await Task.Delay(40);
-        var copyRestBg = InnerBorderBg(layout.CopyButtonControl);
-        pointerOverProp?.SetValue(layout.CopyButtonControl, true);
-        await Task.Delay(40);
-        var copyHoverBg = InnerBorderBg(layout.CopyButtonControl);
-        runner.Check("复制按钮悬停时背景变为蓝色悬停色（非灰色且有变化）",
-            copyRestBg == copyNormalBg && copyHoverBg != copyRestBg && copyHoverBg.B > copyHoverBg.R + 15
-            && layout.CopyButtonControl.IsVisible,
-            $"rest={copyRestBg}, hover={copyHoverBg}");
-
-        var pPressedProp = typeof(Button).GetProperty("IsPressed", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        pPressedProp?.GetSetMethod(true)?.Invoke(layout.CopyButtonControl, new object?[] { true });
-        await Task.Delay(40);
-        var copyPressBg = InnerBorderBg(layout.CopyButtonControl);
-        runner.Check("复制按钮按下时背景变为更深的蓝色（非灰色且不同于悬停）",
-            copyPressBg != copyHoverBg && copyPressBg.B > copyPressBg.R + 15,
-            $"press={copyPressBg}, hover={copyHoverBg}");
-        pPressedProp?.GetSetMethod(true)?.Invoke(layout.CopyButtonControl, new object?[] { false });
-        pointerOverProp?.SetValue(layout.CopyButtonControl, false);
-        pointerOverProp?.SetValue(layout.DataPreviewBoxControl, false);
-        await Task.Delay(50);
-
-        // 分段按钮六态样式矩阵断言（未选中/选中 × 普通/悬停/按下）
-        void SetBtnState(Button b, string propName, bool val)
-        {
-            var p = b.GetType().GetProperty(propName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            p?.GetSetMethod(true)?.Invoke(b, new object?[] { val });
-        }
-        Avalonia.Media.Color ResColor(string key)
-        {
-            var dict = (Avalonia.Controls.ResourceDictionary)Application.Current!.Resources.ThemeDictionaries[ThemeVariant.Dark]!;
-            return ((Avalonia.Media.SolidColorBrush)dict[key]!).Color;
-        }
-        static Avalonia.Media.Color BgColor(Button b) => b.GetVisualDescendants().OfType<Border>().FirstOrDefault()?.Background is Avalonia.Media.SolidColorBrush br ? br.Color : Avalonia.Media.Colors.Transparent;
-        static Avalonia.Media.Color FgColor(Button b) => b.Foreground is Avalonia.Media.SolidColorBrush br ? br.Color : Avalonia.Media.Colors.Transparent;
-
-        var unsel = layout.FormatSvgToggle;
-        var sel = layout.FormatPathToggle;
-        layout.FormatPathToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await Task.Delay(40);
-        window.UpdateLayout();
-
-        runner.Check("分段按钮-未选中普通态为透明背景", BgColor(unsel).A == 0, $"bg={BgColor(unsel)}");
-        SetBtnState(unsel, "IsPointerOver", true);
-        await Task.Delay(40);
-        runner.Check("分段按钮-未选中悬停显示浅灰底色", BgColor(unsel) == ResColor("XFSubtleFillBrush") && FgColor(unsel) == ResColor("XToolsPrimaryTextBrush"), $"bg={BgColor(unsel)}");
-        SetBtnState(unsel, "IsPressed", true);
-        await Task.Delay(40);
-        runner.Check("分段按钮-未选中按下优先级高于悬停且底色加深", BgColor(unsel) == ResColor("XFCardBorderBrush"), $"bg={BgColor(unsel)}");
-        SetBtnState(unsel, "IsPressed", false);
-        SetBtnState(unsel, "IsPointerOver", false);
-        await Task.Delay(40);
-
-        var softAccentColor = (selectedBorder?.Background as ISolidColorBrush)?.Color;
-        var accentTextColor = ((Avalonia.Media.SolidColorBrush)layout.PackTextControl.Foreground!).Color;
-        bool IsBlueHue(Avalonia.Media.Color c) => c.B > c.R + 15;
-
-        runner.Check("分段按钮-选中普通态柔蓝背景", BgColor(sel) == softAccentColor && FgColor(sel) == accentTextColor, $"bg={BgColor(sel)}");
-        SetBtnState(sel, "IsPointerOver", true);
-        await Task.Delay(40);
-        var selHoverBg = BgColor(sel);
-        runner.Check("分段按钮-选中悬停背景变为更亮的蓝色（非灰色且有变化）",
-            selHoverBg != softAccentColor && IsBlueHue(selHoverBg)
-            && selHoverBg != ResColor("XFSubtleFillBrush") && selHoverBg != ResColor("XFCardBorderBrush")
-            && FgColor(sel) == accentTextColor,
-            $"normal={softAccentColor}, selHover={selHoverBg}");
-
-        SetBtnState(sel, "IsPressed", true);
-        await Task.Delay(40);
-        var selPressBg = BgColor(sel);
-        runner.Check("分段按钮-选中按下背景变为更深蓝色（非灰色且不同于悬停）",
-            selPressBg != selHoverBg && selPressBg != softAccentColor && IsBlueHue(selPressBg)
-            && FgColor(sel) == accentTextColor,
-            $"pressBg={selPressBg}, hoverBg={selHoverBg}");
-        SetBtnState(sel, "IsPressed", false);
-        SetBtnState(sel, "IsPointerOver", false);
-        await Task.Delay(40);
-        runner.Check("分段按钮松开后恢复选中普通背景", BgColor(sel) == softAccentColor);
-
-        // 顶栏分段按钮同步验证
-        var favSegBtn = layout.GetVisualDescendants().OfType<Button>().First(b => b.Name == "FavFilterButton");
-        favSegBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await Task.Delay(40);
-        SetBtnState(favSegBtn, "IsPointerOver", true);
-        await Task.Delay(40);
-        runner.Check("顶栏选中分段按钮悬停也是蓝色非灰", IsBlueHue(BgColor(favSegBtn)) && BgColor(favSegBtn) != softAccentColor, $"topSegHover={BgColor(favSegBtn)}");
-        SetBtnState(favSegBtn, "IsPointerOver", false);
-        layout.GetVisualDescendants().OfType<Button>().First(b => b.Name == "AllModeButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await Task.Delay(40);
-
-        // 浅色主题字典验证
-        window.RequestedThemeVariant = ThemeVariant.Light;
-        await Task.Delay(120);
-        SetBtnState(sel, "IsPointerOver", true);
-        await Task.Delay(40);
-        var lightHoverBg = BgColor(sel);
-        runner.Check("浅色主题下选中悬停背景解析为浅蓝非灰", IsBlueHue(lightHoverBg) && lightHoverBg != softAccentColor && lightHoverBg.R > 180, $"lightHover={lightHoverBg}");
-        SetBtnState(sel, "IsPointerOver", false);
-        window.RequestedThemeVariant = ThemeVariant.Dark;
-        await Task.Delay(120);
-        layout.SearchBox.Text = "arrow down";
-        await Task.Delay(320);
-        var nativeArrowCount = IconPacksTags.Search("arrow down", new IconSearchOptions { Limit = 0 }).Count;
-        runner.Check("输入 arrow down 防抖后按多词 AND 搜索并回到第 1 页", layout.FilteredCount == nativeArrowCount && layout.PageIndex == 0);
-
-        layout.FieldFilterBox.SelectedIndex = 1;
-        var nativeArrowNameCount = IconPacksTags.Search("arrow down", new IconSearchOptions { Fields = IconSearchField.Name, Limit = 0 }).Count;
-        runner.Check("仅名称范围调用 IconSearchField.Name", layout.FilteredCount == nativeArrowNameCount);
-        layout.FieldFilterBox.SelectedIndex = 2;
-        var nativeArrowTagCount = IconPacksTags.Search("arrow down", new IconSearchOptions { Fields = IconSearchField.Tag, Limit = 0 }).Count;
-        runner.Check("仅标签范围调用 IconSearchField.Tag", layout.FilteredCount == nativeArrowTagCount);
-        layout.FieldFilterBox.SelectedIndex = 0;
-
-        var lucideOption = layout.PackFilterBox.ItemsSource!.Cast<FilterOption>().First(o => o.Value == "Lucide");
-        layout.PackFilterBox.SelectedItem = lucideOption;
-        runner.Check("选择 Lucide 图标库后样式下拉自动更新", layout.VariantFilterBox.ItemsSource!.Cast<FilterOption>().Count() == 2);
-        runner.Check("Lucide 筛选下所有当前页图标均来自 Lucide", layout.PageItems.All(i => i.Entry.Pack == "Lucide"));
-
-        layout.OnSearchTextChanged("close");
-        await Task.Delay(180);
-        window.UpdateLayout();
-        var tagButton = layout.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.DataContext is TagChipItem && b.IsVisible);
-        if (tagButton is not null)
-        {
-            var tagText = ((TagChipItem)tagButton.DataContext!).Tag;
-            tagButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            await Task.Delay(50);
-            runner.Check("点击标签胶囊按标签搜索", layout.SearchBox.Text == tagText && layout.FilteredCount > 0);
-        }
-        else
-        {
-            runner.Check("找到标签胶囊按钮", false);
-        }
-
-        layout.OnSearchTextChanged("zzzznonexistenticonquery");
-        runner.Check("无结果时显示空状态且禁用复制", layout.EmptyVisible && !layout.CopyButtonControl.IsEnabled);
-        layout.ResetAllFilters();
-        runner.Check("重置后恢复全部图标", layout.FilteredCount > 37000 && !layout.EmptyVisible && string.IsNullOrEmpty(layout.SearchBox.Text));
-
-        var beforeSelected = layout.SelectedCard;
-        RaiseKey(layout.SearchBox, Key.Down, KeyModifiers.None);
-        await Task.Delay(60);
-        var afterIndex = layout.PageItems.ToList().IndexOf(layout.SelectedCard!);
-        var beforeIndex = layout.PageItems.ToList().IndexOf(beforeSelected!);
-        runner.Check("焦点在搜索框时按 Down 键移动选中项", afterIndex > beforeIndex, $"{beforeIndex} -> {afterIndex}");
-
-        RaiseKey(layout.SearchBox, Key.PageDown, KeyModifiers.None);
-        await Task.Delay(60);
-        runner.Check("PageDown 翻到第 2 页", layout.PageIndex == 1, $"PageIndex={layout.PageIndex}");
-        RaiseKey(layout.SearchBox, Key.PageUp, KeyModifiers.None);
-        await Task.Delay(60);
-        runner.Check("PageUp 返回第 1 页", layout.PageIndex == 0);
-
-        string? copied = null;
-        layout.WriteClipboardOverride = text => { copied = text; return Task.CompletedTask; };
-
-        layout.FormatSvgToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        copied = null;
-        RaiseKey(layout.SearchBox, Key.Enter, KeyModifiers.None);
-        await Task.Delay(80);
-        runner.Check("Enter 按 SVG 导出复制且不关闭布局", copied is { } s && s.StartsWith("<svg", StringComparison.Ordinal) && layoutContext.ClosedWith is null && layout.StatusTextValue.Length > 0);
-        runner.Check("数据预览与 SVG 导出格式一致", (layout.DataPreviewControl.Text ?? string.Empty).StartsWith("<svg", StringComparison.Ordinal));
-        runner.Check("SVG 分段按钮保持选中态", layout.FormatSvgActive && !layout.FormatPathActive);
-
-        layout.FormatPathToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        copied = null;
-        RaiseKey(layout.SearchBox, Key.Enter, KeyModifiers.Control);
-        await Task.Delay(80);
-        runner.Check("Ctrl+Enter 也只复制 Path 到剪贴板，不触发任何宿主动作",
-            copied is { Length: > 20 } p && !p.StartsWith("<svg", StringComparison.Ordinal) && layoutContext.ClosedWith is null);
-        runner.Check("Path 分段按钮切换选中态且 SVG 取消选中", layout.FormatPathActive && !layout.FormatSvgActive);
-
-        var selectedEntryForCopy = layout.SelectedCard!.Entry;
-        var expectedFullPath = selectedEntryForCopy.PathData;
-        var preview = layout.DataPreviewControl.Text ?? string.Empty;
-        var markerEnd = expectedFullPath.IndexOf('z', expectedFullPath.IndexOf('z') + 1);
-        runner.Check("Path 预览保留两个画布标记，快捷键复制完整原始路径",
-            markerEnd > 0 && preview.Length > markerEnd
-            && expectedFullPath.StartsWith(preview, StringComparison.Ordinal) && copied == expectedFullPath);
-        copied = null;
-        layout.CopyButtonControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await Task.Delay(60);
-        runner.Check("点击复制图标复制完整 Path（不被预览截断）", copied == expectedFullPath, $"copied={copied?.Length}, expected={expectedFullPath.Length}");
-        runner.Check("数据预览显示 Path 数据文本", !(layout.DataPreviewControl.Text ?? string.Empty).StartsWith("<svg", StringComparison.Ordinal) && layout.DataPreviewControl.Text!.Length > 10);
-
-        layout.FormatSvgToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-
-        var favEntry = layout.SelectedCard!.Entry.QualifiedName;
-        layout.FavoriteButtonControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        runner.Check("预览区星标收藏写入存储", layout.Catalog.IsFavorite(favEntry));
-
-        var favToggle = layout.GetVisualDescendants().OfType<Button>().First(t => t.Name == "FavFilterButton");
-        favToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await Task.Delay(50);
-        runner.Check("收藏分段模式下列表全部为已收藏图标", layout.FavoritesModeActive && layout.PageItems.Count > 0 && layout.PageItems.All(i => i.IsFavorite));
-
-        var allToggle = layout.GetVisualDescendants().OfType<Button>().First(t => t.Name == "AllModeButton");
-        allToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await Task.Delay(50);
-        runner.Check("切回全部模式后退出收藏筛选", !layout.FavoritesModeActive && !layout.RecentModeActive);
-
-        runner.Check("最近复制记录已持久化", layout.Catalog.Recents.Count >= 1);
-        runner.Check("整个交互过程未向宿主请求关闭布局（无粘贴到前台）", layoutContext.ClosedWith is null);
-
-        window.Content = null;
-        await layout.DisposeAsync();
-        await layout.DisposeAsync();
-
-        await RunConvertShapeToPathTestsAsync(runner, plugin, pluginContext);
-        await RunCrossContextConversionLifecycleTestAsync(runner, stagedDir);
-
-        window.Close();
-        await plugin.DisposeAsync();
-        try { Directory.Delete(dataDir, recursive: true); } catch { }
-    }
-
-
-    private static async Task RunConvertShapeToPathTestsAsync(TestRunner runner, IconGalleryPlugin plugin, ProbePluginContext pluginContext)
-    {
-        Console.WriteLine("\n== convertShapetoPath 转换与对比面板 UI 测试 ==");
-        var handlers = plugin.GetHandlers();
-        runner.Check("GetHandlers 返回 gallery 与 convert-shape-to-path 两个 UI 处理器",
-            handlers.Count == 2
-            && handlers.TryGetValue("convert-shape-to-path", out var convertHandler)
-            && convertHandler is IUiCommandHandler);
-        var ui = (IUiCommandHandler)handlers["convert-shape-to-path"];
-        var matcher = (IInputMatcher)handlers["convert-shape-to-path"];
-
-        var tempDir = Path.Combine(Path.GetTempPath(), "iconpacks-gallery-convert-ui-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        var sample1 = Path.Combine(tempDir, "original.svg");
-        var sample2 = Path.Combine(tempDir, "second.svg");
-        var unsupported = Path.Combine(tempDir, "unsupported-text.svg");
-        var nonSvg = Path.Combine(tempDir, "fake.png");
-        File.WriteAllText(sample1, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"10 20 100 80\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#ff4b4b\"/><stop offset=\"1\" stop-color=\"#0067c0\"/></linearGradient></defs><rect x=\"20\" y=\"30\" width=\"42\" height=\"40\" rx=\"5\" fill=\"url(#g)\"/><circle cx=\"72\" cy=\"50\" r=\"22\" fill=\"#107c10\" fill-opacity=\"0.8\"/><path d=\"M18 78 L92 34\" stroke=\"#5b2c82\" stroke-width=\"6\" stroke-linecap=\"round\" fill=\"none\"/></svg>");
-        File.WriteAllText(sample2, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"26\" fill=\"#8764b8\"/></svg>");
-        File.WriteAllText(unsupported, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 48\"><rect width=\"10\" height=\"10\"/><text x=\"6\" y=\"32\" font-size=\"26\">SVG</text></svg>");
-        File.WriteAllText(nonSvg, "not an svg");
-
-        runner.Check("转换处理器匹配 SVG 文件与中英文关键词，忽略无关文本/PNG",
-            matcher.CanMatch(LauncherInput.FromFiles(string.Empty, new[] { new FileItem(sample1, false) }))
-            && matcher.CanMatch(LauncherInput.FromText("convertShapetoPath"))
-            && matcher.CanMatch(LauncherInput.FromText("SVG转Path"))
-            && matcher.CanMatch(LauncherInput.FromText("转换SVG"))
-            && !matcher.CanMatch(LauncherInput.FromText("chrome"))
-            && !matcher.CanMatch(LauncherInput.FromFiles(string.Empty, new[] { new FileItem(nonSvg, false) })));
-
-        var ctx = new ProbeLayoutContext(pluginContext, "convert-shape-to-path");
-
-        var keywordEmptyLayout = ui.CreateLayout(ctx, LauncherInput.FromText("SVG转路径")) as ConvertShapeToPathLayout;
-        runner.Check("无附件时提示从启动器传入 SVG 文件",
-            keywordEmptyLayout is { SourceFilePath: null, PathDataValue: "", IsConverting: false }
-            && keywordEmptyLayout.OriginalPlaceholderControl.IsVisible
-            && keywordEmptyLayout.OriginalPlaceholderControl.Text == IconPacks.Gallery.Localization.Strings.convert_empty_hint.CurrentValue
-            && !keywordEmptyLayout.CopyButtonControl.IsEnabled
-            && keywordEmptyLayout.PathPlaceholderControl.IsVisible);
-        if (keywordEmptyLayout is not null) await keywordEmptyLayout.DisposeAsync();
-
-        var input = LauncherInput.FromFiles("previous launcher text", new[]
-        {
-            new FileItem(sample1, false),
-            new FileItem(sample2, false),
-        });
-        var layout = (ConvertShapeToPathLayout?)ui.CreateLayout(ctx, input);
-        runner.Check("从 LauncherInput.Items 创建 ConvertShapeToPathLayout 并忽略旧 Text", layout is not null);
-        if (layout is null) return;
-
-        var window = new Window
-        {
-            Width = PreviewWidth,
-            Height = PreviewHeight,
-            CanResize = false,
-            ShowInTaskbar = false,
-            RequestedThemeVariant = ThemeVariant.Dark,
-            WindowStartupLocation = WindowStartupLocation.Manual,
-            Position = new PixelPoint(80, 80),
-            Background = Brushes.Transparent,
-            Content = layout.Root,
-        };
-
         try
         {
-            window.Show();
-            await layout.PendingLoadTask;
-            await Task.Delay(150);
-            window.UpdateLayout();
-
-            var pathData = layout.PathDataValue;
-            runner.Check("转换完成且仅生成非空 PathData 字符串",
-                !layout.IsConverting && layout.LastErrorMessage is null
-                && pathData.StartsWith("M10 20zM110 100zM", StringComparison.Ordinal)
-                && !pathData.Contains("<svg", StringComparison.Ordinal)
-                && Geometry.Parse(pathData).Bounds.Width > 0);
-            runner.Check("左侧原始 SVG 位图成功渲染显示",
-                layout.OriginalBitmap is not null
-                && layout.OriginalSvgControl.IsVisible
-                && layout.OriginalSvgControl.Source is not null);
-            runner.Check("右侧 PathData 几何与原 viewBox 坐标系已应用",
-                layout.ConvertedPreviewControl.PathGeometry is not null
-                && layout.ConvertedPreviewControl.ViewBox is { MinX: 10, MinY: 20, Width: 100, Height: 80 });
-            var panelButtons = layout.GetVisualDescendants().OfType<Button>().ToList();
-            runner.Check("转换面板只保留复制按钮，无路径输入框或滑块",
-                panelButtons.Count == 1
-                && panelButtons.Contains(layout.CopyButtonControl)
-                && layout.GetVisualDescendants().OfType<TextBox>().Count() == 0
-                && layout.GetVisualDescendants().OfType<Slider>().Count() == 0);
-
-            var previewText = layout.DataPreviewControl.Text ?? string.Empty;
-            runner.Check("数据框仅显示 PathData 且复制内容取未截断完整字符串",
-                previewText.Length > 0
-                && !previewText.StartsWith("<svg", StringComparison.Ordinal)
-                && previewText.StartsWith("M10 20zM110 100zM", StringComparison.Ordinal)
-                && pathData.StartsWith(previewText, StringComparison.Ordinal)
-                && layout.DataPreviewBoxControl.Classes.Contains("dataPreview")
-                && layout.CopyButtonControl.Classes.Contains("copyRevealBtn")
-                && !layout.CopyButtonControl.IsVisible);
-
-            var pointerOverProp = typeof(InputElement).GetProperty("IsPointerOver");
-            pointerOverProp?.SetValue(layout.DataPreviewBoxControl, true);
-            await Task.Delay(80);
-            window.UpdateLayout();
-            var hoverVisible = layout.CopyButtonControl.IsVisible;
-            pointerOverProp?.SetValue(layout.DataPreviewBoxControl, false);
-            await Task.Delay(80);
-            var hiddenAfterLeave = !layout.CopyButtonControl.IsVisible;
-            runner.Check("数据框悬停显示复制按钮、移出隐藏（与画廊一致）", hoverVisible && hiddenAfterLeave);
-
-            string? copied = null;
-            layout.WriteClipboardOverride = text => { copied = text; return Task.CompletedTask; };
-            layout.CopyButtonControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            await Task.Delay(60);
-            runner.Check("点击复制按钮复制完整 PathData 并显示提示且布局不关闭",
-                copied == pathData && layout.StatusTextValue.Length > 0 && layout.CopyToastControl.IsVisible && ctx.ClosedWith is null);
-
-            copied = null;
-            RaiseKey(layout.DataPreviewControl, Key.Enter, KeyModifiers.None);
-            await Task.Delay(60);
-            runner.Check("按 Enter 也只复制 PathData 且不请求宿主动作", copied == pathData && ctx.ClosedWith is null);
-
-            // 保存深色与浅色截图用于视觉核对（写到临时目录）。
-            foreach (var (theme, fileName) in new[] { (ThemeVariant.Dark, "iconpacks-gallery-convert-dark.png"), (ThemeVariant.Light, "iconpacks-gallery-convert-light.png") })
-            {
-                window.RequestedThemeVariant = theme;
-                Application.Current!.RequestedThemeVariant = theme;
-                await Task.Delay(180);
-                window.UpdateLayout();
-                var screenshotPath = Path.Combine(Path.GetTempPath(), fileName);
-                using var bitmap = new RenderTargetBitmap(new PixelSize(980, 560), new Vector(96, 96));
-                bitmap.Render(window);
-                using var stream = File.Create(screenshotPath);
-                bitmap.Save(stream, PngBitmapEncoderOptions.Default);
-            }
-            Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
-
-            runner.Check("转换面板不再处理 Ctrl+O 和 Ctrl+V",
-                !RaiseKey(layout.DataPreviewControl, Key.O, KeyModifiers.Control)
-                && !RaiseKey(layout.DataPreviewControl, Key.V, KeyModifiers.Control)
-                && layout.SourceFilePath == sample1 && layout.PathDataValue == pathData);
-
-            // 原生引擎不支持的 SVG（text）：右侧报错并清空 Path，左侧仍尽量保留原图。
-            await layout.LoadSvgFileAsync(unsupported);
-            await Task.Delay(100);
-            window.UpdateLayout();
-            runner.Check("svg_union 不支持的内容在右侧报错、禁用复制且不残留旧 PathData",
-                layout.LastErrorMessage == IconPacks.Gallery.Localization.Strings.convert_error_unsupported.CurrentValue
-                && layout.OriginalBitmap is not null
-                && layout.PathDataValue.Length == 0
-                && !layout.CopyButtonControl.IsEnabled
-                && layout.PathPlaceholderControl.IsVisible);
-
-            var emptySvg = Path.Combine(tempDir, "empty.svg");
-            File.WriteAllText(emptySvg, "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'/>");
-            await layout.LoadSvgFileAsync(emptySvg);
-            runner.Check("空 SVG 显示无可绘制图形的提示并禁用复制",
-                layout.LastErrorMessage == IconPacks.Gallery.Localization.Strings.convert_error_no_geometry.CurrentValue
-                && layout.PathDataValue.Length == 0 && !layout.CopyButtonControl.IsEnabled);
-
-            await layout.LoadSvgFileAsync(Path.Combine(tempDir, "missing.svg"));
-            runner.Check("不存在的 SVG 文件给出错误提示且不产生 PathData",
-                layout.PathDataValue.Length == 0 && layout.LastErrorMessage is not null);
-
-            await layout.LoadSvgFileAsync(sample2);
-            await Task.Delay(80);
-            runner.Check("错误后重新输入新 SVG 能恢复并生成新的 PathData",
-                layout.LastErrorMessage is null && layout.PathDataValue.Length > 0 && layout.PathDataValue != pathData && layout.CopyButtonControl.IsEnabled);
-
-            runner.Check("转换面板全程不关闭宿主布局", ctx.ClosedWith is null);
-            await layout.DisposeAsync();
-            await layout.DisposeAsync();
+            Program.RunNonUiTests(runner, stagedDir);
+            RunGalleryTests(runner, stagedDir);
+            RunConvertShapeToPathTests(runner, stagedDir);
+            RunCrossContextAwAuiLifecycleTest(runner, stagedDir);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("测试运行异常：" + ex);
+            runner.Check("测试套件无未捕获异常", false, ex.ToString());
         }
         finally
         {
-            window.Content = null;
-            await layout.DisposeAsync();
-            window.Close();
-            try { Directory.Delete(tempDir, recursive: true); } catch { }
+            TranslationProvider.SetCulture(CultureInfo.GetCultureInfo("zh-CN"));
         }
+
+        runner.Summary();
+        return runner.Failed == 0 ? 0 : 1;
     }
 
+    private static PumpDispatcher NewPump() => new();
 
-    private static async Task RunCrossContextConversionLifecycleTestAsync(TestRunner runner, string stagedDir)
+    private static void PumpDelay(HeadlessGalleryHost host, int ms)
     {
-        Console.WriteLine("\n== 宿主式隔离 ALC 跨上下文 SVG 渲染与完整卸载测试 ==");
-        var installDir = Path.Combine(Path.GetTempPath(), "iconpacks-gallery-cross-alc-install-" + Guid.NewGuid().ToString("N"));
-        var dataDir = Path.Combine(Path.GetTempPath(), "iconpacks-gallery-cross-alc-data-" + Guid.NewGuid().ToString("N"));
+        var end = Environment.TickCount64 + ms;
+        while (Environment.TickCount64 < end)
+        {
+            host.PumpFrames();
+            Thread.Sleep(10);
+        }
+        host.PumpFrames();
+    }
+
+    private static IconGalleryPlugin CreateGalleryPlugin(ProbePluginContext ctx)
+    {
+        var plugin = new IconGalleryPlugin();
+        plugin.InitializeAsync(ctx, CancellationToken.None).GetAwaiter().GetResult();
+        return plugin;
+    }
+
+    private static void RunGalleryTests(TestRunner runner, string stagedDir)
+    {
+        Console.WriteLine("\n== IconPacks.Gallery AwAUI 画廊 UI 与真实 DOM 交互测试 ==");
+        var pump = NewPump();
+        var sharedStore = new Dictionary<string, string>(StringComparer.Ordinal);
+        var dataDir = Path.Combine(Path.GetTempPath(), "iconpacks-gallery-uitest-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dataDir);
+        var pluginContext = new ProbePluginContext(stagedDir, dataDir, new ProbeStorage(sharedStore), pump);
+        var plugin = CreateGalleryPlugin(pluginContext);
+        var handlers = plugin.GetHandlers();
+
+        try
+        {
+            runner.Check("GetHandlers 返回 gallery 与 convert-shape-to-path 两个 UI 处理器",
+                handlers.Count == 2 && handlers["gallery"] is IUiCommandHandler && handlers["convert-shape-to-path"] is IUiCommandHandler);
+
+            var galleryHandler = (IUiCommandHandler)handlers["gallery"];
+            var galleryMatcher = (IInputMatcher)handlers["gallery"];
+            runner.Check("画廊匹配 icon / icons / iconpacks / 图标 前缀并匹配文本",
+                galleryMatcher.CanMatch(LauncherInput.FromText("icon arrow"))
+                && galleryMatcher.CanMatch(LauncherInput.FromText("icons home"))
+                && galleryMatcher.CanMatch(LauncherInput.FromText("图标库 房子"))
+                && galleryMatcher.CanMatch(LauncherInput.FromText("iconpacks rocket"))
+                && !galleryMatcher.CanMatch(LauncherInput.FromText("chrome browser"))
+                && !galleryMatcher.CanMatch(LauncherInput.FromFiles(string.Empty, new[] { new FileItem("a.png", false) })));
+
+            var ctx = new ProbeLayoutContext(pluginContext, "gallery");
+            var layout = (IconGalleryLayout)galleryHandler.CreateLayout(ctx, LauncherInput.FromText("icon home"))!;
+            using (var host = new HeadlessGalleryHost(938, 620, dark: false, pump))
+            {
+                host.MountLayout(layout);
+                PumpDelay(host, 260);
+
+                runner.Check("布局返回非空 AwAUI 节点根与空宿主占位符",
+                    layout.Root is AwAUI.UI.Node && layout.Root is not Component && layout.BuildNode() is AwAUI.UI.Div && layout.SearchBoxPlaceholder is null);
+                runner.Check("画廊初始关键词 home 生效且首页 120 项",
+                    layout.SearchText == "home" && layout.FilteredCount > 0 && layout.PageItems.Count == 120 && layout.TotalPages > 1,
+                    $"q={layout.SearchText}, count={layout.PageItems.Count}");
+                var cards = host.MountedByClass("ipg-card");
+                runner.Check("挂载 DOM 渲染 120 张卡片节点", cards.Count == 120, $"domCards={cards.Count}");
+                if (cards.Count >= 6)
+                {
+                    var r = cards.Take(6).Select(c => c.GetBoundingClientRect()).ToArray();
+                    runner.Check("图标网格固定五列，第六张卡片在下一行首列",
+                        r.Take(5).All(p => Math.Abs(p.Y - r[0].Y) < 1)
+                        && r[5].Y > r[0].Y + 50
+                        && Math.Abs(r[5].X - r[0].X) < 1,
+                        $"y0={r[0].Y:0.#}, y5={r[5].Y:0.#}, x0={r[0].X:0.#}, x5={r[5].X:0.#}");
+                }
+
+                var (rootW, rootH) = layout.View.RootSizeForTest();
+                runner.Check("画廊根组件尺寸与设计画布一致（938x620）",
+                    Math.Abs(rootW - 938) < 2 && Math.Abs(rootH - 620) < 2, $"w={rootW:0.#}, h={rootH:0.#}");
+                runner.Check("初始选中第一张卡片且预览 SVG 文档生成",
+                    layout.SelectedCard is not null && ReferenceEquals(layout.SelectedCard, layout.PageItems[0])
+                    && layout.View.PreviewDoc is not null);
+                runner.Check("初始默认 Path 格式选中且 SVG 未选中", layout.FormatPathActive && !layout.FormatSvgActive);
+
+                var fmtButtons = host.MountedByClass("ipg-fmt");
+                runner.Check("找到 Path / SVG 格式按钮", fmtButtons.Count == 2);
+                if (fmtButtons.Count == 2)
+                {
+                    host.Host.Root.Input.DispatchClick(fmtButtons[1]);
+                    PumpDelay(host, 60);
+                    runner.Check("DOM 点击 SVG 分段按钮后切换为 SVG 导出并持久化",
+                        layout.FormatSvgActive && !layout.FormatPathActive && layout.Catalog.DefaultFormat == IconExportFormat.Svg);
+                }
+
+                var pagerBtns = host.MountedByClass("ipg-pager-btn");
+                runner.Check("分页按钮存在", pagerBtns.Count == 2);
+                if (pagerBtns.Count == 2)
+                {
+                    host.Host.Root.Input.DispatchClick(pagerBtns[1]);
+                    PumpDelay(host, 60);
+                    runner.Check("DOM 点击下一页后 PageIndex=1 且选中项有效", layout.PageIndex == 1 && layout.SelectedCard is not null);
+                    host.Host.Root.Input.DispatchClick(pagerBtns[0]);
+                    PumpDelay(host, 60);
+                    runner.Check("DOM 点击上一页后回到 PageIndex=0", layout.PageIndex == 0);
+                }
+
+                cards = host.MountedByClass("ipg-card");
+                host.Host.Root.Input.DispatchClick(cards[2]);
+                PumpDelay(host, 60);
+                runner.Check("DOM 点击第 3 张卡片后选中该卡片并更新右侧详情",
+                    ReferenceEquals(layout.SelectedCard, layout.PageItems[2]) && layout.View.DetailName == layout.PageItems[2].Name);
+
+                var selectedBeforeStar = layout.SelectedCard;
+                var firstCardItem = layout.PageItems[0];
+                var favBefore = layout.Catalog.IsFavorite(firstCardItem.Entry.QualifiedName);
+                var starBtns = host.MountedByClass("ipg-card-star");
+                host.Host.Root.Input.DispatchClick(starBtns[0]);
+                PumpDelay(host, 60);
+                runner.Check("点击卡片星标只切换收藏且不改变当前选中项",
+                    layout.Catalog.IsFavorite(firstCardItem.Entry.QualifiedName) == !favBefore
+                    && ReferenceEquals(layout.SelectedCard, selectedBeforeStar));
+
+                var selEntry = layout.SelectedCard!.Entry;
+                var detailStars = host.MountedByClass("ipg-detail-star");
+                host.Host.Root.Input.DispatchClick(detailStars[0]);
+                PumpDelay(host, 60);
+                runner.Check("预览区星标收藏写入存储并更新星标状态",
+                    layout.Catalog.IsFavorite(selEntry.QualifiedName) && layout.View.IsSelectedFavorite);
+
+                var segs = host.MountedByClass("ipg-seg");
+                host.Host.Root.Input.DispatchClick(segs[1]);
+                PumpDelay(host, 60);
+                runner.Check("收藏分段模式下当前页全部为已收藏图标",
+                    layout.FavoritesModeActive && layout.PageItems.Count > 0 && layout.PageItems.All(i => i.IsFavorite));
+
+                string? copied = null;
+                layout.View.WriteClipboardOverride = s => { copied = s; return Task.CompletedTask; };
+                layout.View.DispatchKeyForTest("Enter", KeyModifiers.None, fromInput: true);
+                PumpDelay(host, 80);
+
+                host.Host.Root.Input.DispatchClick(segs[2]);
+                PumpDelay(host, 60);
+                runner.Check("最近分段模式包含刚复制的图标",
+                    layout.RecentModeActive && layout.PageItems.Any(i => i.Entry.QualifiedName == selEntry.QualifiedName));
+                host.Host.Root.Input.DispatchClick(segs[0]);
+                PumpDelay(host, 60);
+                runner.Check("切回全部模式后退出收藏/最近筛选", !layout.FavoritesModeActive && !layout.RecentModeActive);
+
+                var swatches = host.MountedByClass("ipg-swatch");
+                runner.Check("渲染至少 7 个色板按钮", swatches.Count >= 7, $"swatches={swatches.Count}");
+                host.Host.Root.Input.DispatchClick(swatches[3]); // #D13438 red
+                PumpDelay(host, 60);
+                layout.View.SetFormatForTest(IconExportFormat.Svg);
+                runner.Check("点击红色色板后 SVG 预览填充色同步更新并持久化",
+                    layout.View.SelectedSwatchHex.Equals("#D13438", StringComparison.OrdinalIgnoreCase)
+                    && layout.View.FullExportText.Contains("fill=\"#D13438\"", StringComparison.OrdinalIgnoreCase)
+                    && layout.Catalog.PreviewColorHex.Equals("#D13438", StringComparison.OrdinalIgnoreCase));
+
+                var tagPills = host.MountedByClass("ipg-tag-pill");
+                if (tagPills.Count == 0)
+                {
+                    layout.View.SetSearchTextForTest("home");
+                    host.PumpUntil(layout.PendingSearchTask);
+                    tagPills = host.MountedByClass("ipg-tag-pill");
+                }
+                runner.Check("右侧详情显示标签胶囊按钮", tagPills.Count > 0);
+                if (tagPills.Count > 0)
+                {
+                    var expectedTag = layout.View.CurrentTags[0].Tag;
+                    host.Host.Root.Input.DispatchClick(tagPills[0]);
+                    host.PumpUntil(layout.PendingSearchTask);
+                    runner.Check("点击标签胶囊按该标签搜索",
+                        layout.SearchText == expectedTag && layout.FilteredCount > 0, $"q={layout.SearchText}");
+                }
+
+                // 真实键盘文本输入：先点清除按钮再向 InputElement 派发文本
+                layout.ResetAllFilters();
+                host.PumpFrames();
+                var searchInputs = host.MountedByClass("ipg-search-input");
+                runner.Check("内部搜索框 Input 节点已挂载", searchInputs.Count >= 1);
+                if (searchInputs.Count > 0 && searchInputs[0] is InputElement inputEl)
+                {
+                    inputEl.Focus();
+                    host.PumpFrames();
+                    host.Host.Root.Input.DispatchTextInput("rocket");
+                    host.PumpUntil(layout.PendingSearchTask);
+                    runner.Check("通过 InputManager 真实输入文本触发防抖搜索",
+                        layout.SearchText == "rocket" && layout.FilteredCount > 0 && layout.FilteredCount < 200,
+                        $"q={layout.SearchText}, n={layout.FilteredCount}");
+                    // 布局打开时按 Backspace 在插件输入框内不应触发宿主关闭（由宿主 LauncherView 处理，此处确认布局保留输入文本）
+                    runner.Check("输入搜索文本后布局保持打开且未请求宿主关闭", ctx.ClosedWith is null && !string.IsNullOrEmpty(inputEl.Value));
+                }
+
+                layout.ResetAllFilters();
+                host.PumpFrames();
+                var materialIdx = layout.View.PackOptions.FindIndex(o => o.Value == "Material");
+                layout.View.ApplyPackIndex(materialIdx);
+                PumpDelay(host, 40);
+                runner.Check("Material 包筛选后 Variant 下拉包含 5 种样式（+全部）",
+                    layout.View.VariantOptions.Count == 6 && layout.PageItems.All(i => i.Entry.Pack == "Material"));
+
+                var lucideIdx = layout.View.PackOptions.FindIndex(o => o.Value == "Lucide");
+                layout.View.ApplyPackIndex(lucideIdx);
+                PumpDelay(host, 40);
+                runner.Check("Lucide 筛选下所有当前页图标均来自 Lucide", layout.PageItems.All(i => i.Entry.Pack == "Lucide"));
+                var regIdx = layout.View.VariantOptions.FindIndex(o => o.Value == "Regular");
+                if (regIdx < 0) regIdx = 1;
+                layout.View.SelectVariantForTest(regIdx);
+                layout.View.SelectFieldForTest(2);
+                PumpDelay(host, 40);
+                runner.Check("选择样式与标签范围后筛选状态一致",
+                    layout.PageItems.All(i => i.Entry.Pack == "Lucide") || layout.EmptyVisible);
+
+                layout.ResetAllFilters();
+                layout.View.SetSearchTextForTest("zzzznonexistenticonquery");
+                host.PumpUntil(layout.PendingSearchTask);
+                runner.Check("无结果时显示空状态、禁用复制且预览文档为空",
+                    layout.EmptyVisible && layout.View.FullExportText.Length == 0 && layout.View.PreviewDoc is null
+                    && layout.View.EmptyTitle.Length > 0 && layout.View.EmptyHint.Length > 0);
+                layout.ResetAllFilters();
+                host.PumpFrames();
+                runner.Check("重置后恢复全部图标且空状态消失",
+                    layout.FilteredCount > 37000 && !layout.EmptyVisible && layout.SearchText.Length == 0 && layout.View.PackIndex == 0);
+
+                var beforeSelected = layout.SelectedCard!;
+                layout.View.DispatchKeyForTest("ArrowDown", KeyModifiers.None, fromInput: true);
+                var afterIndex = layout.PageItems.ToList().IndexOf(layout.SelectedCard!);
+                var beforeIndex = layout.PageItems.ToList().IndexOf(beforeSelected);
+                runner.Check("按 Down 键移到下一行同一列 (+5)", afterIndex == beforeIndex + 5, $"{beforeIndex} -> {afterIndex}");
+
+                var selBeforeLeft = layout.SelectedCard;
+                var leftBool = layout.View.DispatchKeyForTest("ArrowLeft", KeyModifiers.None, fromInput: true);
+                runner.Check("焦点在输入框时 Left 键不拦截，保留光标移动", !leftBool && ReferenceEquals(layout.SelectedCard, selBeforeLeft));
+
+                layout.View.DispatchKeyForTest("PageDown", KeyModifiers.None, fromInput: true);
+                runner.Check("PageDown 翻到第 2 页", layout.PageIndex == 1, $"PageIndex={layout.PageIndex}");
+                layout.View.DispatchKeyForTest("PageUp", KeyModifiers.None, fromInput: true);
+                runner.Check("PageUp 返回第 1 页", layout.PageIndex == 0);
+
+                layout.View.SetFormatForTest(IconExportFormat.Svg);
+                copied = null;
+                layout.View.DispatchKeyForTest("Enter", KeyModifiers.None, fromInput: true);
+                PumpDelay(host, 80);
+                runner.Check("Enter 按 SVG 导出复制且不关闭布局",
+                    copied is { Length: > 0 } s && s.StartsWith("<svg", StringComparison.Ordinal)
+                    && ctx.ClosedWith is null && layout.View.StatusTextValue.Length > 0);
+                runner.Check("数据预览与 SVG 导出格式一致",
+                    layout.View.DataPreviewText.Length > 0 && copied!.StartsWith(layout.View.DataPreviewText, StringComparison.Ordinal));
+
+                layout.View.SetFormatForTest(IconExportFormat.Path);
+                var expectedFullPath = layout.View.FullExportText;
+                copied = null;
+                layout.View.DispatchKeyForTest("Enter", KeyModifiers.None, fromInput: true);
+                PumpDelay(host, 80);
+                runner.Check("Path 预览复制完整原始 PathData（含画布标记、不被预览截断）",
+                    copied == expectedFullPath && copied.StartsWith("M", StringComparison.Ordinal)
+                    && layout.View.DataPreviewText.Length <= expectedFullPath.Length);
+
+                runner.Check("未悬停数据预览时不渲染复制按钮节点", host.MountedByClass("ipg-copy-btn").Count == 0);
+                layout.View.SetPreviewHoverForTest(true);
+                host.PumpFrames();
+                var copyBtns = host.MountedByClass("ipg-copy-btn");
+                runner.Check("悬停数据预览后渲染复制按钮节点", copyBtns.Count == 1);
+                copied = null;
+                host.Host.Root.Input.DispatchClick(copyBtns[0]);
+                PumpDelay(host, 80);
+                runner.Check("点击复制图标复制完整 Path 并显示提示",
+                    copied == expectedFullPath && layout.View.StatusTextValue.Length > 0);
+                layout.View.SetPreviewHoverForTest(false);
+                host.PumpFrames();
+                runner.Check("移出数据预览后复制按钮节点移除", host.MountedByClass("ipg-copy-btn").Count == 0);
+
+                runner.Check("整个画廊交互过程未向宿主请求关闭布局（无粘贴到前台）", ctx.ClosedWith is null);
+
+                layout.Catalog.SetPageSize(240);
+                var favCountBefore = layout.Catalog.Favorites.Count;
+                layout.View.WriteClipboardOverride = null;
+                layout.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                host.Unmount();
+
+                var layout2 = (IconGalleryLayout)galleryHandler.CreateLayout(new ProbeLayoutContext(pluginContext, "gallery"), LauncherInput.FromText("iconpacks rocket"))!;
+                try
+                {
+                    using var host2 = new HeadlessGalleryHost(938, 620, false, pump);
+                    host2.MountLayout(layout2);
+                    PumpDelay(host2, 120);
+                    runner.Check("新实例画廊继承持久化的页大小与颜色/格式偏好",
+                        layout2.Catalog.PageSize == 240 && layout2.PageItems.Count == 31
+                        && layout2.Catalog.DefaultFormat == IconExportFormat.Path
+                        && layout2.Catalog.PreviewColorHex.Equals("#D13438", StringComparison.OrdinalIgnoreCase),
+                        $"ps={layout2.PageItems.Count}, fmt={layout2.Catalog.DefaultFormat}");
+                    runner.Check("新实例收藏与最近导出记录完整保留（跨实例持久化）",
+                        layout2.Catalog.Favorites.Count == favCountBefore && favCountBefore >= 1 && layout2.Catalog.Recents.Count >= 1);
+                    runner.Check("iconpacks rocket 初始前缀正确提取为 rocket",
+                        layout2.SearchText == "rocket" && layout2.FilteredCount == 31, $"q={layout2.SearchText}, count={layout2.FilteredCount}");
+
+                    TranslationProvider.SetCulture(CultureInfo.GetCultureInfo("zh-CN"));
+                    host2.PumpFrames();
+                    runner.Check("语言切换后画廊标题键解析为中文",
+                        Strings.gallery_title.CurrentValue == "图标库画廊", Strings.gallery_title.CurrentValue);
+                    TranslationProvider.SetCulture(CultureInfo.GetCultureInfo("en-US"));
+                    host2.PumpFrames();
+                    runner.Check("语言切回英文后标题键解析为英文",
+                        Strings.gallery_title.CurrentValue == "IconPacks.Gallery");
+                    TranslationProvider.SetCulture(CultureInfo.GetCultureInfo("zh-CN"));
+                    host2.PumpFrames();
+                }
+                finally { layout2.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+            }
+        }
+        finally
+        {
+            plugin.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+
+        try { Directory.Delete(dataDir, true); } catch { }
+    }
+
+    private static void RunConvertShapeToPathTests(TestRunner runner, string stagedDir)
+    {
+        Console.WriteLine("\n== convertShapetoPath AwAUI 转换与对比面板 UI 测试 ==");
+        var pump = NewPump();
+        var dataDir = Path.Combine(Path.GetTempPath(), "iconpacks-convert-uitest-" + Guid.NewGuid().ToString("N"));
+        var sampleDir = Path.Combine(dataDir, "svgs");
+        Directory.CreateDirectory(sampleDir);
+        var ctxData = new ProbePluginContext(stagedDir, dataDir, dispatcher: pump);
+        var plugin = CreateGalleryPlugin(ctxData);
+
+        try
+        {
+            var sampleSvg = Path.Combine(sampleDir, "two-color.svg");
+            File.WriteAllText(sampleSvg, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\"><rect x=\"4\" y=\"4\" width=\"56\" height=\"56\" rx=\"14\" fill=\"#5145cd\"/><circle cx=\"28\" cy=\"32\" r=\"12\" fill=\"#65f0da\"/><circle cx=\"38\" cy=\"32\" r=\"12\" fill=\"#ffd166\"/></svg>");
+
+            var handlers = plugin.GetHandlers();
+            var convertHandler = (IUiCommandHandler)handlers["convert-shape-to-path"];
+            var convertMatcher = (IInputMatcher)handlers["convert-shape-to-path"];
+            var svgFileInput = LauncherInput.FromFiles(string.Empty, new[] { new FileItem(sampleSvg, false) });
+            runner.Check("转换处理器匹配 SVG 文件与中英文关键词，忽略无关文本/PNG",
+                convertMatcher.CanMatch(svgFileInput)
+                && convertMatcher.CanMatch(LauncherInput.FromText("convertShapetoPath"))
+                && convertMatcher.CanMatch(LauncherInput.FromText("SVG转路径"))
+                && convertMatcher.CanMatch(LauncherInput.FromText("svg to path"))
+                && !convertMatcher.CanMatch(LauncherInput.FromText("chrome browser"))
+                && !convertMatcher.CanMatch(LauncherInput.FromFiles(string.Empty, new[] { new FileItem(Path.Combine(sampleDir, "x.png"), false) })));
+
+            var emptyCtx = new ProbeLayoutContext(ctxData, "convert-shape-to-path");
+            var emptyLayout = (ConvertShapeToPathLayout)convertHandler.CreateLayout(emptyCtx, LauncherInput.FromText("SVG转路径"))!;
+            try
+            {
+                using var hostEmpty = new HeadlessGalleryHost(960, 560, false, pump);
+                hostEmpty.MountLayout(emptyLayout);
+                hostEmpty.PumpFrames();
+                runner.Check("无附件时提示从启动器传入 SVG 文件且禁用复制",
+                    emptyLayout.SourceFilePath is null && !emptyLayout.IsConverting && emptyLayout.PathDataValue.Length == 0
+                    && !emptyLayout.View.CopyEnabled && emptyLayout.View.OriginalPlaceholder.Length > 0
+                    && hostEmpty.MountedByClass("ipc-root").Count == 1);
+            }
+            finally { emptyLayout.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+
+            var ctx = new ProbeLayoutContext(ctxData, "convert-shape-to-path");
+            var layout = (ConvertShapeToPathLayout)convertHandler.CreateLayout(ctx, svgFileInput)!;
+            try
+            {
+                using var host = new HeadlessGalleryHost(960, 560, false, pump);
+                host.MountLayout(layout);
+                host.PumpUntil(layout.PendingLoadTask);
+                PumpDelay(host, 300);
+
+                string? copied = null;
+                var copyCount = 0;
+                layout.WriteClipboardOverride = s => { copied = s; copyCount++; return Task.CompletedTask; };
+
+                runner.Check("从 LauncherInput.Items 创建 ConvertShapeToPathLayout 并忽略旧 Text",
+                    layout.SourceFilePath == Path.GetFullPath(sampleSvg) && layout.PathDataValue.Length > 0);
+                runner.Check("转换完成且生成非空 PathData，左侧原图与右侧预览均为 AwAUI ImageSource",
+                    layout.PathDataValue.Length > 20 && layout.View.OriginalImage is not null && layout.View.ConvertedImage is not null);
+                runner.Check("转换成功后 DOM 存在预览 img 节点", host.MountedByTag("img") is not null);
+                runner.Check("右侧状态栏显示完成与字符数，Path 长度与文案一致",
+                    layout.View.StatusBadgeText.Contains(layout.PathDataValue.Length.ToString(), StringComparison.Ordinal)
+                    && layout.View.PathLengthText.Contains(layout.PathDataValue.Length.ToString(), StringComparison.Ordinal));
+                runner.Check("数据框显示未截断前缀一致的 Path 文本",
+                    layout.View.DataPreviewText.Length > 0 && layout.PathDataValue.StartsWith(layout.View.DataPreviewText, StringComparison.Ordinal));
+
+                runner.Check("未悬停时不渲染复制按钮", host.MountedByClass("ipc-copy-btn").Count == 0);
+                layout.View.SetPreviewHoverForTest(true);
+                host.PumpFrames();
+                var copyBtns = host.MountedByClass("ipc-copy-btn");
+                runner.Check("数据框悬停显示复制按钮（DOM）", copyBtns.Count == 1);
+                copied = null;
+                host.Host.Root.Input.DispatchClick(copyBtns[0]);
+                PumpDelay(host, 80);
+                runner.Check("点击复制按钮复制完整 PathData 并显示提示且布局不关闭",
+                    copied == layout.PathDataValue && layout.View.StatusTextValue.Length > 0 && ctx.ClosedWith is null);
+                layout.View.SetPreviewHoverForTest(false);
+                host.PumpFrames();
+                runner.Check("移出数据框隐藏复制按钮（DOM）", host.MountedByClass("ipc-copy-btn").Count == 0);
+
+                copied = null;
+                copyCount = 0;
+                layout.View.HandleKeyForTest("Enter", KeyModifiers.None);
+                PumpDelay(host, 80);
+                runner.Check("按 Enter 也只复制 PathData 且不请求宿主动作", copied == layout.PathDataValue && copyCount == 1 && ctx.ClosedWith is null);
+
+                layout.View.HandleKeyForTest("Enter", KeyModifiers.Control);
+                PumpDelay(host, 60);
+                runner.Check("Ctrl+Enter 不触发转换面板额外动作", copyCount == 1 && ctx.ClosedWith is null);
+                var coHandled = layout.View.HandleKeyForTest("o", KeyModifiers.Control);
+                var cvHandled = layout.View.HandleKeyForTest("v", KeyModifiers.Control);
+                runner.Check("转换面板不再处理 Ctrl+O 和 Ctrl+V", !coHandled && !cvHandled);
+
+                var unsupportedSvg = Path.Combine(sampleDir, "unsupported.svg");
+                File.WriteAllText(unsupportedSvg, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect width=\"10\" height=\"10\"/><text x=\"1\" y=\"20\">Hi</text></svg>");
+                host.PumpUntil(layout.View.LoadSvgFileAsync(unsupportedSvg));
+                runner.Check("svg_union 不支持的内容在右侧报错、禁用复制且不残留旧 PathData",
+                    !string.IsNullOrEmpty(layout.View.LastErrorMessage) && layout.PathDataValue.Length == 0
+                    && !layout.View.CopyEnabled && layout.View.PathPlaceholder.Length > 0);
+
+                var emptySvg = Path.Combine(sampleDir, "empty.svg");
+                File.WriteAllText(emptySvg, "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'></svg>");
+                host.PumpUntil(layout.View.LoadSvgFileAsync(emptySvg));
+                runner.Check("空 SVG 显示无可绘制图形的提示并禁用复制",
+                    layout.View.LastErrorMessage != null && layout.PathDataValue.Length == 0 && !layout.View.CopyEnabled);
+
+                host.PumpUntil(layout.View.LoadSvgFileAsync(Path.Combine(sampleDir, "missing.svg")));
+                runner.Check("不存在的 SVG 文件给出错误提示且不产生 PathData",
+                    layout.View.LastErrorMessage != null && layout.PathDataValue.Length == 0 && layout.SourceFilePath is null);
+
+                var txtPath = Path.Combine(sampleDir, "note.txt");
+                File.WriteAllText(txtPath, "hello");
+                host.PumpUntil(layout.View.LoadSvgFileAsync(txtPath));
+                runner.Check("非 .svg 文件给出类型错误提示", layout.View.LastErrorMessage != null && layout.PathDataValue.Length == 0);
+
+                host.PumpUntil(layout.View.LoadSvgFileAsync(sampleSvg));
+                runner.Check("错误后重新输入新 SVG 能恢复并生成新的 PathData 与双图预览",
+                    layout.PathDataValue.Length > 20 && layout.View.LastErrorMessage is null
+                    && layout.View.OriginalImage is not null && layout.View.ConvertedImage is not null);
+
+                using (var darkHost = new HeadlessGalleryHost(960, 560, true, pump))
+                {
+                    var darkLayout = (ConvertShapeToPathLayout)convertHandler.CreateLayout(new ProbeLayoutContext(ctxData, "convert-shape-to-path"), svgFileInput)!;
+                    try
+                    {
+                        darkHost.Mount(darkLayout.Root);
+                        darkHost.PumpUntil(darkLayout.PendingLoadTask);
+                        runner.Check("深色主题转换布局正常生成预览", darkLayout.PathDataValue.Length > 0 && darkLayout.View.OriginalImage is not null);
+                    }
+                    finally { darkLayout.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+                }
+
+                runner.Check("转换面板全程不关闭宿主布局", ctx.ClosedWith is null && emptyCtx.ClosedWith is null);
+            }
+            finally
+            {
+                layout.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        }
+        finally
+        {
+            plugin.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+
+        try { Directory.Delete(dataDir, true); } catch { }
+    }
+
+    private static void RunCrossContextAwAuiLifecycleTest(TestRunner runner, string stagedDir)
+    {
+        Console.WriteLine("\n== 跨隔离 ALC AwAUI 组件挂载、原生转换与完整卸载回收测试 ==");
+        var installDir = Path.Combine(Path.GetTempPath(), "iconpacks-ipc-xctx-" + Guid.NewGuid().ToString("N"));
+        var dataDir = installDir + "-data";
         Directory.CreateDirectory(installDir);
         Directory.CreateDirectory(dataDir);
         foreach (var file in Directory.GetFiles(stagedDir, "*", SearchOption.AllDirectories))
@@ -592,347 +511,199 @@ internal static class UiTests
             File.Copy(file, dest);
         }
 
-        var (alcWeak, renderedOk) = await ExecuteCrossContextConversionAsync(installDir, dataDir, stagedDir);
-        for (var i = 0; i < 60 && alcWeak.IsAlive; i++)
+        var pump = NewPump();
+        WeakReference alcWeak, layoutWeak, viewWeak, pluginWeak, asmWeak;
+        ExecuteCrossContextAwAui(installDir, dataDir, pump, out alcWeak, out layoutWeak, out viewWeak, out pluginWeak, out asmWeak, runner);
+
+        for (var i = 0; i < 15; i++)
         {
-            GC.Collect();
+            pump.Drain();
+            if (!alcWeak.IsAlive && !layoutWeak.IsAlive && !viewWeak.IsAlive && !pluginWeak.IsAlive && !asmWeak.IsAlive) break;
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
             GC.WaitForPendingFinalizers();
-            GC.Collect();
-            await Task.Delay(25);
+            Thread.Sleep(100);
         }
 
+        runner.Check("跨 ALC 卸载后 AssemblyLoadContext 已回收（alcAlive=false）", !alcWeak.IsAlive, $"alcAlive={alcWeak.IsAlive}");
+        runner.Check("跨 ALC 卸载后 ILayout 实例与 AwAUI View 组件实例均被回收（无宿主残留引用）",
+            !layoutWeak.IsAlive && !viewWeak.IsAlive, $"layoutAlive={layoutWeak.IsAlive}, viewAlive={viewWeak.IsAlive}");
+        runner.Check("跨 ALC 卸载后插件入口实例与入口程序集均被回收",
+            !pluginWeak.IsAlive && !asmWeak.IsAlive, $"pluginAlive={pluginWeak.IsAlive}, asmAlive={asmWeak.IsAlive}");
+
         var unlocked = true;
-        foreach (var file in Directory.GetFiles(installDir, "*", SearchOption.AllDirectories))
+        foreach (var name in new[] { "IconPacks.Gallery.dll", "IconPacks.Tags.dll", "IconPacks.Lucide.dll", "svg_union.dll" })
         {
             try
             {
-                using var fs = new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                using var fs = new FileStream(Path.Combine(installDir, name), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             }
-            catch
+            catch (Exception ex)
             {
                 unlocked = false;
+                Console.WriteLine($"  文件仍被锁定 {name}: {ex.Message}");
             }
         }
-
-        runner.Check("自定义 ALC 加载的插件跨默认上下文调用 Svg.Skia 渲染左侧原图并转换右侧 Path",
-            renderedOk);
-        // Avalonia 默认上下文对挂载过的 XAML 类型可能保留样式/绑定元数据，因此界面 ALC 是否立即回收由框架决定；
-        // 文件不锁定是插件更新与卸载必须满足的硬性条件（非 UI 加载的完整 ALC 回收由上面的隔离测试严格断言）。
-        runner.Check("自定义 ALC 转换并卸载后所有托管/原生安装文件均可读写、无文件锁",
-            unlocked, $"alcAlive={alcWeak.IsAlive} (框架类型缓存可保留 ALC，不影响文件解锁), unlocked={unlocked}");
+        runner.Check("跨 ALC 转换并卸载后所有托管/原生安装文件均可独占读写、无文件锁", unlocked);
 
         try { Directory.Delete(installDir, true); } catch { }
         try { Directory.Delete(dataDir, true); } catch { }
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task<(WeakReference AlcWeak, bool RenderedOk)> ExecuteCrossContextConversionAsync(
-        string installDir, string dataDir, string stagedDir)
+    private static void ExecuteCrossContextAwAui(
+        string installDir, string dataDir, PumpDispatcher pump,
+        out WeakReference alcWeak, out WeakReference layoutWeak, out WeakReference viewWeak,
+        out WeakReference pluginWeak, out WeakReference asmWeak, TestRunner runner)
     {
-        var entryPath = Path.Combine(installDir, "IconPacks.Gallery.dll");
-        var alc = new HostLikeLoadContext(entryPath);
-        var alcWeak = new WeakReference(alc, trackResurrection: true);
-        var assembly = alc.LoadEntry(entryPath);
-        var plugin = (IPlugin)Activator.CreateInstance(assembly.GetType("IconPacks.Gallery.IconGalleryPlugin", true)!)!;
-        var pluginContext = new ProbePluginContext(installDir, dataDir);
-        await plugin.InitializeAsync(pluginContext, CancellationToken.None);
-        var handler = (IUiCommandHandler)plugin.GetHandlers()["convert-shape-to-path"]!;
+        var alc = new Program.IsolatedPluginLoadContext(Path.Combine(installDir, "IconPacks.Gallery.dll"));
+        alcWeak = new WeakReference(alc, trackResurrection: true);
+        var entryAsm = alc.LoadEntry(Path.Combine(installDir, "IconPacks.Gallery.dll"));
+        asmWeak = new WeakReference(entryAsm, trackResurrection: true);
+        var pluginType = entryAsm.GetType("IconPacks.Gallery.IconGalleryPlugin", throwOnError: true)!;
+        var plugin = (IPlugin)Activator.CreateInstance(pluginType)!;
+        pluginWeak = new WeakReference(plugin, trackResurrection: true);
+        var ctx = new ProbePluginContext(installDir, dataDir, dispatcher: pump);
 
-        var svgPath = Path.Combine(dataDir, "cross-context.svg");
-        File.WriteAllText(svgPath, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><circle cx=\"20\" cy=\"24\" r=\"14\" fill=\"#e74c3c\"/><circle cx=\"30\" cy=\"24\" r=\"14\" fill=\"#3498db\"/></svg>");
-        var layoutContext = new ProbeLayoutContext(pluginContext, "convert-shape-to-path");
-        var layout = handler.CreateLayout(layoutContext, LauncherInput.FromFiles("", new[] { new FileItem(svgPath, false) }));
-        var renderedOk = false;
-        Window? window = null;
-        try
-        {
-            if (layout is not null)
-            {
-                window = new Window { Width = 980, Height = 560, ShowInTaskbar = false, Content = layout.Root };
-                window.Show();
-                var pendingProperty = layout.GetType().GetProperty("PendingLoadTask",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
-                if (pendingProperty?.GetValue(layout) is Task pending)
-                {
-                    await pending;
-                }
-                await Task.Delay(120);
-                window.UpdateLayout();
+        plugin.InitializeAsync(ctx, CancellationToken.None).GetAwaiter().GetResult();
+        var handlers = plugin.GetHandlers();
 
-                var leftRendered = layout.Root.GetVisualDescendants().OfType<Image>().Any(i => i.Source is not null && i.IsVisible);
-                var rightCopyEnabled = layout.Root.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "CopyDataButton" && b.IsEnabled);
-                renderedOk = leftRendered && rightCopyEnabled;
-            }
-        }
-        finally
+        var svgFile = Path.Combine(dataDir, "cross-sample.svg");
+        File.WriteAllText(svgFile, "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='4' y='4' width='40' height='40' rx='8' fill='#ff0000'/><circle cx='38' cy='38' r='20' fill='#00ff00'/></svg>");
+
+        var galleryCtx = new ProbeLayoutContext(ctx, "gallery");
+        var galleryLayout = (ILayout)((IUiCommandHandler)handlers["gallery"]!).CreateLayout(galleryCtx, LauncherInput.FromText("icon home"))!;
+        layoutWeak = new WeakReference(galleryLayout, trackResurrection: true);
+        var viewObj = galleryLayout.GetType().GetProperty("View", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(galleryLayout)!;
+        viewWeak = new WeakReference(viewObj, trackResurrection: true);
+        runner.Check("跨 ALC 加载的画廊 View 组件来自插件独立 ALC 而契约 Root 为普通节点树",
+            viewObj is Component && AssemblyLoadContext.GetLoadContext(viewObj.GetType().Assembly) != AssemblyLoadContext.Default
+            && galleryLayout.Root is not Component);
+
+        using (var host = new HeadlessGalleryHost(938, 620, false, pump))
         {
-            if (window is not null)
-            {
-                window.Content = null;
-                window.Close();
-            }
-            if (layout is not null)
-            {
-                await layout.DisposeAsync();
-            }
-            await plugin.DisposeAsync();
+            host.MountLayout(galleryLayout);
+            PumpDelay(host, 250);
+            var cardCount = host.MountedByClass("ipg-card").Count;
+            runner.Check("跨 ALC 挂载的画廊在宿主 Headless 视图中真实渲染 120 张卡片",
+                cardCount == 120, $"domCards={cardCount}");
+            host.Unmount();
         }
 
-        // 断开所有由本 ALC 创建的对象引用后再卸载。
-        layout = null;
-        handler = null;
-        plugin = null!;
-        assembly = null;
+        using (var host2 = new HeadlessGalleryHost(960, 560, true, pump))
+        {
+            var convertCtx = new ProbeLayoutContext(ctx, "convert-shape-to-path");
+            var convertLayout = (ILayout)((IUiCommandHandler)handlers["convert-shape-to-path"]!).CreateLayout(
+                convertCtx, LauncherInput.FromFiles(string.Empty, new[] { new FileItem(svgFile, false) }))!;
+            host2.MountLayout(convertLayout);
+            var convertPending = (Task)convertLayout.GetType().GetProperty("PendingLoadTask", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(convertLayout)!;
+            host2.PumpUntil(convertPending);
+            PumpDelay(host2, 150);
+            var pathProp = convertLayout.GetType().GetProperty("PathDataValue", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!;
+            var pathVal = (string?)pathProp.GetValue(convertLayout) ?? "";
+            runner.Check("跨 ALC 加载的转换面板在宿主 Default 视图中完成原生 svg_union 转换并渲染",
+                pathVal.Length > 20 && host2.MountedByClass("ipc-data-preview").Count == 1, $"pathLen={pathVal.Length}");
+            host2.Unmount();
+            convertLayout.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            convertLayout = null!;
+            convertPending = null!;
+        }
+
+        galleryLayout.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        galleryLayout = null!;
+        plugin.DisposeAsync().AsTask().GetAwaiter().GetResult();
         SharedEchoesCleanup.Release(alc);
         alc.Unload();
-        GC.KeepAlive(stagedDir);
-        return (alcWeak, renderedOk);
-    }
 
-    private sealed class HostLikeLoadContext : AssemblyLoadContext
-    {
-        private readonly AssemblyDependencyResolver _resolver;
-        private readonly string _pluginDir;
-
-        public HostLikeLoadContext(string entryPath) : base("IconPacksGalleryCrossContextUi", isCollectible: true)
-        {
-            _pluginDir = Path.GetDirectoryName(entryPath)!;
-            _resolver = new AssemblyDependencyResolver(entryPath);
-        }
-
-        public Assembly LoadEntry(string path)
-        {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return LoadFromStream(stream);
-        }
-
-        protected override Assembly? Load(AssemblyName assemblyName)
-        {
-            if (assemblyName.Name is null) return null;
-            var path = _resolver.ResolveAssemblyToPath(assemblyName) ?? Path.Combine(_pluginDir, assemblyName.Name + ".dll");
-            if (!File.Exists(path)) return null;
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return LoadFromStream(stream);
-        }
-
-        protected override IntPtr LoadUnmanagedDll(string unmanagedDllName)
-        {
-            var path = _resolver.ResolveUnmanagedDllToPath(unmanagedDllName);
-            if (path is not null && File.Exists(path)) return LoadUnmanagedDllFromPath(path);
-            foreach (var candidate in new[] { unmanagedDllName, unmanagedDllName + ".dll" })
-            {
-                var local = Path.Combine(_pluginDir, candidate);
-                if (File.Exists(local)) return LoadUnmanagedDllFromPath(local);
-            }
-            return IntPtr.Zero;
-        }
-    }
-
-    private static bool RaiseKey(Control target, Key key, KeyModifiers modifiers)
-    {
-        var args = new KeyEventArgs
-        {
-            Key = key,
-            KeyModifiers = modifiers,
-            RoutedEvent = InputElement.KeyDownEvent,
-            Source = target,
-        };
-        target.RaiseEvent(args);
-        return args.Handled;
+        plugin = null!;
+        pluginType = null!;
+        entryAsm = null!;
+        handlers = null!;
+        viewObj = null!;
+        ctx = null!;
     }
 
     public static int RunScreenshot(string outputPath, bool dark, string scenario, string stagedDir, string? svgPath = null)
     {
-        var exitCode = 0;
-        var builder = AppBuilder.Configure<ProbeApp>().UsePlatformDetect().LogToTrace();
-        builder.AfterSetup(_ =>
+        try
         {
-            Dispatcher.UIThread.Post(async () =>
+            Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+            var pump = NewPump();
+            var dataDir = Path.Combine(Path.GetTempPath(), "iconpacks-shot-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dataDir);
+            var pluginContext = new ProbePluginContext(stagedDir, dataDir, dispatcher: pump);
+            var plugin = CreateGalleryPlugin(pluginContext);
+            TranslationProvider.SetCulture(CultureInfo.GetCultureInfo("zh-CN"));
+
+            try
             {
-                Window? window = null;
-                IconGalleryLayout? layout = null;
-                ILayout? secondaryLayout = null;
-                IconGalleryPlugin? plugin = null;
-                try
+                if (scenario == "convert")
                 {
-                    if (Application.Current is { } app)
+                    var svg = svgPath;
+                    if (string.IsNullOrWhiteSpace(svg) || !File.Exists(svg))
                     {
-                        app.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-                        if (app.Styles.OfType<FluentAvaloniaTheme>().FirstOrDefault() is { } fluent)
-                        {
-                            fluent.CustomAccentColor = Avalonia.Media.Color.Parse(dark ? "#4CC2FF" : "#0067C0");
-                        }
-
-                        await Task.Delay(250);
+                        svg = Path.Combine(dataDir, "sample.svg");
+                        File.WriteAllText(svg, "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><rect x='2' y='2' width='60' height='60' rx='16' fill='#5145cd'/><circle cx='26' cy='32' r='11' fill='#65f0da'/><rect x='32' y='22' width='18' height='20' rx='4' fill='#ffd166'/></svg>");
                     }
-
-                    if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-                    {
-                        desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                    }
-
-                    var dataDir = Path.Combine(Path.GetTempPath(), "iconpacks-gallery-shot-" + Guid.NewGuid().ToString("N"));
-                    Directory.CreateDirectory(dataDir);
-                    var pluginContext = new ProbePluginContext(stagedDir, dataDir);
-                    plugin = new IconGalleryPlugin();
-                    await plugin.InitializeAsync(pluginContext, CancellationToken.None);
-                    if (scenario == "convert")
-                    {
-                        if (string.IsNullOrWhiteSpace(svgPath) || !File.Exists(svgPath))
-                        {
-                            throw new FileNotFoundException("Screenshot scenario 'convert' requires an existing .svg path as the fifth argument.", svgPath);
-                        }
-
-                        var convertHandler = (IUiCommandHandler)plugin.GetHandlers()["convert-shape-to-path"];
-                        var convertContext = new ProbeLayoutContext(pluginContext, "convert-shape-to-path");
-                        var convertInput = LauncherInput.FromFiles(string.Empty, new[] { new FileItem(svgPath, false) });
-                        var convertLayout = (ConvertShapeToPathLayout)convertHandler.CreateLayout(convertContext, convertInput)!;
-                        secondaryLayout = convertLayout;
-                        window = new Window
-                        {
-                            Width = PreviewWidth,
-                            Height = PreviewHeight,
-                            CanResize = false,
-                            ShowInTaskbar = false,
-                            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
-                            WindowStartupLocation = WindowStartupLocation.Manual,
-                            Position = new PixelPoint(20, 20),
-                            Background = (Avalonia.Media.IBrush?)Application.Current!.Resources["XFPageBrush"],
-                            Content = convertLayout.Root,
-                        };
-                        window.Show();
-                        await convertLayout.PendingLoadTask;
-                        await Task.Delay(450);
-                        if (convertLayout.IsConverting || string.IsNullOrWhiteSpace(convertLayout.PathDataValue))
-                        {
-                            throw new InvalidOperationException("ConvertShapeToPath screenshot did not produce PathData.");
-                        }
-
-                        window.UpdateLayout();
-                        await Task.Delay(150);
-                        Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
-                        using (var bitmap = new RenderTargetBitmap(
-                                   new PixelSize(PreviewWidth, PreviewHeight),
-                                   new Vector(96, 96)))
-                        {
-                            bitmap.Render(window);
-                            using var stream = File.Create(outputPath);
-                            bitmap.Save(stream, PngBitmapEncoderOptions.Default);
-                        }
-
-                        Console.WriteLine($"已保存截图 {outputPath}（{scenario}，{(dark ? "dark" : "light")}，{convertLayout.PathDataValue.Length} 字符）");
-                        window.Content = null;
-                        await convertLayout.DisposeAsync();
-                        secondaryLayout = null;
-                        await plugin.DisposeAsync();
-                        plugin = null;
-                        window.Close();
-                        window = null;
-                        try { Directory.Delete(dataDir, recursive: true); } catch { }
-                        return;
-                    }
-                    var handler = (IUiCommandHandler)plugin.GetHandlers()["gallery"];
-                    var ctx = new ProbeLayoutContext(pluginContext, "gallery");
-
-                    var initialText = scenario switch
-                    {
-                        "search" => "icon arrow",
-                        "pack" => "icon camera",
-                        "empty" => "icon zzzzznotfound",
-                        "hover" => "icon home",
-                        _ => "icon home",
-                    };
-
-                    layout = (IconGalleryLayout)handler.CreateLayout(ctx, LauncherInput.FromText(initialText))!;
-                    window = new Window
-                    {
-                        Width = 1080,
-                        Height = 620,
-                        CanResize = false,
-                        ShowInTaskbar = false,
-                        RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
-                        WindowStartupLocation = WindowStartupLocation.Manual,
-                        Position = new PixelPoint(20, 20),
-                        Background = (Avalonia.Media.IBrush?)Application.Current!.Resources["XFPageBrush"],
-                        Content = layout.Root,
-                    };
-                    window.Show();
-                    await Task.Delay(600);
-
-                    if (scenario == "pack")
-                    {
-                        var packOption = layout.PackFilterBox.ItemsSource!.Cast<FilterOption>().First(o => o.Value == "Material");
-                        layout.PackFilterBox.SelectedItem = packOption;
-                    }
-
-                    layout.RunSearchNow();
-                    if (scenario == "hover") layout.CopyButtonControl.IsVisible = true;
-                    if (scenario == "copyHover")
-                    {
-                        var pProp = typeof(InputElement).GetProperty("IsPointerOver", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                        pProp?.GetSetMethod(true)?.Invoke(layout.DataPreviewBoxControl, new object?[] { true });
-                        pProp?.GetSetMethod(true)?.Invoke(layout.CopyButtonControl, new object?[] { true });
-                        await Task.Delay(100);
-                    }
-                    if (scenario == "pathHover")
-                    {
-                        layout.FormatPathToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                        var p = typeof(InputElement).GetProperty("IsPointerOver", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                        p?.GetSetMethod(true)?.Invoke(layout.FormatPathToggle, new object?[] { true });
-                    }
-                    if (scenario == "selHover")
-                    {
-                        layout.FormatSvgToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                        var p = layout.FormatSvgToggle.GetType().GetProperty("IsPointerOver", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-                        p?.GetSetMethod(true)?.Invoke(layout.FormatSvgToggle, new object?[] { true });
-                    }
-                    if (scenario == "segHover")
-                    {
-                        layout.FormatSvgToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                        layout.FormatPathToggle.GetType().GetProperty("IsPointerOver")!.SetValue(layout.FormatPathToggle, true);
-                    }
-                    await Task.Delay(400);
-                    window.UpdateLayout();
-                    await Task.Delay(150);
-
-                    Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
-                    using (var bitmap = new RenderTargetBitmap(new PixelSize(1080, 620), new Vector(96, 96)))
-                    {
-                        bitmap.Render(window);
-                        using var stream = File.Create(outputPath);
-                        bitmap.Save(stream, PngBitmapEncoderOptions.Default);
-                    }
-
-                    Console.WriteLine($"已保存截图 {outputPath}（{scenario}，{(dark ? "dark" : "light")}）");
-                    window.Content = null;
-                    await layout.DisposeAsync();
-                    layout = null;
-                    await plugin.DisposeAsync();
-                    plugin = null;
-                    window.Close();
-                    try { Directory.Delete(dataDir, recursive: true); } catch { }
+                    using var host = new HeadlessGalleryHost(960, 560, dark, pump, dark ? "#4CC2FF" : "#0067C0");
+                    var input = LauncherInput.FromFiles(string.Empty, new[] { new FileItem(svg, false) });
+                    var layout = (ConvertShapeToPathLayout)((IUiCommandHandler)plugin.GetHandlers()["convert-shape-to-path"]!)
+                        .CreateLayout(new ProbeLayoutContext(pluginContext, "convert-shape-to-path"), input)!;
+                    host.MountLayout(layout);
+                    host.PumpUntil(layout.PendingLoadTask);
+                    PumpDelay(host, 400);
+                    host.SaveScreenshot(outputPath);
+                    layout.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                    Console.WriteLine($"已保存 AwAUI 截图 {outputPath}（{scenario}，{(dark ? "dark" : "light")}，{layout.PathDataValue.Length} 字符）");
+                    return 0;
                 }
-                catch (Exception ex)
+
+                var initialText = scenario switch
                 {
-                    Console.WriteLine("截图失败：" + ex);
-                    exitCode = 1;
-                }
-                finally
+                    "search" => "icon arrow",
+                    "rocket" => "icon rocket",
+                    "pack" => "icon camera",
+                    "empty" => "icon zzzzznotfound",
+                    _ => "icon home",
+                };
+                var gallery = (IconGalleryLayout)((IUiCommandHandler)plugin.GetHandlers()["gallery"]!)
+                    .CreateLayout(new ProbeLayoutContext(pluginContext, "gallery"), LauncherInput.FromText(initialText))!;
+                using var galleryHost = new HeadlessGalleryHost(938, 620, dark, pump, dark ? "#4CC2FF" : "#0067C0");
+                galleryHost.MountLayout(gallery);
+                PumpDelay(galleryHost, 300);
+
+                if (scenario == "pack")
                 {
-                    if (layout is not null) await layout.DisposeAsync();
-                    if (secondaryLayout is not null) await secondaryLayout.DisposeAsync();
-                    if (plugin is not null) await plugin.DisposeAsync();
-                    window?.Close();
-                    if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime life)
-                    {
-                        life.Shutdown();
-                    }
+                    var matIdx = gallery.View.PackOptions.FindIndex(o => o.Value == "Material");
+                    gallery.View.ApplyPackIndex(matIdx);
+                    gallery.View.RunSearchNow();
                 }
-            });
-        });
-        builder.StartWithClassicDesktopLifetime([]);
-        return exitCode;
+                if (scenario is "hover" or "copyHover" or "pathHover")
+                    gallery.View.SetPreviewHoverForTest(true);
+                if (scenario == "pathHover")
+                    gallery.View.SetFormatForTest(IconExportFormat.Path);
+                if (scenario is "selHover" or "segHover")
+                    gallery.View.SetFormatForTest(IconExportFormat.Svg);
+                if (scenario == "favorites")
+                {
+                    gallery.Catalog.ToggleFavorite(gallery.PageItems[0].Entry.QualifiedName);
+                    gallery.Catalog.ToggleFavorite(gallery.PageItems[2].Entry.QualifiedName);
+                    gallery.View.SetModeForTest(IconGalleryMode.Favorites);
+                }
+                PumpDelay(galleryHost, 300);
+                galleryHost.SaveScreenshot(outputPath);
+                gallery.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                Console.WriteLine($"已保存 AwAUI 截图 {outputPath}（{scenario}，{(dark ? "dark" : "light")}）");
+                return 0;
+            }
+            finally
+            {
+                plugin.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                try { Directory.Delete(dataDir, true); } catch { }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("截图失败：" + ex);
+            return 1;
+        }
     }
 }
-
-

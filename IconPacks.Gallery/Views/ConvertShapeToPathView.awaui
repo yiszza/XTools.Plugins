@@ -1,0 +1,75 @@
+<AwAUI.UI.Div @ref="_rootRef" TabIndex="0" class="ipc-root" OnKeyDownCapture="OnRootKeyDown">
+    <div class="ipc-header">
+        <div class="ipc-logo-box">
+            <AwAUI.UI.Svg Document="@ConvertIconDoc" Width="20" Height="20" Class="ipc-ico" />
+        </div>
+        <div class="ipc-title-col">
+            <text class="ipc-title">@Strings.convert_title.CurrentValue</text>
+            <text class="ipc-subtitle">@Strings.convert_subtitle.CurrentValue</text>
+        </div>
+        <div class="@StatusBadgeClass">
+            <text class="@StatusTextClass">@StatusBadgeText</text>
+        </div>
+    </div>
+
+    <div class="ipc-stages">
+        <div class="ipc-card">
+            <div class="ipc-card-head">
+                <text class="ipc-card-title">@Strings.convert_original_heading.CurrentValue</text>
+                <text class="ipc-file-name">@OriginalFileName</text>
+            </div>
+            <div class="ipc-stage">
+                @if (OriginalImage is not null)
+                {
+                    <img src="@OriginalImage" class="ipc-img" alt="" />
+                }
+                @if (!string.IsNullOrEmpty(OriginalPlaceholder))
+                {
+                    <div class="ipc-placeholder"><text class="ipc-placeholder-text">@OriginalPlaceholder</text></div>
+                }
+            </div>
+        </div>
+
+        <div class="ipc-card">
+            <div class="ipc-card-head">
+                <text class="ipc-card-title">@Strings.convert_path_heading.CurrentValue</text>
+                <div class="ipc-only-pill"><text class="ipc-only-pill-text">@Strings.convert_only_path_label.CurrentValue</text></div>
+            </div>
+            <div class="ipc-stage">
+                @if (ConvertedImage is not null && PathDataValue.Length > 0)
+                {
+                    <img src="@ConvertedImage" class="ipc-img" alt="" />
+                }
+                @if (!string.IsNullOrEmpty(PathPlaceholder))
+                {
+                    <div class="ipc-placeholder"><text class="ipc-placeholder-text">@PathPlaceholder</text></div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="ipc-data-card">
+        <div class="ipc-data-head">
+            <text class="ipc-card-title">Path Data</text>
+            <text class="ipc-length-text">@PathLengthText</text>
+        </div>
+        <div class="ipc-data-preview" @onpointerenter="OnPreviewEnter" @onpointerleave="OnPreviewLeave">
+            <text class="ipc-data-text">@DataPreviewText</text>
+            @if (_dataPreviewHovered)
+            {
+                <AwAUI.UI.Button Class="ipc-copy-btn" Disabled="@(!CopyEnabled)" AriaLabel="@Strings.convert_copy_hint.CurrentValue" OnClick="OnCopyClick">
+                    <AwAUI.UI.Svg Document="@CopyDoc" Width="18" Height="18" Class="ipc-ico" />
+                </AwAUI.UI.Button>
+            }
+            @if (!string.IsNullOrEmpty(_copyStatusText))
+            {
+                <div class="ipc-toast"><text class="ipc-toast-text">@_copyStatusText</text></div>
+            }
+        </div>
+    </div>
+
+    <text class="ipc-footer">@Strings.convert_footer_shortcuts.CurrentValue</text>
+</AwAUI.UI.Div>
+
+@code {
+}

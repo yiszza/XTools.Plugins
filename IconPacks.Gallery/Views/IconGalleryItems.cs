@@ -1,8 +1,3 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
-using Avalonia.Media;
-using IconPacks.Tags;
-
 namespace IconPacks.Gallery.Views;
 
 internal static class PackLabels
@@ -16,21 +11,18 @@ internal static class PackLabels
     };
 }
 
-internal sealed class IconCardItem : INotifyPropertyChanged
+internal sealed class IconCardItem
 {
-    private static readonly SolidColorBrush ActiveStar = new(Color.Parse("#F0A020"));
-    private static readonly SolidColorBrush InactiveStar = new(Color.Parse("#6E888888"));
-
-    private bool _isSelected;
-    private bool _isFavorite;
-
-    public IconCardItem(IconEntry entry, bool isFavorite)
+    public IconCardItem(IconPacks.Tags.IconEntry entry, bool isFavorite)
     {
         Entry = entry;
         _isFavorite = isFavorite;
     }
 
-    public IconEntry Entry { get; }
+    public IconPacks.Tags.IconEntry Entry { get; }
+
+    public Services.IconPathInfo PathInfo => _pathInfo ??= Services.IconExportFormats.GetPathInfo(Entry);
+    private Services.IconPathInfo? _pathInfo;
 
     public string Name => Entry.Name;
 
@@ -47,39 +39,15 @@ internal sealed class IconCardItem : INotifyPropertyChanged
         }
     }
 
-    public bool IsSelected
-    {
-        get => _isSelected;
-        set
-        {
-            if (_isSelected != value)
-            {
-                _isSelected = value;
-                OnPropertyChanged();
-            }
-        }
-    }
+    public bool IsSelected { get; set; }
 
     public bool IsFavorite
     {
         get => _isFavorite;
-        set
-        {
-            if (_isFavorite != value)
-            {
-                _isFavorite = value;
-                OnPropertyChanged();
-                OnPropertyChanged(nameof(StarBrush));
-            }
-        }
+        set => _isFavorite = value;
     }
 
-    public IBrush StarBrush => IsFavorite ? ActiveStar : InactiveStar;
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    private bool _isFavorite;
 }
 
 internal sealed record TagChipItem(string Tag)
@@ -87,34 +55,20 @@ internal sealed record TagChipItem(string Tag)
     public string Display => "#" + Tag;
 }
 
-internal sealed class ColorSwatchItem : INotifyPropertyChanged
+internal sealed class ColorSwatchItem
 {
-    private bool _isSelected;
-
-    public ColorSwatchItem(string hex)
+    public ColorSwatchItem(string hex, int paletteIndex)
     {
         Hex = hex;
-        Brush = new SolidColorBrush(Color.Parse(hex));
+        PaletteIndex = paletteIndex;
     }
 
     public string Hex { get; }
 
-    public IBrush Brush { get; }
+    /// <summary>调色板序号 0..6；-1 表示持久化下来的自定义颜色。</summary>
+    public int PaletteIndex { get; }
 
-    public bool IsSelected
-    {
-        get => _isSelected;
-        set
-        {
-            if (_isSelected != value)
-            {
-                _isSelected = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
-            }
-        }
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
+    public bool IsSelected { get; set; }
 }
 
 internal sealed record FilterOption(string Label, string? Value)

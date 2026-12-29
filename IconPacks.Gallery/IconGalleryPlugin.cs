@@ -12,7 +12,7 @@ namespace IconPacks.Gallery;
 public sealed class IconGalleryPlugin : IPlugin
 {
     private IPluginContext? _context;
-    private IconCatalogService? _catalogService;
+    private Lazy<IconCatalogService>? _catalogService;
     private SvgUnionConverter? _svgUnionConverter;
     private int _disposed;
 
@@ -23,7 +23,9 @@ public sealed class IconGalleryPlugin : IPlugin
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 
         _context = context;
-        _catalogService = new IconCatalogService(context);
+        PluginStyles.EnsureRegistered();
+        // 启动器注册命令、匹配输入和单独使用 SVG 转换时都不需要加载图标目录。
+        _catalogService = new Lazy<IconCatalogService>(() => new IconCatalogService(context));
         _svgUnionConverter = new SvgUnionConverter(context.PluginDirectory);
         context.Log.Info(Strings.plugin_initialized.CurrentValue);
         return Task.CompletedTask;
@@ -147,9 +149,9 @@ public sealed class IconGalleryPlugin : IPlugin
         private static readonly string[] CommandPrefixes = { "iconpacks", "icons", "gallery", "icon", "图标库", "图标", "svg" };
 
         private readonly IPluginContext _pluginContext;
-        private readonly IconCatalogService _catalog;
+        private readonly Lazy<IconCatalogService> _catalog;
 
-        public GalleryHandler(IPluginContext pluginContext, IconCatalogService catalog)
+        public GalleryHandler(IPluginContext pluginContext, Lazy<IconCatalogService> catalog)
         {
             _pluginContext = pluginContext;
             _catalog = catalog;
@@ -175,7 +177,7 @@ public sealed class IconGalleryPlugin : IPlugin
             }
 
             var initialQuery = ExtractInitialQuery(input.Text);
-            return new IconGalleryLayout(context, _pluginContext, _catalog, initialQuery);
+            return new IconGalleryLayout(context, _pluginContext, _catalog.Value, initialQuery);
         }
 
         internal static string ExtractInitialQuery(string? text)

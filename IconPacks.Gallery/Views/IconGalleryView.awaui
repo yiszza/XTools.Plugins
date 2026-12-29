@@ -1,0 +1,186 @@
+<AwAUI.UI.Div class="ipg-root" OnKeyDownCapture="OnRootKeyDown">
+    <div class="ipg-header">
+        <div class="ipg-logo-box">
+            <AwAUI.UI.Svg Document="@UiDoc(Paths.Grid, AccentInkHex)" Width="18" Height="18" Class="ipg-ico" />
+        </div>
+        <div class="ipg-title-col">
+            <text class="ipg-title">@Strings.gallery_title.CurrentValue</text>
+            <text class="ipg-subtitle">@SummaryText</text>
+        </div>
+        <div class="ipg-seg-group">
+            <AwAUI.UI.Button Class="@ModeClass(IconGalleryMode.All)" OnClick="OnAllClick"><text class="ipg-seg-text">@Strings.all_mode.CurrentValue</text></AwAUI.UI.Button>
+            <AwAUI.UI.Button Class="@ModeClass(IconGalleryMode.Favorites)" OnClick="OnFavClick"><text class="ipg-seg-text">@Strings.favorites_filter.CurrentValue</text></AwAUI.UI.Button>
+            <AwAUI.UI.Button Class="@ModeClass(IconGalleryMode.Recent)" OnClick="OnRecentClick"><text class="ipg-seg-text">@Strings.recent_filter.CurrentValue</text></AwAUI.UI.Button>
+        </div>
+    </div>
+
+    <div class="ipg-filterbar">
+        <div class="@SearchBoxClass">
+            <div class="ipg-search-lens">
+                <AwAUI.UI.Svg Document="@UiDoc(Paths.Search, TertiaryHex)" Width="15" Height="15" Class="ipg-ico" />
+            </div>
+            <AwAUI.UI.Input @ref="_searchRef" Value="@_searchText" Placeholder="@Strings.search_placeholder.CurrentValue"
+                OnInput="OnSearchInput" OnFocus="OnSearchFocus" OnBlur="OnSearchBlur" Class="ipg-search-input"
+                AriaLabel="@Strings.search_placeholder.CurrentValue" />
+            @if (!string.IsNullOrEmpty(_searchText))
+            {
+                <AwAUI.UI.Button Class="ipg-clear-btn" AriaLabel="@Strings.clear_search_tooltip.CurrentValue" OnClick="OnClearClick">
+                    <AwAUI.UI.Svg Document="@UiDoc(Paths.Close, SecondaryHex)" Width="10" Height="10" Class="ipg-ico" />
+                </AwAUI.UI.Button>
+            }
+        </div>
+        <div class="ipg-combo-wrap ipg-w-pack">
+            <ComboBox ItemsSource="@_packOptions" ItemText="@FilterItemText" SelectedIndex="@_packIndex" SelectedIndexChanged="OnPackSelected" />
+        </div>
+        <div class="ipg-combo-wrap ipg-w-variant">
+            <ComboBox ItemsSource="@_variantOptions" ItemText="@FilterItemText" SelectedIndex="@_variantIndex" SelectedIndexChanged="OnVariantSelected" />
+        </div>
+        <div class="ipg-combo-wrap ipg-w-field">
+            <ComboBox ItemsSource="@_fieldOptions" ItemText="@FilterItemText" SelectedIndex="@_fieldIndex" SelectedIndexChanged="OnFieldSelected" />
+        </div>
+        <AwAUI.UI.Button Class="ipg-icon-btn" AriaLabel="@Strings.reset_filters_tooltip.CurrentValue" OnClick="OnResetClick">
+            <text class="ipg-reset-glyph">&#xE72C;</text>
+        </AwAUI.UI.Button>
+    </div>
+
+    <div class="ipg-main">
+        <div class="ipg-left">
+            <div class="ipg-grid-area">
+                <AwAUI.UI.Div class="ipg-grid-scroll" ScrollController="@_gridScroll">
+                    <div class="ipg-grid">
+                        @foreach (var item in _pageItems)
+                        {
+                            <div @key="item.Entry.QualifiedName" class="ipg-card-cell">
+                                <AwAUI.UI.Div Class="@CardClass(item)" AriaLabel="@item.Name" OnClick="e => SelectCard(item, true)" OnDoubleClick="e => DoubleClickCard(item)">
+                                    <div class="ipg-card-content">
+                                        <div class="ipg-card-icon-box">
+                                            <AwAUI.UI.Svg Document="@CardIconDoc(item)" Width="32" Height="32" Class="ipg-ico" />
+                                        </div>
+                                        <text class="ipg-card-name">@item.Name</text>
+                                        <div class="ipg-pack-pill"><text class="ipg-pack-pill-text">@item.PackText</text></div>
+                                    </div>
+                                    <AwAUI.UI.Button Class="ipg-card-star" AriaLabel="@(item.IsFavorite ? Strings.favorite_remove.CurrentValue : Strings.favorite_add.CurrentValue)" OnClick="e => StarCardClicked(item, e)">
+                                        <AwAUI.UI.Svg Document="@StarDoc(item.IsFavorite, false)" Width="12" Height="12" Class="ipg-ico" />
+                                    </AwAUI.UI.Button>
+                                </AwAUI.UI.Div>
+                            </div>
+                        }
+                    </div>
+                </AwAUI.UI.Div>
+                @if (_pageItems.Count == 0)
+                {
+                    <div class="ipg-empty-overlay">
+                        <div class="ipg-empty-card">
+                            <div class="ipg-empty-icon-circle">
+                                <AwAUI.UI.Svg Document="@UiDoc(Paths.Search, TertiaryHex)" Width="20" Height="20" Class="ipg-ico" />
+                            </div>
+                            <text class="ipg-empty-title">@EmptyTitle</text>
+                            <text class="ipg-empty-hint">@EmptyHint</text>
+                            @if (ShowEmptyAction)
+                            {
+                                <AwAUI.UI.Button Class="ipg-empty-btn" OnClick="OnResetClick"><text class="ipg-empty-btn-text">@Strings.clear_search_button.CurrentValue</text></AwAUI.UI.Button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="ipg-pager">
+                <text class="ipg-range-text">@RangeText</text>
+                <div class="ipg-pager-right">
+                    <AwAUI.UI.Button Class="ipg-pager-btn" AriaLabel="Previous page" OnClick="OnPrevClick">
+                        <AwAUI.UI.Svg Document="@UiDoc(Paths.ChevronLeft, InkHex)" Width="13" Height="13" Class="ipg-ico" />
+                    </AwAUI.UI.Button>
+                    <text class="ipg-page-status">@PageStatus</text>
+                    <AwAUI.UI.Button Class="ipg-pager-btn" AriaLabel="Next page" OnClick="OnNextClick">
+                        <AwAUI.UI.Svg Document="@UiDoc(Paths.ChevronRight, InkHex)" Width="13" Height="13" Class="ipg-ico" />
+                    </AwAUI.UI.Button>
+                    <text class="ipg-per-page">@Strings.per_page_label.CurrentValue</text>
+                    <div class="ipg-combo-wrap ipg-w-pagesize">
+                        <ComboBox ItemsSource="@_pageSizeOptions" ItemText="@FilterItemText" SelectedIndex="@_pageSizeIndex" SelectedIndexChanged="OnPageSizeSelected" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ipg-detail">
+            <div class="ipg-preview-stage">
+                @if (_selectedItem is not null && PreviewDoc is not null)
+                {
+                    <AwAUI.UI.Svg Document="@PreviewDoc" Width="72" Height="72" Class="ipg-preview-svg" />
+                }
+                <AwAUI.UI.Button Class="ipg-detail-star" Disabled="@(_selectedItem is null)" AriaLabel="@DetailStarTip" OnClick="OnDetailStarClick">
+                    <AwAUI.UI.Svg Document="@StarDoc(IsSelectedFavorite, true)" Width="15" Height="15" Class="ipg-ico" />
+                </AwAUI.UI.Button>
+            </div>
+
+            <div class="ipg-name-block">
+                <text class="ipg-detail-name" aria-label="@SelectedQualifiedName">@DetailName</text>
+                <div class="ipg-badges">
+                    <div class="ipg-pack-pill"><text class="ipg-pack-pill-text">@DetailPack</text></div>
+                    <div class="ipg-variant-pill"><text class="ipg-variant-text">@DetailVariant</text></div>
+                </div>
+            </div>
+
+            <div class="ipg-color-row">
+                <text class="ipg-color-label">@Strings.color_label.CurrentValue</text>
+                <div class="ipg-swatches">
+                    @foreach (var s in _swatches)
+                    {
+                        <div @key="s.Hex" class="ipg-swatch-slot">
+                            <AwAUI.UI.Button Class="@SwatchClass(s)" AriaLabel="@s.Hex" OnClick="e => SelectSwatch(s)">
+                                @if (s.PaletteIndex < 0)
+                                {
+                                    <AwAUI.UI.Svg Document="@SwatchCircleDoc(s.Hex)" Width="16" Height="16" Class="ipg-ico" />
+                                }
+                            </AwAUI.UI.Button>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="ipg-tags-block">
+                <div class="ipg-tags-head">
+                    <text class="ipg-section-label">@Strings.tags_heading.CurrentValue</text>
+                    <text class="ipg-tags-hint">@Strings.tags_hint.CurrentValue</text>
+                </div>
+                <div class="ipg-tags-box">
+                    @foreach (var tag in CurrentTags)
+                    {
+                        <div @key="tag.Tag" class="ipg-tag-wrap">
+                            <AwAUI.UI.Button Class="ipg-tag-pill" OnClick="e => ClickTag(tag.Tag)"><text class="ipg-tag-text">@tag.Display</text></AwAUI.UI.Button>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="ipg-format-block">
+                <div class="ipg-format-head">
+                    <text class="ipg-section-label">@Strings.format_label.CurrentValue</text>
+                    <div class="ipg-format-seg">
+                        <AwAUI.UI.Button Class="@FormatClass(IconExportFormat.Path)" OnClick="OnFormatPathClick"><text class="ipg-format-seg-text">Path</text></AwAUI.UI.Button>
+                        <AwAUI.UI.Button Class="@FormatClass(IconExportFormat.Svg)" OnClick="OnFormatSvgClick"><text class="ipg-format-seg-text">SVG</text></AwAUI.UI.Button>
+                    </div>
+                </div>
+                <div class="ipg-data-preview" @ref="_previewBoxRef" @onpointerenter="OnPreviewEnter" @onpointerleave="OnPreviewLeave">
+                    <text class="ipg-data-text">@DataPreviewText</text>
+                    @if (_dataPreviewHovered)
+                    {
+                        <AwAUI.UI.Button Class="ipg-copy-btn" Disabled="@(_selectedItem is null)" AriaLabel="@CopyTip" OnClick="OnCopyClick">
+                            <AwAUI.UI.Svg Document="@UiDoc(Paths.Copy, AccentInkHex)" Width="18" Height="18" Class="ipg-ico" />
+                        </AwAUI.UI.Button>
+                    }
+                    @if (!string.IsNullOrEmpty(_statusText))
+                    {
+                        <div class="ipg-copy-toast"><text class="ipg-copy-toast-text">@_statusText</text></div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <text class="ipg-footer">@Strings.footer_shortcuts.CurrentValue</text>
+</AwAUI.UI.Div>
+
+@code {
+}

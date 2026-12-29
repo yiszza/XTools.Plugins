@@ -1,0 +1,7 @@
+@using System.Globalization
+@using AwAUI
+@using AwAUI.Controls
+@using IconPacks.Gallery.Localization
+@using IconPacks.Gallery.Services
+@using IconPacks.Gallery.Views
+@using XTools.Contracts
