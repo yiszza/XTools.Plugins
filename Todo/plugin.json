@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "contractVersion": "1.0.1",
+  "contractVersion": "2.0.0",
   "id": "todo",
   "name": "Todo & Reminders",
   "description": "Quickly capture todo items and get reminded while XTools is running, with complete, snooze and restart catch-up",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "XTools",
   "icon": "icon.svg",
   "minHostVersion": "0.1.0",

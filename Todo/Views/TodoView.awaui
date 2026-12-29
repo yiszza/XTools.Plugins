@@ -1,0 +1,170 @@
+<AwAUI.UI.Div class="td-root">
+    <div class="td-header">
+        <div class="td-heading-icon"><text class="td-heading-glyph">&#xE73A;</text></div>
+        <div class="td-header-copy">
+            <text class="td-panel-title">@Strings.todo_title.CurrentValue</text>
+            <text class="td-summary">@Strings.todo_summary.CurrentValue</text>
+        </div>
+    </div>
+
+    @if (_healthVisible)
+    {
+        <div class="@HealthBannerClass">
+            <text class="td-banner-text">@_healthText</text>
+            @if (_reloadVisible)
+            {
+                <AwAUI.UI.Button Class="td-link-btn td-reload-btn" Disabled="@(!_reloadEnabled)" AriaLabel="@Strings.reload_aria.CurrentValue" OnClick="OnReloadClick">
+                    <text class="td-link-text">@Strings.reload.CurrentValue</text>
+                </AwAUI.UI.Button>
+            }
+        </div>
+    }
+    @if (_recoveredVisible)
+    {
+        <div class="td-banner td-banner-warning"><text class="td-banner-text">@Strings.recovered_banner.CurrentValue</text></div>
+    }
+    @if (_persistVisible)
+    {
+        <div class="td-banner td-banner-warning"><text class="td-banner-text">@_persistText</text></div>
+    }
+    @if (_statusVisible)
+    {
+        <div class="@StatusBannerClass"><text class="td-banner-text">@_statusText</text></div>
+    }
+
+    <div class="td-card td-add-card">
+        <div class="td-add-row">
+            <div class="td-add-title-slot">
+                <AwAUI.UI.Input @ref="_addTitleRef" Class="td-input td-add-title-input" Value="@_addTitle" Placeholder="@Strings.add_title_placeholder.CurrentValue" Disabled="@(!CanAddEdit)" OnInput="OnAddTitleInput" OnKeyDown="OnAddFieldKeyDown" AriaLabel="@Strings.task_title_aria.CurrentValue" />
+            </div>
+            <div class="td-w-date">
+                <AwAUI.UI.Input Class="td-input td-add-date-input" Value="@_addDate" Placeholder="@Strings.add_date_placeholder.CurrentValue" Disabled="@(!CanAddEdit)" OnInput="OnAddDateInput" OnKeyDown="OnAddFieldKeyDown" AriaLabel="@Strings.add_date_aria.CurrentValue" />
+            </div>
+            <div class="td-w-time">
+                <AwAUI.UI.Input Class="td-input td-add-time-input" Value="@_addTime" Placeholder="@Strings.add_time_placeholder.CurrentValue" Disabled="@(!CanAddEdit)" OnInput="OnAddTimeInput" OnKeyDown="OnAddFieldKeyDown" AriaLabel="@Strings.add_time_aria.CurrentValue" />
+            </div>
+            <AwAUI.UI.Button Class="td-btn td-add-remove-btn" Disabled="@(!CanAddEdit)" AriaLabel="@Strings.remove_reminder.CurrentValue" OnClick="OnAddRemoveClick">
+                <text class="td-btn-text">@Strings.remove_reminder.CurrentValue</text>
+            </AwAUI.UI.Button>
+            <AwAUI.UI.Button Class="td-btn td-btn-accent td-add-save-btn" Disabled="@(!CanAddEdit)" AriaLabel="@Strings.add_aria.CurrentValue" OnClick="OnAddSaveClick">
+                <text class="td-btn-text">@Strings.add_button.CurrentValue</text>
+            </AwAUI.UI.Button>
+        </div>
+        @if (_addHintVisible)
+        {
+            <text class="td-add-hint">@_addHintText</text>
+        }
+        @if (_addErrorVisible)
+        {
+            <div class="td-add-error-row">
+                <text class="td-add-error-text">@_addErrorText</text>
+                @if (_addKeepPlainVisible)
+                {
+                    <AwAUI.UI.Button Class="td-link-btn td-keep-plain-btn" Disabled="@IsAddBusy" AriaLabel="@Strings.keep_plain.CurrentValue" OnClick="OnKeepPlainClick">
+                        <text class="td-link-text">@Strings.keep_plain.CurrentValue</text>
+                    </AwAUI.UI.Button>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="td-tabs">
+        <AwAUI.UI.Button Class="@UnfinishedClass" AriaLabel="@_unfinishedLabel" OnClick="OnUnfinishedClick">
+            <text class="td-tab-text">@_unfinishedLabel</text>
+        </AwAUI.UI.Button>
+        <AwAUI.UI.Button Class="@TodayClass" AriaLabel="@_todayLabel" OnClick="OnTodayClick">
+            <text class="td-tab-text">@_todayLabel</text>
+        </AwAUI.UI.Button>
+        <AwAUI.UI.Button Class="@CompletedClass" AriaLabel="@_completedLabel" OnClick="OnCompletedTabClick">
+            <text class="td-tab-text">@_completedLabel</text>
+        </AwAUI.UI.Button>
+    </div>
+
+    <div class="td-list-scroll">
+        <div class="td-list">
+            @foreach (var row in Rows)
+            {
+                <div @key="row.ItemId.ToString()" class="@row.CardClass">
+                    @if (row.Overdue)
+                    {
+                        <div class="td-overdue-bar"></div>
+                    }
+                    @if (row.Editing)
+                    {
+                        <div class="td-edit-panel">
+                            <AwAUI.UI.Input @ref="_editTitleRef" Class="td-input td-edit-title-input" Value="@row.EditTitle" Disabled="@row.EditBusy" OnInput="e => SetEditTitle(e.Value)" OnKeyDown="OnEditKeyDown" AriaLabel="@Strings.edit_task_title_aria.CurrentValue" />
+                            <div class="td-edit-row">
+                                <div class="td-edit-date"><AwAUI.UI.Input Class="td-input td-edit-date-input" Value="@row.EditDate" Placeholder="@Strings.edit_date_placeholder.CurrentValue" Disabled="@row.EditBusy" OnInput="e => SetEditDate(e.Value)" OnKeyDown="OnEditKeyDown" AriaLabel="@Strings.edit_date_aria.CurrentValue" /></div>
+                                <div class="td-edit-time"><AwAUI.UI.Input Class="td-input td-edit-time-input" Value="@row.EditTime" Placeholder="@Strings.edit_time_placeholder.CurrentValue" Disabled="@row.EditBusy" OnInput="e => SetEditTime(e.Value)" OnKeyDown="OnEditKeyDown" AriaLabel="@Strings.edit_time_aria.CurrentValue" /></div>
+                                <AwAUI.UI.Button Class="td-btn td-edit-remove-btn" Disabled="@row.EditBusy" OnClick="OnEditRemoveClick"><text class="td-btn-text">@Strings.remove_reminder.CurrentValue</text></AwAUI.UI.Button>
+                                <div class="td-flex-spacer"></div>
+                                <AwAUI.UI.Button Class="td-btn td-edit-cancel-btn" Disabled="@row.EditBusy" OnClick="OnEditCancelClick"><text class="td-btn-text">@Strings.cancel.CurrentValue</text></AwAUI.UI.Button>
+                                <AwAUI.UI.Button Class="td-btn td-edit-save-btn" Disabled="@row.EditBusy" OnClick="OnEditSaveClick"><text class="td-btn-text">@Strings.save.CurrentValue</text></AwAUI.UI.Button>
+                            </div>
+                            @if (row.ShowEditError)
+                            {
+                                <text class="td-edit-error">@row.EditError</text>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="td-display-row">
+                            <AwAUI.Controls.CheckBox IsChecked="@row.Completed" Disabled="@(!row.CanToggle)" IsCheckedChanged="v => OnCompleteToggle(row, v)" AriaLabel="@row.CheckAria" />
+                            <div class="td-row-copy">
+                                <text class="@row.TitleClass">@row.Title</text>
+                                <text class="@row.SubtitleClass">@row.Subtitle</text>
+                            </div>
+                            <div class="td-row-actions">
+                                @if (row.ConfirmingDelete)
+                                {
+                                    <AwAUI.UI.Button Class="td-btn td-danger-btn td-confirm-delete-btn" Disabled="@(!row.CanMutate)" OnClick="e => OnConfirmDeleteClick(row, e)">
+                                        <text class="td-danger-text">@Strings.confirm_delete.CurrentValue</text>
+                                    </AwAUI.UI.Button>
+                                    <AwAUI.UI.Button Class="td-btn td-cancel-delete-btn" Disabled="@row.Busy" OnClick="e => OnCancelDeleteClick(row, e)">
+                                        <text class="td-btn-text">@Strings.cancel.CurrentValue</text>
+                                    </AwAUI.UI.Button>
+                                }
+                                else
+                                {
+                                    @if (!row.Completed)
+                                    {
+                                        <AwAUI.UI.Button Class="td-icon-btn td-edit-btn" Disabled="@(!row.CanMutate)" AriaLabel="@Strings.edit.CurrentValue" OnClick="e => OnBeginEditClick(row, e)">
+                                            <text class="td-icon-glyph">&#xE70F;</text>
+                                        </AwAUI.UI.Button>
+                                    }
+                                    @if (row.Completed)
+                                    {
+                                        <AwAUI.UI.Button Class="td-icon-btn td-restore-btn" Disabled="@(!row.CanMutate)" AriaLabel="@Strings.restore.CurrentValue" OnClick="e => OnRestoreClick(row, e)">
+                                            <text class="td-icon-glyph">&#xE7A7;</text>
+                                        </AwAUI.UI.Button>
+                                    }
+                                    <AwAUI.UI.Button Class="td-icon-btn td-delete-btn" Disabled="@(!row.CanMutate)" AriaLabel="@Strings.delete.CurrentValue" OnClick="e => OnDeleteClick(row, e)">
+                                        <text class="td-icon-glyph">&#xE74D;</text>
+                                    </AwAUI.UI.Button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            @if (_listMessageVisible)
+            {
+                <div class="td-empty-card">
+                    <text class="td-empty-message">@_listMessage</text>
+                    @if (_emptyExamples)
+                    {
+                        <div class="td-examples">
+                            <div class="td-example-chip"><text class="td-example-text">@Strings.example_1.CurrentValue</text></div>
+                            <div class="td-example-chip"><text class="td-example-text">@Strings.example_2.CurrentValue</text></div>
+                            <div class="td-example-chip"><text class="td-example-text">@Strings.example_3.CurrentValue</text></div>
+                            <div class="td-example-chip"><text class="td-example-text">@Strings.example_4.CurrentValue</text></div>
+                            <div class="td-example-chip"><text class="td-example-text">@Strings.example_5.CurrentValue</text></div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</AwAUI.UI.Div>

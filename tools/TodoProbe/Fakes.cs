@@ -1,4 +1,3 @@
-using Avalonia.Threading;
 using XTools.Contracts;
 using Todo.Services;
 
@@ -215,11 +214,9 @@ internal sealed class ProbeStorage : IPluginStorage
 
 internal sealed class ProbeDispatcher : IUiDispatcher
 {
-    public bool CheckAccess() => Dispatcher.UIThread.CheckAccess();
-
-    public void Post(Action action) => Dispatcher.UIThread.Post(action);
-
-    public Task InvokeAsync(Action action) => Dispatcher.UIThread.InvokeAsync(action).GetTask();
+    public bool CheckAccess() => true;
+    public void Post(Action action) => action();
+    public Task InvokeAsync(Action action) { action(); return Task.CompletedTask; }
 }
 
 internal sealed class ProbePluginContext : IPluginContext

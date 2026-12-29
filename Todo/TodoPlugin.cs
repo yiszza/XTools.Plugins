@@ -14,7 +14,7 @@ public sealed class TodoPlugin : IPlugin
     private readonly TimeProvider _timeProvider;
     private IPluginContext? _context;
     private TodoStore? _store;
-    private AvaloniaReminderNotifier? _notifier;
+    private AwAuiReminderNotifier? _notifier;
     private ReminderScheduler? _scheduler;
     private CancellationTokenSource? _lifetimeCts;
     private int _initialized;
@@ -34,7 +34,7 @@ public sealed class TodoPlugin : IPlugin
 
     internal ReminderScheduler? Scheduler => _scheduler;
 
-    internal AvaloniaReminderNotifier? Notifier => _notifier;
+    internal AwAuiReminderNotifier? Notifier => _notifier;
 
     public Task InitializeAsync(IPluginContext context, CancellationToken cancellationToken)
     {
@@ -52,11 +52,11 @@ public sealed class TodoPlugin : IPlugin
 
         var cts = new CancellationTokenSource();
         TodoStore? store = null;
-        AvaloniaReminderNotifier? notifier = null;
+        AwAuiReminderNotifier? notifier = null;
         try
         {
             store = new TodoStore(context.DataDirectory, context.Log, _timeProvider);
-            notifier = new AvaloniaReminderNotifier(context, store, _timeProvider, cts.Token);
+            notifier = new AwAuiReminderNotifier(context, store, _timeProvider, cts.Token);
             var scheduler = new ReminderScheduler(store, notifier, _timeProvider, context.Log, cts.Token);
 
             _context = context;

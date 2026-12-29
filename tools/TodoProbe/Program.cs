@@ -40,7 +40,7 @@ internal static class Program
         runner.Section("测试宿主：安装 / 禁用 / 重载 / 回收");
         LifecycleTests.Run(runner, workspace);
 
-        runner.Section("界面：待办面板与提醒窗口（Avalonia）");
+        runner.Section("界面：待办面板与提醒窗口（AwAUI）");
         UiTests.Run(runner, workspace);
 
         runner.PrintSummary();
@@ -144,7 +144,7 @@ internal static class ManifestTests
         runner.Check("description 非空且不超过 200 字",
             !string.IsNullOrWhiteSpace(root.GetProperty("description").GetString())
             && (root.GetProperty("description").GetString()?.Length ?? 0) <= 200);
-        runner.Equal("version=0.1.0", "0.1.0", root.GetProperty("version").GetString());
+        runner.Equal("version=0.2.0", "0.2.0", root.GetProperty("version").GetString());
         runner.Check("icon.png 存在且非空",
             File.Exists(Path.Combine(pluginDir, root.GetProperty("icon").GetString() ?? string.Empty))
             && new FileInfo(Path.Combine(pluginDir, "icon.png")).Length > 0);

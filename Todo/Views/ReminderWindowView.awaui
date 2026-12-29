@@ -1,0 +1,36 @@
+<AwAUI.UI.Div class="rw-root" OnKeyDownCapture="OnWindowKeyDown">
+    <div class="rw-header">
+        <div class="rw-title-row">
+            <div class="rw-icon"><text class="rw-bell-glyph">&#xEA8F;</text></div>
+            <text class="rw-title">@Strings.reminder_window_title.CurrentValue</text>
+        </div>
+        <text class="rw-count">@CountText</text>
+    </div>
+    <div class="rw-scroll">
+        <div class="rw-cards">
+            @foreach (var card in _cards)
+            {
+                <div @key="card.Key.ToString()" class="rw-card">
+                    <text class="rw-card-title">@card.Title</text>
+                    <text class="@card.DueClass">@card.DueText</text>
+                    @if (card.HasError)
+                    {
+                        <text class="rw-error">@card.ErrorText</text>
+                    }
+                    <div class="rw-card-actions">
+                        <AwAUI.UI.Button Class="rw-btn rw-btn-accent rw-complete-btn" Disabled="@card.Busy" AriaLabel="@string.Format(Strings.complete_aria.CurrentValue, card.Title)" OnClick="e => OnCompleteClick(card, e)">
+                            <text class="rw-btn-text">@Strings.complete.CurrentValue</text>
+                        </AwAUI.UI.Button>
+                        <AwAUI.UI.Button Class="rw-btn rw-snooze-btn" Disabled="@card.Busy" AriaLabel="@string.Format(Strings.snooze_aria.CurrentValue, card.Title)" OnClick="e => OnSnoozeClick(card, e)">
+                            <text class="rw-btn-text">@Strings.snooze_10_minutes.CurrentValue</text>
+                        </AwAUI.UI.Button>
+                        <AwAUI.UI.Button Class="rw-btn rw-dismiss-btn" Disabled="@card.Busy" AriaLabel="@string.Format(Strings.dismiss_aria.CurrentValue, card.Title)" OnClick="e => OnDismissClick(card, e)">
+                            <text class="rw-btn-text">@Strings.close.CurrentValue</text>
+                        </AwAUI.UI.Button>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <text class="rw-footer">@Strings.reminder_window_footer.CurrentValue</text>
+</AwAUI.UI.Div>

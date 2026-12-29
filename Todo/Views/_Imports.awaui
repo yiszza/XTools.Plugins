@@ -1,0 +1,7 @@
+@using System.Globalization
+@using AwAUI
+@using AwAUI.Controls
+@using Todo.Localization
+@using Todo.Services
+@using Todo.Views
+@using XTools.Contracts

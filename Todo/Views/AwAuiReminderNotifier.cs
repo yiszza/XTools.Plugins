@@ -5,10 +5,10 @@ using Todo.Localization;
 namespace Todo.Views;
 
 /// <summary>
-/// 基于独立 Avalonia 提醒窗口的真实通知实现。始终通过宿主 Dispatcher 在 UI 线程创建与更新窗口；
+/// 基于 AwAUI 独立提醒窗口的真实通知实现。始终通过宿主 Dispatcher 在 UI 线程创建与更新窗口；
 /// 订阅存储变更以撤下已完成、已删除或改了提醒时间的旧卡片，并在释放时关闭窗口、解绑全部订阅。
 /// </summary>
-internal sealed class AvaloniaReminderNotifier : IReminderNotifier
+internal sealed class AwAuiReminderNotifier : IReminderNotifier
 {
     private readonly TodoStore _store;
     private readonly TimeProvider _timeProvider;
@@ -16,10 +16,10 @@ internal sealed class AvaloniaReminderNotifier : IReminderNotifier
     private readonly IUiDispatcher _dispatcher;
     private readonly CancellationToken _lifetimeToken;
     private readonly Dictionary<ReminderCardKey, Entry> _entries = new();
-    private ReminderWindow? _window;
+    private IReminderWindowHandle? _window;
     private int _disposed;
 
-    public AvaloniaReminderNotifier(
+    public AwAuiReminderNotifier(
         IPluginContext context,
         TodoStore store,
         TimeProvider timeProvider,
@@ -35,7 +35,8 @@ internal sealed class AvaloniaReminderNotifier : IReminderNotifier
     }
 
     /// <summary>当前提醒窗口；探针通过它断言窗口数量、卡片与按钮结果。</summary>
-    internal ReminderWindow? ActiveWindow => Volatile.Read(ref _window);
+    internal IReminderWindowHandle? ActiveWindow => Volatile.Read(ref _window);
+    internal Func<ReminderWindowCallbacks, IReminderWindowHandle>? WindowFactory { get; set; }
 
     internal int EntryCount => _entries.Count;
 
@@ -161,12 +162,9 @@ internal sealed class AvaloniaReminderNotifier : IReminderNotifier
 
     private void CreateWindowOnUi()
     {
-        var window = new ReminderWindow(
-            new TodoPalette(),
-            _timeProvider,
-            HandleCompleteAsync,
-            HandleSnoozeAsync,
-            HandleDismiss);
+        var callbacks = new ReminderWindowCallbacks(HandleCompleteAsync, HandleSnoozeAsync, HandleDismiss);
+        var window = WindowFactory?.Invoke(callbacks)
+            ?? new ReminderWindow(_timeProvider, callbacks.Complete, callbacks.Snooze, callbacks.Dismiss);
         window.Closed += OnWindowClosed;
         _window = window;
     }
