@@ -1,0 +1,21 @@
+/* Text input, long capture indicator and long capture masks. */
+.ti-root { width: 100%; height: 100%; padding: 16px; box-sizing: border-box; background-color: var(--xt-bg); color: var(--xt-ink); display: flex; flex-direction: column; gap: 12px; font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+.ti-input { height: 34px; min-height: 34px; border: 1px solid var(--xt-line); border-radius: 6px; background-color: var(--xt-card); color: var(--xt-ink); padding: 4px 10px; font-size: 13px; box-sizing: border-box; }
+.ti-actions { display: flex; flex-direction: row; justify-content: flex-end; gap: 8px; }
+.ti-btn { height: 32px; min-height: 32px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--xt-line); background-color: var(--xt-card); color: var(--xt-ink); display: flex; flex-direction: row; align-items: center; gap: 6px; cursor: pointer; box-sizing: border-box; }
+.ti-btn-accent { background-color: var(--xt-accent); border-color: var(--xt-accent); color: #ffffff; }
+.ti-btn-text { font-size: 13px; color: inherit; }
+.ti-glyph { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 14px; color: inherit; }
+
+.lc-indicator-root { width: 340px; height: 112px; padding: 10px 12px; border-radius: 10px; background-color: #202026; border: 1px solid #3d3d48; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; }
+.lc-status { font-size: 12px; line-height: 18px; color: #ffffff; white-space: normal; }
+.lc-status.is-warning { color: #ffd700; }
+.lc-indicator-actions { display: flex; flex-direction: row; justify-content: flex-end; gap: 8px; }
+.lc-btn { height: 30px; min-height: 30px; padding: 4px 10px; border: 0; border-radius: 6px; background-color: transparent; color: #ffffff; cursor: pointer; display: flex; flex-direction: row; align-items: center; gap: 6px; box-sizing: border-box; }
+.lc-finish-btn { background-color: var(--xt-accent); color: #ffffff; }
+.lc-finish-btn:disabled { opacity: 0.45; cursor: default; }
+.lc-btn-text { font-size: 12px; color: inherit; }
+.lc-glyph { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 13px; color: inherit; }
+
+.lc-mask-root { width: 100%; height: 100%; background-color: transparent; }
+.lc-mask-canvas { width: 100%; height: 100%; }

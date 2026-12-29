@@ -1,0 +1,10 @@
+@using System.Globalization
+@using AwAUI
+@using AwAUI.Controls
+@using global::Screenshot.Localization
+@using global::Screenshot.Capture
+@using global::Screenshot.Ocr
+@using global::Screenshot.Services
+@using global::Screenshot.Translation
+@using global::Screenshot.Views
+@using XTools.Contracts

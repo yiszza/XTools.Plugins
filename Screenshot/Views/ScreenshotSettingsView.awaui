@@ -1,0 +1,94 @@
+<AwAUI.UI.Div class="sp-root" OnKeyDownCapture="OnRootKeyDown">
+    @if (_modelDialog.NoticeVisible)
+    {
+        <text class="sp-model-notice">@_modelDialog.NoticeText</text>
+    }
+    <div class="@ContentClass">
+        <div class="sp-scroll">
+            <div class="sp-scroll-content">
+                <div class="sp-card">
+                    <div class="sp-field-row">
+                        <div class="sp-label-wrap"><AwAUI.UI.Svg Document="@SettingsIcons.Folder" Width="20" Height="20" Class="sp-setting-icon" /><text class="sp-label">@Strings.view_screenshot_settings_layout_screenshot_save_folder.CurrentValue</text></div>
+                        <AwAUI.UI.Input Class="sp-input sp-save-directory-input" Value="@_pathText" Placeholder="@Strings.view_screenshot_settings_layout_leave_empty_use_default_folder.CurrentValue" OnInput="OnPathInput" OnBlur="OnPathBlur" />
+                    </div>
+                    <div class="sp-field-row">
+                        <div class="sp-label-wrap"><AwAUI.UI.Svg Document="@SettingsIcons.Ocr" Width="20" Height="20" Class="sp-setting-icon" /><text class="sp-label">@Strings.view_screenshot_settings_layout_ocr_model.CurrentValue</text></div>
+                        <div class="sp-combo sp-model-combo"><ComboBox ItemsSource="@_modelLabels" SelectedIndex="@_modelIndex" SelectedIndexChanged="OnModelSelected" /></div>
+                    </div>
+                    <div class="sp-field-row">
+                        <div class="sp-label-wrap"><AwAUI.UI.Svg Document="@SettingsIcons.Globe" Width="20" Height="20" Class="sp-setting-icon" /><text class="sp-label">@Strings.view_screenshot_settings_layout_default_target_language.CurrentValue</text></div>
+                        <div class="sp-combo sp-target-combo"><ComboBox ItemsSource="@_targetLabels" SelectedIndex="@_targetIndex" SelectedIndexChanged="OnTargetSelected" /></div>
+                    </div>
+                </div>
+
+                <div class="sp-card sp-providers-card">
+                    <div class="sp-providers-head">
+                        <text class="sp-section-title">@Strings.view_screenshot_settings_layout_translation_providers.CurrentValue</text>
+                        <div class="sp-head-actions">
+                            <AwAUI.UI.Button Class="sp-icon-btn sp-select-all-btn" AriaLabel="@Strings.view_screenshot_settings_layout_select_all.CurrentValue" OnClick="OnSelectAllClick">
+                                <AwAUI.UI.Svg Document="@SettingsIcons.SelectAll" Width="20" Height="20" Class="sp-setting-icon" />
+                            </AwAUI.UI.Button>
+                            <AwAUI.UI.Button Class="sp-icon-btn sp-select-none-btn" AriaLabel="@Strings.view_screenshot_settings_layout_select_none.CurrentValue" OnClick="OnSelectNoneClick">
+                                <AwAUI.UI.Svg Document="@SettingsIcons.SelectNone" Width="20" Height="20" Class="sp-setting-icon" />
+                            </AwAUI.UI.Button>
+                        </div>
+                    </div>
+                    <text class="sp-hint">@Strings.view_screenshot_settings_layout_only_checked_providers_used_first_one.CurrentValue</text>
+                    <div class="sp-provider-list">
+                        @foreach (var row in _rows)
+                        {
+                            <div @key="row.ProviderId" class="@row.RowClass">
+                                <div class="sp-provider-left">
+                                    <AwAUI.Controls.CheckBox IsChecked="@row.IsEnabled" IsCheckedChanged="v => OnProviderChanged(row.ProviderId, v)" AriaLabel="@row.DisplayName" />
+                                    <text class="sp-provider-name">@row.DisplayName</text>
+                                </div>
+                                <div class="sp-move-actions">
+                                    @if (row.CanMoveToTop)
+                                    {
+                                        <AwAUI.UI.Button Class="sp-move-btn" AriaLabel="@row.MoveToTopName" OnClick="e => MoveProviderTo(row.ProviderId, 0)"><AwAUI.UI.Svg Document="@SettingsIcons.MoveTop" Width="20" Height="20" Class="sp-move-icon" /></AwAUI.UI.Button>
+                                    }
+                                    @if (row.CanMoveUp)
+                                    {
+                                        <AwAUI.UI.Button Class="sp-move-btn" AriaLabel="@row.MoveUpName" OnClick="e => MoveProviderOffset(row.ProviderId, -1)"><AwAUI.UI.Svg Document="@SettingsIcons.MoveUp" Width="20" Height="20" Class="sp-move-icon" /></AwAUI.UI.Button>
+                                    }
+                                    @if (row.CanMoveDown)
+                                    {
+                                        <AwAUI.UI.Button Class="sp-move-btn" AriaLabel="@row.MoveDownName" OnClick="e => MoveProviderOffset(row.ProviderId, 1)"><AwAUI.UI.Svg Document="@SettingsIcons.MoveDown" Width="20" Height="20" Class="sp-move-icon" /></AwAUI.UI.Button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+        <text class="@StatusClass">@_statusText</text>
+    </div>
+
+    @if (_modelDialog.Visible)
+    {
+        <AwAUI.UI.Div Class="md-backdrop" OnKeyDownCapture="OnModelDialogKeyDown">
+            <div class="md-card">
+                <text class="md-title">@_modelDialog.DialogTitle</text>
+                @if (_modelDialog.MessageVisible)
+                {
+                    <text class="md-message">@_modelDialog.DialogMessage</text>
+                }
+                @if (_modelDialog.ProgressVisible)
+                {
+                    <div class="md-progress-row">
+                        <AwAUI.UI.DrawingSurface Class="md-progress-bar" Draw="OnDrawProgress" />
+                        <text class="md-percent">@_modelDialog.PercentText</text>
+                    </div>
+                }
+                <div class="md-actions">
+                    <AwAUI.UI.Button Class="md-btn md-cancel-btn" Disabled="@(!_modelDialog.CancelEnabled)" OnClick="OnModelCancelClick"><text class="md-btn-text">@Strings.view_annotation_toolbar_cancel.CurrentValue</text></AwAUI.UI.Button>
+                    @if (_modelDialog.ConfirmVisible)
+                    {
+                        <AwAUI.UI.Button Class="md-btn md-btn-accent md-confirm-btn" OnClick="OnModelConfirmClick"><text class="md-btn-text">@_modelDialog.ConfirmText</text></AwAUI.UI.Button>
+                    }
+                </div>
+            </div>
+        </AwAUI.UI.Div>
+    }
+</AwAUI.UI.Div>

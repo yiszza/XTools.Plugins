@@ -1,7 +1,5 @@
 using Screenshot.Localization;
 using System.Drawing;
-using Avalonia;
-using Avalonia.Controls;
 using XTools.Contracts;
 using Screenshot.Capture;
 using Screenshot.Ocr;
@@ -55,7 +53,7 @@ internal sealed class ScreenshotService : IAsyncDisposable
     private readonly TranslationPool _translations;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly List<Window> _windows = [];
+    private readonly List<IScreenshotWindow> _windows = [];
     private IUiDispatcher? _dispatcher;
 
     public ScreenshotService(IPluginContext context, OcrEngine ocr, TranslationPool translations)
@@ -410,7 +408,7 @@ internal sealed class ScreenshotService : IAsyncDisposable
 
         // 用选区外围的四条蒙版保持遮罩可见，选区内部不覆盖任何窗口，页面可见并能正常滚动。
         // Keep the mask visible as four strips around the selection; nothing covers the selection itself so the page stays visible and scrollable.
-        var maskWindows = new List<Window>(4);
+        var maskWindows = new List<IScreenshotWindow>(4);
         await dispatcher.InvokeAsync(() =>
         {
             try
@@ -471,7 +469,7 @@ internal sealed class ScreenshotService : IAsyncDisposable
         }
     }
 
-    private async Task CloseWindowsAsync(IUiDispatcher dispatcher, List<Window> windows)
+    private async Task CloseWindowsAsync(IUiDispatcher dispatcher, List<IScreenshotWindow> windows)
     {
         if (windows.Count == 0)
         {
@@ -579,7 +577,7 @@ internal sealed class ScreenshotService : IAsyncDisposable
         }
     }
 
-    private async Task CloseWindowAsync(IUiDispatcher dispatcher, Window? window)
+    private async Task CloseWindowAsync(IUiDispatcher dispatcher, IScreenshotWindow? window)
     {
         if (window is null)
         {
@@ -751,7 +749,7 @@ internal sealed class ScreenshotService : IAsyncDisposable
             monitor.Bounds.X + (int)Math.Round(xDip * scale),
             monitor.Bounds.Y + (int)Math.Round(yDip * scale));
 
-    private void TrackWindow(Window window)
+    private void TrackWindow(IScreenshotWindow window)
     {
         lock (_windows)
         {
@@ -759,7 +757,7 @@ internal sealed class ScreenshotService : IAsyncDisposable
         }
     }
 
-    private void UntrackWindow(Window window)
+    private void UntrackWindow(IScreenshotWindow window)
     {
         lock (_windows)
         {
@@ -777,7 +775,7 @@ internal sealed class ScreenshotService : IAsyncDisposable
         {
         }
 
-        Window[] windows;
+        IScreenshotWindow[] windows;
         lock (_windows)
         {
             windows = _windows.ToArray();

@@ -1,0 +1,8 @@
+<AwAUI.UI.Div class="ma-root" OnKeyDownCapture="OnKeyDown">
+    <div class="ma-canvas-host">
+        <AnnotationCanvasView Editor="@Editor" />
+    </div>
+    <div class="ma-toolbar-host">
+        <AnnotationToolbarView Model="@Toolbar" />
+    </div>
+</AwAUI.UI.Div>

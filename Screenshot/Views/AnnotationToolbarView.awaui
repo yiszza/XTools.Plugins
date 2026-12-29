@@ -1,0 +1,43 @@
+<AwAUI.UI.Div class="at-stack">
+    <div class="at-surface">
+        <div class="at-group">
+            @foreach (var item in Model.ToolItems)
+            {
+                <AwAUI.UI.Button @key="item.Tool.ToString()" Class="@item.ButtonClass" AriaLabel="@item.Label" OnClick="e => Model.SelectTool(item.Tool)">
+                    <AwAUI.UI.Svg Document="@ToolbarIcons.Get(item.IconName)" Width="20" Height="20" Class="at-tool-icon" />
+                </AwAUI.UI.Button>
+            }
+        </div>
+        <div class="at-sep"></div>
+        <div class="at-group">
+            @foreach (var swatch in Model.ColorItems)
+            {
+                <AwAUI.UI.Button @key="@($"swatch-{swatch.Color.R}-{swatch.Color.G}-{swatch.Color.B}")" Class="@(swatch.Selected ? "at-color-btn is-selected" : "at-color-btn")" AriaLabel="Color" OnClick="e => Model.SelectColor(swatch.Color)">
+                    <AwAUI.UI.DrawingSurface Class="at-color-canvas" Draw="ctx => DrawSwatch(ctx, swatch.Color)" />
+                </AwAUI.UI.Button>
+            }
+        </div>
+        <div class="at-sep"></div>
+        <div class="at-thickness"><AwAUI.Controls.Slider Minimum="1" Maximum="10" Value="@Model.CurrentThickness" ValueChanged="OnThicknessChanged" AriaLabel="Thickness" /></div>
+        <div class="at-sep"></div>
+        <div class="at-group">
+            <AwAUI.UI.Button Class="at-tool-btn" AriaLabel="@Strings.view_annotation_toolbar_undo.CurrentValue" OnClick="e => Model.RequestUndo()"><text class="at-glyph">&#xE7A7;</text></AwAUI.UI.Button>
+            <AwAUI.UI.Button Class="at-tool-btn" AriaLabel="@Strings.view_annotation_toolbar_clear_annotations.CurrentValue" OnClick="e => Model.RequestClear()"><text class="at-glyph">&#xE894;</text></AwAUI.UI.Button>
+        </div>
+        @if (Model.IsLongShotVisible)
+        {
+            <div class="at-sep"></div>
+            <AwAUI.UI.Button Class="at-tool-btn at-longshot-btn" AriaLabel="@Strings.view_annotation_toolbar_scrolling_screenshot.CurrentValue" OnClick="e => Model.RequestLongShot()"><text class="at-longshot-text">@Strings.view_annotation_toolbar_scrolling_screenshot.CurrentValue</text></AwAUI.UI.Button>
+        }
+        <div class="at-sep"></div>
+        <div class="at-group">
+            <AwAUI.UI.Button Class="at-tool-btn at-save-btn" AriaLabel="@Strings.view_annotation_toolbar_save.CurrentValue" OnClick="e => Model.RequestSave()"><text class="at-glyph">&#xE74E;</text></AwAUI.UI.Button>
+            <AwAUI.UI.Button Class="at-tool-btn" AriaLabel="@Strings.view_annotation_toolbar_cancel.CurrentValue" OnClick="e => Model.RequestCancel()"><text class="at-glyph">&#xE711;</text></AwAUI.UI.Button>
+            <AwAUI.UI.Button Class="at-tool-btn is-selected" AriaLabel="@Strings.view_annotation_toolbar_confirm.CurrentValue" OnClick="e => Model.RequestConfirm()"><text class="at-glyph">&#xE73E;</text></AwAUI.UI.Button>
+        </div>
+    </div>
+    @if (Model.Message.Length > 0)
+    {
+        <text class="at-message">@Model.Message</text>
+    }
+</AwAUI.UI.Div>

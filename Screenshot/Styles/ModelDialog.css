@@ -1,0 +1,13 @@
+/* Shared OCR model download dialog — used by settings, OCR and translate panels */
+.md-backdrop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.md-card { width: 380px; max-width: 90%; padding: 18px 22px; border-radius: 12px; background-color: var(--xt-card); border: 1px solid var(--xt-line); box-shadow: 0 6px 20px rgba(0,0,0,0.22); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
+.md-title { font-size: 17px; font-weight: 600; color: var(--xt-ink); white-space: normal; }
+.md-message { font-size: 13px; line-height: 19px; color: var(--xt-secondary); white-space: normal; }
+.md-progress-row { display: flex; flex-direction: row; align-items: center; gap: 12px; }
+.md-progress-bar { flex: 1; height: 6px; }
+.md-percent { font-size: 12px; color: var(--xt-ink); min-width: 34px; text-align: right; }
+.md-actions { display: flex; flex-direction: row; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.md-btn { height: 32px; min-height: 32px; padding: 4px 14px; border: 1px solid var(--xt-line); border-radius: 6px; background-color: var(--xt-card); color: var(--xt-ink); cursor: pointer; box-sizing: border-box; }
+.md-btn:disabled { opacity: 0.45; cursor: default; }
+.md-btn-accent { background-color: var(--xt-accent); border-color: var(--xt-accent); color: var(--xt-accent-text); }
+.md-btn-text { font-size: 13px; color: inherit; white-space: nowrap; }

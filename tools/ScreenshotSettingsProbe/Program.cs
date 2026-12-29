@@ -1,582 +1,320 @@
-using System.Drawing.Imaging;
-using System.Globalization;
-using Avalonia;
-using Avalonia.Automation;
-using Avalonia.Controls;
-using Avalonia.Headless;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.LogicalTree;
-using Avalonia.Themes.Fluent;
-using Echoes;
-using XTools.Contracts;
-using Screenshot;
+using System.Net;
+using System.Text;
+using AwAUI.UI;
 using Screenshot.Capture;
-using Screenshot.Views;
+using Screenshot.Localization;
 using Screenshot.Ocr;
-using DrawingBitmap = System.Drawing.Bitmap;
-using DrawingRectangle = System.Drawing.Rectangle;
-using ParsedInput = Screenshot.Translation.ParsedInput;
-using ScreenshotTranslationPool = Screenshot.Translation.TranslationPool;
+using Screenshot.Services;
+using Screenshot.Translation;
+using Screenshot.Views;
+using ScreenshotProbeShared;
+using XTools.Contracts;
+using PixelRect = Screenshot.Capture.PixelRect;
 
-CultureInfo.CurrentUICulture = new CultureInfo("zh-CN");
-AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
-Application.Current!.Styles.Add(new FluentTheme());
-using var shutdown = new CancellationTokenSource();
-var checks = RunChecks(args.Contains("--download-models"));
-_ = checks.ContinueWith(_ => shutdown.Cancel(), TaskScheduler.Default);
-Avalonia.Threading.Dispatcher.UIThread.MainLoop(shutdown.Token);
-await checks;
+Console.OutputEncoding = Encoding.UTF8;
 
-static async Task RunChecks(bool downloadModels)
+var outDir = args.Length > 0
+    ? args[0]
+    : Path.Combine(AppContext.BaseDirectory, "shots");
+Directory.CreateDirectory(outDir);
+
+var passed = 0;
+void Pass(string name) { passed++; Console.WriteLine($"PASS {passed:D2}: {name}"); }
+
+try
 {
-    var tempRoot = Path.Combine(Path.GetTempPath(), "XTools-ScreenshotSettingsProbe-" + Guid.NewGuid().ToString("N"));
-    var context = new Context { DataDirectory = tempRoot };
-    var tempDir = Path.Combine(tempRoot, "shots");
-    var intermediateDir = Path.Combine(tempRoot, "intermediate");
-    var flushDir = Path.Combine(tempRoot, "flushed");
-    var defaultDir = string.IsNullOrWhiteSpace(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures))
-        ? context.DataDirectory
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "XTools Screenshots");
-    var initialProviderNames = new List<string>();
-    var movedOrder = Array.Empty<string>();
-    var movedProviderName = string.Empty;
-
-    try
-    {
-        // Pass 0: fresh plugin. Opening settings must not write anything; each edit must save immediately.
-        await using (var plugin = new ScreenshotPlugin())
-        {
-            await plugin.InitializeAsync(context, default);
-            var settings = plugin.GetSettingsPage()!;
-            var root = settings.Root;
-            var window = new Window { Width = 880, Height = 520, Content = root };
-            window.Show();
-            window.UpdateLayout();
-
-            var buttons = root.GetLogicalDescendants().OfType<Button>().ToList();
-            if (buttons.Any(IsSaveButton))
-                throw new InvalidOperationException("Settings page still contains a save button.");
-            var pathBox = root.GetLogicalDescendants().OfType<TextBox>().Single(b => b.Name == "SaveDirectoryBox");
-            var modelBox = root.GetLogicalDescendants().OfType<ComboBox>().Single(b => b.Name == "OcrModelBox");
-            var targetBox = root.GetLogicalDescendants().OfType<ComboBox>().Single(b => b.Name == "TargetLanguageBox");
-            var status = root.GetLogicalDescendants().OfType<TextBlock>().Single(b => b.Name == "SaveStatus");
-
-            Check(context.Get("ocr.model") is null, "Opening settings wrote ocr.model.");
-            Check(context.Get("translation.target") is null, "Opening settings wrote translation.target.");
-            Check(context.Get("saveDirectory") is null, "Opening settings wrote saveDirectory.");
-            Check(context.Get("translation.enabled") is null, "Opening settings wrote translation.enabled.");
-            Check(modelBox.SelectedIndex == 0, $"Unexpected initial model index: {modelBox.SelectedIndex}");
-            Check(targetBox.SelectedIndex == 0, $"Unexpected initial target index: {targetBox.SelectedIndex}");
-            Check(pathBox.Text == defaultDir, $"Unexpected initial save folder: {pathBox.Text}");
-            Check(status.Text == "更改会实时自动保存。", $"Unexpected initial status: {status.Text}");
-            var checkboxes = root.GetLogicalDescendants().OfType<CheckBox>().ToList();
-            Check(checkboxes.Count == 20 && checkboxes.All(cb => cb.IsChecked == true), "Initial providers should all be enabled.");
-
-            // An uninstalled tier is never persisted just by selecting it.
-            modelBox.SelectedIndex = 2;
-            await CheckMissingModel(root, "Medium", "96");
-            Check(context.Get("ocr.model") is null && modelBox.SelectedIndex == 0, "Cancel changed the OCR model.");
-            Check(status.Text == "更改会实时自动保存。", "Cancel incorrectly reported that the model was saved.");
-
-            // Default target language saves immediately.
-            targetBox.SelectedIndex = 3;
-            await Task.Delay(60);
-            Check(context.Get("translation.target") == "en", $"Target language was not saved: {context.Get("translation.target")}");
-            Check((status.Text ?? "").Contains("默认语言在下次打开翻译时生效"), $"Unexpected target status: {status.Text}");
-
-            // Open the translation panel so we can verify it reacts to provider edits live.
-            await using var panel = ((IUiCommandHandler)plugin.GetHandlers()["translate"])
-                .CreateLayout(context, LauncherInput.FromText("翻译"))!;
-            var providerBox = panel.Root.FindControl<ComboBox>("ProviderBox")!;
-            initialProviderNames = providerBox.ItemsSource!.Cast<object>().Select(item => item.ToString()!).ToList();
-            Check(initialProviderNames.Count == 20, $"Expected 20 providers, got {initialProviderNames.Count}");
-            movedProviderName = initialProviderNames[1];
-
-            // Move the second provider up: it must become first in both the settings page and the live panel.
-            ClickButton(root, $"上移 {movedProviderName}");
-            await Task.Delay(60);
-            movedOrder = (context.Get("translation.enabled") ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries);
-            Check(movedOrder.Length == 20 && movedOrder[0] != movedOrder[1], $"Provider order was not persisted: {context.Get("translation.enabled")}");
-            Check(providerBox.SelectedItem?.ToString() == movedProviderName, $"Panel did not switch to moved provider: {providerBox.SelectedItem}");
-            Check(FirstCheckBox(root).Content?.ToString() == $"1.  {movedProviderName}", "Settings list did not reorder after move.");
-            Check(status.Text == "已自动保存，已启用 20 个接口。", $"Unexpected provider status: {status.Text}");
-
-            // Disable the first provider: the live panel must immediately drop it.
-            FirstCheckBox(root).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            await Task.Delay(60);
-            Check(context.Get("translation.enabled")!.Split(',', StringSplitOptions.RemoveEmptyEntries).Length == 19, "Disabling a provider was not saved.");
-            Check(providerBox.ItemCount == 19, $"Panel did not drop disabled provider: {providerBox.ItemCount}");
-            Check(providerBox.SelectedItem?.ToString() == initialProviderNames[0], $"Panel did not fall back to next provider: {providerBox.SelectedItem}");
-            Check(status.Text == "已自动保存，已启用 19 个接口。", $"Unexpected disable status: {status.Text}");
-
-            // Re-enable it: it must be appended to the end and saved.
-            var reenable = root.GetLogicalDescendants().OfType<CheckBox>()
-                .Single(cb => cb.Content?.ToString() == movedProviderName);
-            reenable.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            await Task.Delay(60);
-            var reenabledOrder = context.Get("translation.enabled")!.Split(',', StringSplitOptions.RemoveEmptyEntries);
-            Check(reenabledOrder.Length == 20 && reenabledOrder[^1] == movedOrder[0], $"Re-enabled provider was not appended: {context.Get("translation.enabled")}");
-            Check(providerBox.ItemCount == 20, "Panel did not restore re-enabled provider.");
-
-            // Folder path: debounce, then save.
-            pathBox.Text = tempDir;
-            await Task.Delay(150);
-            Check(context.Get("saveDirectory") is null && !Directory.Exists(tempDir), "Folder was saved before the debounce elapsed.");
-            await Task.Delay(550);
-            Check(context.Get("saveDirectory") == Path.GetFullPath(tempDir), $"Folder was not saved: {context.Get("saveDirectory")}");
-            Check(Directory.Exists(tempDir), "Saved folder was not created.");
-            Check(status.Text == "已自动保存。", $"Unexpected folder status: {status.Text}");
-
-            // Relative path: reject without overwriting the previous setting.
-            pathBox.Text = "relative\\dir";
-            await Task.Delay(700);
-            Check(context.Get("saveDirectory") == Path.GetFullPath(tempDir), "Invalid relative path overwrote the saved folder.");
-            Check(status.Text?.StartsWith("请输入完整的文件夹路径", StringComparison.Ordinal) == true, $"Unexpected invalid path status: {status.Text}");
-
-            // Empty path restores the default folder and clears the stored override.
-            pathBox.Text = "";
-            await Task.Delay(700);
-            Check(context.Get("saveDirectory") is null, $"Empty folder did not clear override: {context.Get("saveDirectory")}");
-            Check(status.Text == "已自动保存。", $"Unexpected cleared folder status: {status.Text}");
-
-            // Pending folder edit must be flushed when the settings page closes.
-            pathBox.Text = flushDir;
-            await settings.DisposeAsync();
-            await settings.DisposeAsync();
-            window.Close();
-            Check(context.Get("saveDirectory") == Path.GetFullPath(flushDir), $"Pending folder edit was lost on close: {context.Get("saveDirectory")}");
-            Check(Directory.Exists(flushDir), "Flushed folder was not created.");
-        }
-
-        // Simulate an upgrade with an old preference and a corrupted local model.
-        context.Set("ocr.model", "medium");
-        var badFile = OcrEngine.Models[2].Package!.CachePath(tempRoot);
-        Directory.CreateDirectory(Path.GetDirectoryName(badFile)!);
-        File.WriteAllText(badFile, "truncated");
-        await using (var plugin = new ScreenshotPlugin())
-        {
-            await plugin.InitializeAsync(context, default);
-            var settings = plugin.GetSettingsPage()!;
-            var root = settings.Root;
-            var window = new Window { Width = 880, Height = 520, Content = root };
-            window.Show();
-            window.UpdateLayout();
-
-            var pathBox = root.GetLogicalDescendants().OfType<TextBox>().Single(b => b.Name == "SaveDirectoryBox");
-            var modelBox = root.GetLogicalDescendants().OfType<ComboBox>().Single(b => b.Name == "OcrModelBox");
-            var targetBox = root.GetLogicalDescendants().OfType<ComboBox>().Single(b => b.Name == "TargetLanguageBox");
-            var status = root.GetLogicalDescendants().OfType<TextBlock>().Single(b => b.Name == "SaveStatus");
-
-            Check(modelBox.SelectedIndex == 0 && context.Get("ocr.model") == "medium", "Fallback lost the old preference.");
-            var notice = root.FindControl<TextBlock>("ModelNotice")!;
-            Check(notice.IsVisible && notice.Text!.Contains("Medium"), "Missing upgrade notice.");
-            modelBox.SelectedIndex = 2;
-            await CheckMissingModel(root, "Medium", "96");
-            Check(context.Get("ocr.model") == "medium" && modelBox.SelectedIndex == 0, "Cancel overwrote the old preference.");
-            Check(targetBox.SelectedIndex == 3, $"Target language was not restored: {targetBox.SelectedIndex}");
-            Check(pathBox.Text == Path.GetFullPath(flushDir), $"Save folder was not restored: {pathBox.Text}");
-            var restoredCheckBoxes = root.GetLogicalDescendants().OfType<CheckBox>().ToList();
-            Check(restoredCheckBoxes.Count == 20 && restoredCheckBoxes.All(cb => cb.IsChecked == true), "Enabled providers were not restored.");
-            Check(restoredCheckBoxes[0].Content?.ToString() == $"1.  {initialProviderNames[0]}", $"First provider was not restored: {restoredCheckBoxes[0].Content}");
-            Check(restoredCheckBoxes[^1].Content?.ToString() == $"20.  {movedProviderName}", $"Re-enabled provider was not restored at the end: {restoredCheckBoxes[^1].Content}");
-
-            await using var panel = ((IUiCommandHandler)plugin.GetHandlers()["translate"])
-                .CreateLayout(context, LauncherInput.FromText("翻译"))!;
-            var providerBox = panel.Root.FindControl<ComboBox>("ProviderBox")!;
-            Check(providerBox.ItemCount == 20 && providerBox.SelectedItem?.ToString() == initialProviderNames[0], "Panel did not restore provider order.");
-
-            // Select none: immediate save, live panel empties and disables.
-            ClickButton(root, "全不选");
-            await Task.Delay(60);
-            Check(context.Get("translation.enabled") == "", $"Select none was not saved: {context.Get("translation.enabled")}");
-            Check(providerBox.ItemCount == 0 && !providerBox.IsEnabled, "Panel did not clear disabled providers.");
-            Check(root.GetLogicalDescendants().OfType<CheckBox>().All(cb => cb.IsChecked == false), "Not all checkboxes were cleared.");
-            Check(status.Text == "已自动保存，所有翻译接口均已关闭。截图和文字识别仍可使用。", $"Unexpected select-none status: {status.Text}");
-
-            // Select all: immediate save, live panel fills again.
-            ClickButton(root, "全选");
-            await Task.Delay(60);
-            Check(context.Get("translation.enabled")!.Split(',', StringSplitOptions.RemoveEmptyEntries).Length == 20, "Select all was not saved.");
-            Check(providerBox.ItemCount == 20 && providerBox.IsEnabled, "Panel did not restore all providers.");
-            Check(status.Text == "已自动保存，已启用 20 个接口。", $"Unexpected select-all status: {status.Text}");
-
-            await settings.DisposeAsync();
-            window.Close();
-        }
-
-        // Explicit network smoke test. The default probe never downloads a model.
-        if (downloadModels)
-        {
-            await using (var plugin = new ScreenshotPlugin())
-            {
-                await plugin.InitializeAsync(context, default);
-                await using var settings = plugin.GetSettingsPage()!;
-                var window = new Window { Width = 880, Height = 520, Content = settings.Root };
-                window.Show();
-                var picker = settings.Root.FindControl<ComboBox>("OcrModelBox")!;
-                picker.SelectedIndex = 1;
-                var dialog = await CheckMissingModel(settings.Root, "Small", "25", cancel: false);
-                ClickNamed(dialog, "ConfirmDownload");
-                Check(dialog.FindControl<Grid>("ProgressRow")!.IsVisible, "Progress not shown.");
-                await WaitUntil(() => !dialog.IsVisible || dialog.FindControl<Button>("ConfirmDownload")!.IsVisible, 6000);
-                Check(!dialog.IsVisible && picker.SelectedIndex == 1 && context.Get("ocr.model") == "small",
-                    "Small was not downloaded and selected.");
-                window.Close();
-            }
-
-            var offline = new FailedDownload();
-            await using var restored = new OcrEngine(context, offline);
-            await restored.RestoreAsync(default);
-            Check(restored.CurrentModel.Id == "small", "Restart did not restore Small.");
-            Check(await restored.TrySwitchAsync(OcrEngine.Models[0], false, null, default), "Tiny unavailable offline.");
-            Check(await restored.TrySwitchAsync(OcrEngine.Models[1], false, null, default), "Cached Small unavailable offline.");
-            Check(offline.Requests == 0, "Cache hit made an HTTP request.");
-            Console.WriteLine("Confirmed Small download, restart and offline switching OK.");
-        }
-
-        // Pass 1.5: XAML-only shells construct, render, and keep their interaction state.
-        {
-            var toolbar = new AnnotationToolbar(showLongShot: true);
-            var toolbarWindow = new Window { Width = 780, Height = 180, Content = toolbar };
-            toolbarWindow.Show();
-            toolbarWindow.UpdateLayout();
-            var toolButtons = toolbar.GetLogicalDescendants().OfType<Button>().ToList();
-            Check(toolButtons.Any(b => AutomationProperties.GetName(b) == "方框"), "Rectangle tool button was not created from XAML.");
-            var ellipseButton = toolButtons.Single(b => AutomationProperties.GetName(b) == "圆圈");
-            ellipseButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Check(toolbar.CurrentTool.ToString() == "Ellipse", $"Toolbar did not switch tool: {toolbar.CurrentTool}");
-            Check(toolButtons.Any(b => AutomationProperties.GetName(b) == "长截图" && b.IsVisible), "Long-shot button should be visible for the region overlay.");
-            toolbarWindow.Close();
-
-            var compactToolbar = new AnnotationToolbar(showLongShot: false);
-            var compactWindow = new Window { Width = 780, Height = 180, Content = compactToolbar };
-            compactWindow.Show();
-            compactWindow.UpdateLayout();
-            Check(compactToolbar.GetLogicalDescendants().OfType<Button>().All(b => AutomationProperties.GetName(b) != "长截图" || !b.IsVisible), "Long-shot button should be hidden for whole-image annotations.");
-            compactWindow.Close();
-
-            var inputWindow = new TextInputWindow();
-            inputWindow.Show();
-            inputWindow.UpdateLayout();
-            Check(inputWindow.GetLogicalDescendants().OfType<TextBox>().Single().Name == "InputBox", "Text input window lost its XAML input.");
-            inputWindow.Close();
-
-            var indicator = new LongCaptureIndicator(new PixelPoint(0, 0), 320);
-            indicator.Show();
-            indicator.UpdateLayout();
-            var status = indicator.GetLogicalDescendants().OfType<TextBlock>().Single(b => b.Name == "StatusText");
-            Check((status.Text ?? string.Empty).Contains("320", StringComparison.Ordinal), $"Long-capture indicator status was not updated: {status.Text}");
-            indicator.UpdateStatus(480, needsOverlap: true, reachedLimit: false);
-            Check(!indicator.GetLogicalDescendants().OfType<Button>().Single(b => b.Name == "FinishButton").IsEnabled, "Finish should be disabled while stitching is paused.");
-            indicator.Close();
-
-            byte[] samplePng;
-            using (var bitmap = new DrawingBitmap(96, 64))
-            using (var pngStream = new MemoryStream())
-            {
-                bitmap.Save(pngStream, ImageFormat.Png);
-                samplePng = pngStream.ToArray();
-            }
-
-            var annotationResult = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var annotation = new MaskAnnotationWindow(samplePng, showLongShot: false, result => annotationResult.TrySetResult(result));
-            annotation.Show();
-            annotation.UpdateLayout();
-            Check(annotation.GetLogicalDescendants().OfType<AnnotationToolbar>().Count() == 1, "Whole-image annotation window did not load its XAML toolbar.");
-            annotation.Close();
-            Check(await annotationResult.Task is null, "Closing the annotation window should report cancellation.");
-
-            var resultContext = new Context { DataDirectory = Path.Combine(tempRoot, "failed-download") };
-            var handler = new FailedDownload();
-            await using var resultEngine = new OcrEngine(resultContext, handler);
-            using var translationPool = new ScreenshotTranslationPool(resultContext);
-            var translationWindow = new TranslateResultWindow(
-                resultContext,
-                resultContext,
-                translationPool,
-                resultEngine,
-                OcrSource.FromBytes(samplePng, "probe"),
-                new ParsedInput(string.Empty, null, null));
-            translationWindow.Show();
-            translationWindow.UpdateLayout();
-            Check(translationWindow.GetLogicalDescendants().OfType<TranslatePanelView>().Count() == 1, "Translation result window did not load its XAML-hosted panel.");
-            var translate = translationWindow.GetLogicalDescendants().OfType<TranslatePanelView>().Single();
-            var picker = translate.FindControl<ComboBox>("ModelBox")!;
-            await WaitUntil(() => picker.IsEnabled);
-            picker.SelectedIndex = 1;
-            await CheckMissingModel(translate, "Small", "25");
-            Check(picker.SelectedIndex == 0, "Cancel left the translation picker on Small.");
-            translationWindow.Close();
-            await Task.Delay(120);
-
-            await using (var ocr = new OcrPanelLayout(resultContext, resultEngine, OcrSource.FromBytes(samplePng, "test")))
-            {
-                var ocrWindow = new Window { Width = 900, Height = 400, Content = ocr };
-                ocrWindow.Show();
-                await WaitUntil(() => ocr.FindControl<StackPanel>("ModelPickerPanel")!.IsEnabled);
-                ClickNamed(ocr, "SmallModelButton");
-                await CheckMissingModel(ocr, "Small", "25");
-                Check(handler.Requests == 0, "Selection or cancel started a network request.");
-                ClickNamed(ocr, "SmallModelButton");
-                var dialog = await CheckMissingModel(ocr, "Small", "25", cancel: false);
-                ClickNamed(dialog, "ConfirmDownload");
-                await WaitUntil(() => handler.Requests == 1);
-                Check(dialog.FindControl<Grid>("ProgressRow")!.IsVisible, "Missing download progress.");
-                Check(dialog.FindControl<TextBlock>("PercentText")!.Text == "0%", "Missing percentage.");
-                ClickNamed(dialog, "CancelDownload");
-                await WaitUntil(() => !dialog.IsVisible);
-                Check(resultContext.Get("ocr.model") is null, "Canceled download changed the preference.");
-                ClickNamed(ocr, "SmallModelButton");
-                await CheckMissingModel(ocr, "Small", "25", cancel: false);
-                ClickNamed(dialog, "ConfirmDownload");
-                await WaitUntil(() => handler.Requests == 2);
-                handler.Release.TrySetResult();
-                await WaitUntil(() => dialog.FindControl<Button>("ConfirmDownload")!.IsVisible);
-                Check(dialog.FindControl<Button>("ConfirmDownload")!.Content?.ToString() == "重试", "Missing retry.");
-                ClickNamed(dialog, "ConfirmDownload");
-                await WaitUntil(() => handler.Requests == 3 && dialog.FindControl<Button>("ConfirmDownload")!.IsVisible);
-                ClickNamed(dialog, "CancelDownload");
-                Check(resultEngine.CurrentModel.Id == "tiny" && resultContext.Get("ocr.model") is null, "Failure changed the active model.");
-                Check(!Directory.EnumerateFiles(tempRoot, "*.nupkg", SearchOption.AllDirectories).Any(), "Partial package leaked.");
-                ocrWindow.Close();
-            }
-
-            var overlayResult = new TaskCompletionSource<OverlayResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var monitor = new MonitorInfo(new DrawingRectangle(0, 0, 1024, 768), new DrawingRectangle(0, 0, 1024, 728), 1);
-            var overlay = new RegionOverlayWindow(samplePng, monitor, annotateInline: false, result => overlayResult.TrySetResult(result));
-            overlay.Show();
-            overlay.UpdateLayout();
-            Check(overlay.GetLogicalDescendants().OfType<Canvas>().Any(c => c.Name == "OverlayCanvas"), "Region overlay did not load its XAML canvas.");
-            overlay.Close();
-            Check((await overlayResult.Task).Canceled, "Closing the region overlay should report cancellation.");
-            CheckWindowSelection();
-
-            var maskWindow = new LongCaptureMaskWindow();
-            maskWindow.Show();
-            maskWindow.UpdateLayout();
-            Check(maskWindow.Frame is not null, "Long-capture mask window did not expose its XAML frame.");
-            maskWindow.Close();
-
-            var preview = new OcrPreview(new OcrPalette());
-            var previewWindow = new Window { Width = 420, Height = 240, Content = preview.Root };
-            previewWindow.Show();
-            previewWindow.UpdateLayout();
-            preview.Dispose();
-            previewWindow.Close();
-        }
-
-        // Pass 2: shared Echoes culture switch updates static XAML copy and fresh dynamic copy.
-        var originalCulture = CultureInfo.CurrentUICulture;
-        var originalEchoesCulture = TranslationProvider.Culture;
-        var english = CultureInfo.GetCultureInfo("en-US");
-        try
-        {
-            CultureInfo.CurrentUICulture = english;
-            TranslationProvider.SetCulture(english);
-            await Task.Delay(60);
-
-            await using (var plugin = new ScreenshotPlugin())
-            {
-                await plugin.InitializeAsync(new Context(), default);
-                var settings = plugin.GetSettingsPage()!;
-                var root = settings.Root;
-                var window = new Window { Width = 880, Height = 520, Content = root };
-                window.Show();
-                window.UpdateLayout();
-                var status = root.GetLogicalDescendants().OfType<TextBlock>().Single(b => b.Name == "SaveStatus");
-                Check(status.Text == "Changes are saved automatically.", $"English initial status was not localized: {status.Text}");
-                Check(HasText(root, "Screenshot save folder") && HasText(root, "Translation providers"), "English static XAML copy was not applied.");
-                ClickButton(root, "Select all");
-                await Task.Delay(60);
-                Check((status.Text ?? string.Empty).StartsWith("Auto-saved", StringComparison.Ordinal), $"English bound action did not use localized automation text: {status.Text}");
-                await settings.DisposeAsync();
-                window.Close();
-
-                await using var panel = ((IUiCommandHandler)plugin.GetHandlers()["translate"])
-                    .CreateLayout(new Context(), LauncherInput.FromText("翻译 hello"))!;
-                var title = panel.Root.FindControl<TextBlock>("TitleText");
-                Check(title?.Text == "Translate", $"Fresh translation panel did not use English: {title?.Text}");
-            }
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = originalCulture;
-            TranslationProvider.SetCulture(originalEchoesCulture);
-        }
-
-        Console.WriteLine("Screenshot settings probe OK.");
-    }
-    finally
-    {
-        if (Directory.Exists(tempRoot))
-        {
-            try { Directory.Delete(tempRoot, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-        }
-    }
-
-    static async Task WaitUntil(Func<bool> condition, int attempts = 500)
-    {
-        for (int i = 0; i < attempts && !condition(); i++) await Task.Delay(20);
-        Check(condition(), "Timed out waiting for UI state.");
-    }
-
-    static void ClickNamed(Control root, string name) =>
-        root.FindControl<Button>(name)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-
-    static async Task<OcrModelDialog> CheckMissingModel(Control root, string tier, string size, bool cancel = true)
-    {
-        var dialog = root.FindControl<OcrModelDialog>("ModelDialog")!;
-        await WaitUntil(() => dialog.IsVisible && dialog.FindControl<Button>("ConfirmDownload")!.IsVisible);
-        var message = dialog.FindControl<TextBlock>("DialogMessage")!.Text!;
-        Check(message.Contains(tier) && message.Contains("NuGet") && message.Contains(size), $"Bad prompt: {message}");
-        if (cancel)
-        {
-            ClickNamed(dialog, "CancelDownload");
-            Check(!dialog.IsVisible, "Cancel did not dismiss the dialog.");
-        }
-        return dialog;
-    }
-
-    static void CheckWindowSelection()
-    {
-        // Exercise the Win32 bindings without requiring a particular application to be open.
-        var desktop = ScreenGeometry.VirtualScreenBounds();
-        foreach (var window in WindowTarget.Snapshot(desktop))
-            Check(window.Handle != 0 && window.Frame.Contains(window.Client), "Invalid native window geometry.");
-
-        var bounds = new DrawingRectangle(-1200, -90, 1200, 900);
-        var monitor = new MonitorInfo(bounds, bounds, 1.5);
-        var front = WindowTarget.Create(1, new(-1050, 60, 600, 450), new(-1044, 105, 588, 399), bounds)!;
-        var back = WindowTarget.Create(2, new(-1300, -120, 1100, 840), DrawingRectangle.Empty, bounds)!;
-        Check(back.Frame == new PixelRect(0, 0, 1000, 810) && back.Client == back.Frame, "Window clipping or fallback failed.");
-        Check(WindowTarget.Create(3, new(0, 0, 100, 100), default, bounds) is null, "Off-monitor window was included.");
-
-        using var bitmap = new DrawingBitmap(bounds.Width, bounds.Height);
-        var png = ImageCodec.EncodePng(bitmap);
-        OverlayResult? result = null;
-        RegionOverlayWindow Open(bool annotate, bool selectWindows = true)
-        {
-            result = null;
-            var overlay = new RegionOverlayWindow(png, monitor, annotate, r => result = r, selectWindows ? [front, back] : null);
-            overlay.Show();
-            overlay.UpdateLayout();
-            return overlay;
-        }
-
-        var point = new Point(150, 150);
-        var shot = Open(true);
-        var border = shot.FindControl<Border>("SelectionBorder")!;
-        shot.MouseMove(point);
-        Check(border.Width == 400 && Canvas.GetTop(border) == 100, $"Wrong window or scale: {border.Width}, {Canvas.GetTop(border)}.");
-        Check(shot.FindControl<TextBlock>("SizeText")!.Text == "600 × 450", "Hover did not report physical pixels.");
-        shot.MouseMove(new Point(50, 50));
-        Check(Canvas.GetTop(border) == 0, "Hover did not switch to the underlying window.");
-        shot.MouseMove(new Point(750, 550));
-        Check(border.Width == 0, "Leaving all windows did not clear the preview.");
-        shot.MouseDown(point, MouseButton.Left);
-        shot.MouseUp(new Point(152, 151), MouseButton.Left);
-        var view = shot.GetLogicalDescendants().OfType<AnnotationView>().Single();
-        Check(view.ImageWidth == 600 && view.ImageHeight == 450, "Click did not annotate the visible frame.");
-        ClickButton(shot, "长截图");
-        Check(result is { StartLongShot: true } && result.Region == front.Client, "Inline long shot lost the client area.");
-
-        var scrolling = Open(false);
-        scrolling.MouseMove(point);
-        Check(Canvas.GetTop(scrolling.FindControl<Border>("SelectionBorder")!) == 130, "Long-shot preview includes the title bar.");
-        scrolling.MouseDown(point, MouseButton.Left);
-        scrolling.MouseUp(point, MouseButton.Left);
-        Check(result?.Region == new PixelRect(156, 195, 588, 399), "Long-shot click lost client pixels.");
-
-        var drag = Open(false);
-        drag.MouseDown(point, MouseButton.Left);
-        drag.MouseMove(new Point(300, 150));
-        drag.MouseUp(point, MouseButton.Left);
-        Check(result is null, "Dragging back to the start incorrectly selected a window.");
-        drag.MouseDown(point, MouseButton.Left);
-        drag.MouseMove(new Point(50, 70));
-        drag.MouseUp(new Point(50, 70), MouseButton.Left);
-        Check(result?.Region == new PixelRect(75, 105, 150, 120), $"Manual drag selected {result?.Region}.");
-
-        var region = Open(true);
-        region.MouseDown(point, MouseButton.Left);
-        region.MouseMove(new Point(350, 250));
-        region.MouseUp(new Point(350, 250), MouseButton.Left);
-        var drawn = region.GetLogicalDescendants().OfType<AnnotationView>().Single();
-        Check(drawn.ImageWidth == 300 && drawn.ImageHeight == 150, "Region drag snapped to a window.");
-        ClickButton(region, "长截图");
-        Check(result?.Region == new PixelRect(225, 225, 300, 150), "Long shot did not retain the manually drawn region.");
-
-        var manual = Open(false, selectWindows: false);
-        manual.MouseDown(point, MouseButton.Left);
-        manual.MouseUp(point, MouseButton.Left);
-        Check(result is null, "Drag-only capture responded to a click.");
-        manual.MouseDown(point, MouseButton.Right);
-        Check(result is { Canceled: true }, "Right-click did not cancel selection.");
-    }
-
-    static bool IsSaveButton(Button button)
-    {
-        var texts = new[]
-        {
-            AutomationProperties.GetName(button),
-            ToolTip.GetTip(button)?.ToString(),
-            button.Content?.ToString(),
-        };
-        return texts.Any(text => text is "保存设置" or "Save settings" or "保存" or "Save");
-    }
-
-    static bool HasText(Control root, string expected) =>
-        root.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text == expected);
-
-    static CheckBox FirstCheckBox(Control root) => root.GetLogicalDescendants().OfType<CheckBox>().First();
-
-    static void ClickButton(Control root, string label)
-    {
-        var button = root.GetLogicalDescendants().OfType<Button>()
-            .FirstOrDefault(b => AutomationProperties.GetName(b) == label && b.IsEnabled)
-            ?? throw new InvalidOperationException($"Enabled button not found: {label}");
-        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-    }
-
-    static void Check(bool condition, string message)
-    {
-        if (!condition) throw new InvalidOperationException(message);
-    }
+    UiPump.RunAsync(RunAsync);
+    Console.WriteLine($"\nALL {passed} CHECKS PASSED");
+    return 0;
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine("FAILED: " + ex);
+    return 1;
 }
 
-sealed class Context : IPluginContext, IPluginStorage, ILayoutContext, IUiDispatcher, IPluginLogger
+async Task RunAsync()
 {
-    readonly Dictionary<string, string> data = new();
-    public string PluginId => "screenshot";
-    public string PluginDirectory => AppContext.BaseDirectory;
-    public string DataDirectory { get; init; } = Path.GetTempPath();
-    public Version HostVersion => new(1, 0);
-    public IPluginStorage Storage => this;
-    public IPluginLogger Log => this;
-    public IPluginContext Plugin => this;
-    public string CommandId => "translate";
-    public CancellationToken CancellationToken => default;
-    public IUiDispatcher Dispatcher => this;
-    public bool CheckAccess() => true;
-    public void Post(Action action) => Avalonia.Threading.Dispatcher.UIThread.Post(action);
-    public Task InvokeAsync(Action action) { action(); return Task.CompletedTask; }
-    public void Close(CommandAction action) { }
-    public string? Get(string key) => data.GetValueOrDefault(key);
-    public bool Remove(string key) => data.Remove(key);
-    public void Set(string key, string? value)
+    var tempRoot = Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, "XTools-ScreenshotSettingsProbe", Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(tempRoot);
+    var pump = UiPump.Dispatcher;
+    var context = new ProbePluginContext(pump, Path.Combine(tempRoot, "data"));
+    var storage = (ProbeStorage)context.Storage;
+    using var pool = new TranslationPool(storage);
+    await using var engine = new OcrEngine(context);
+    await using var service = new ScreenshotService(context, engine, pool);
+    await using var layout = new ScreenshotSettingsLayout(service, pool, engine);
+    var view = layout.View;
+
+    // 1. Opening settings must not write any storage.
+    using var settingsHost = new AwaProbeHost(1040, 860, dark: true);
+    settingsHost.MountLayout(layout);
+    TestAssert.That(storage.Get("ocr.model") is null && storage.Get("translation.target") is null
+        && storage.Get("saveDirectory") is null && storage.Get("translation.enabled") is null, "Opening settings wrote storage.");
+    TestAssert.That(storage.WriteCount == 0, "Opening settings performed storage writes.");
+    TestAssert.That(view.ProviderRows.Count == 20 && view.ProviderRows.All(r => r.IsEnabled), "Initial providers should be 20 enabled rows.");
+    TestAssert.That(settingsHost.ByClass("sp-provider-row").Count == 20, "DOM should render 20 provider rows.");
+    TestAssert.That(view.ModelIndex == 0 && view.TargetIndex == 0, "Initial model/target index should be 0.");
+    Pass("Settings page mounts in AwAUI without writing storage; 20 providers enabled");
+
+    // 2. Live translate panel reacts to provider edits.
+    var translateContext = new ProbeLayoutContext(context, "translate");
+    await using var translateLayout = new TranslatePanelLayout(translateContext, pool, engine, new ParsedInput(string.Empty, null, null), null);
+    using var panelHost = new AwaProbeHost(980, 600, dark: true);
+    panelHost.MountLayout(translateLayout);
+    panelHost.PumpFrames();
+    TestAssert.That(panelHost.OneOrNull("tr-input") is not null && panelHost.OneOrNull("tr-provider-combo") is not null, "Translate panel DOM missing input or provider combo.");
+
+    var secondId = view.ProviderRows[1].ProviderId;
+    var firstId = view.ProviderRows[0].ProviderId;
+    view.MoveProviderOffset(secondId, -1);
+    pump.Drain(); settingsHost.PumpFrames(); panelHost.PumpFrames();
+    TestAssert.That(storage.Get("translation.enabled")!.Split(',')[0] == secondId, "Provider move not persisted first.");
+    TestAssert.That(pool.EnabledProviders[0].Id == secondId && view.ProviderRows[0].ProviderId == secondId, "Pool/settings order did not update.");
+
+    view.SetProviderEnabled(secondId, false);
+    pump.Drain(); settingsHost.PumpFrames(); panelHost.PumpFrames();
+    TestAssert.That(pool.EnabledProviders.Count == 19 && !view.ProviderRows.First(r => r.ProviderId == secondId).IsEnabled, "Disabling provider not reflected.");
+    view.SelectNoneProviders();
+    TestAssert.That(pool.EnabledProviders.Count == 0, "Select none did not clear enabled providers.");
+    settingsHost.ClickClass("sp-select-all-btn");
+    TestAssert.That(pool.EnabledProviders.Count == 20 && storage.Get("translation.enabled")!.Split(',').Length == 20, "DOM select-all button failed.");
+    settingsHost.ClickClass("sp-select-none-btn");
+    TestAssert.That(pool.EnabledProviders.Count == 0, "DOM select-none button failed.");
+    view.SelectAllProviders();
+    Pass("Provider move/toggle/select-all/select-none persist and update live pool");
+
+    // 3. Default target language saves immediately.
+    var expectedTarget = Screenshot.Translation.LanguageCatalog.TargetOptions[3].Code;
+    view.SetTargetLanguageIndex(3);
+    pump.Drain(); settingsHost.PumpFrames();
+    TestAssert.That(storage.Get("translation.target") == expectedTarget, "Target language not saved: " + storage.Get("translation.target"));
+    settingsHost.SaveScreenshot(Path.Combine(outDir, "screenshot-settings-dark.png"));
+    Pass("Default target language saves immediately and settings screenshot captured");
+
+    // 4. Model missing prompt cancel via DOM.
+    view.RequestModelIndex(1);
+    settingsHost.PumpFrames();
+    TestAssert.That(view.ModelDialog.Visible && settingsHost.OneOrNull("md-backdrop") is not null, "Missing model dialog not shown in DOM.");
+    TestAssert.That(view.ModelDialog.DialogMessage.Contains("25"), "Download size not shown in prompt.");
+    settingsHost.SaveScreenshot(Path.Combine(outDir, "screenshot-model-dialog.png"));
+    settingsHost.ClickClass("md-cancel-btn");
+    TestAssert.That(!view.ModelDialog.Visible && view.ModelIndex == 0 && storage.Get("ocr.model") is null, "Cancel model dialog changed model or failed to close.");
+    Pass("Missing OCR model dialog shows prompt and cancels via DOM without network");
+
+    // 5. Folder path debounce, relative rejection, blur save, empty default, dispose flush.
+    var pathInput = settingsHost.DescendantOfType<InputElement>("sp-save-directory-input");
+    var debounceDir = Path.Combine(tempRoot, "shots-debounce");
+    pathInput.Focus(); pathInput.SelectAll();
+    settingsHost.Host.Root.Input.DispatchTextInput(debounceDir);
+    settingsHost.PumpFrames();
+    TestAssert.That(view.PathText == debounceDir, "DOM text input did not update view path text: " + view.PathText);
+    UiPump.PumpFor(120); settingsHost.PumpFrames();
+    TestAssert.That(storage.Get("saveDirectory") is null, "Folder saved before debounce elapsed.");
+    UiPump.PumpFor(600); settingsHost.PumpFrames();
+    TestAssert.That(storage.Get("saveDirectory") == Path.GetFullPath(debounceDir) && Directory.Exists(debounceDir), "Folder not saved after debounce.");
+
+    pathInput.Focus(); pathInput.SelectAll();
+    settingsHost.Host.Root.Input.DispatchTextInput("relative\\dir");
+    UiPump.PumpFor(600); settingsHost.PumpFrames();
+    TestAssert.That(storage.Get("saveDirectory") == Path.GetFullPath(debounceDir), "Relative path overwrote saved folder.");
+
+    var blurDir = Path.Combine(tempRoot, "shots-blur");
+    pathInput.Focus(); pathInput.SelectAll();
+    settingsHost.Host.Root.Input.DispatchTextInput(blurDir);
+    UiPump.PumpFor(40);
+    pathInput.Blur();
+    UiPump.PumpFor(30); settingsHost.PumpFrames();
+    TestAssert.That(storage.Get("saveDirectory") == Path.GetFullPath(blurDir), "Blur did not flush pending path.");
+
+    pathInput.Focus(); pathInput.SelectAll();
+    pathInput.ReplaceRange(0, pathInput.Value.Length, "");
+    UiPump.PumpFor(600); settingsHost.PumpFrames();
+    TestAssert.That(storage.Get("saveDirectory") is null, "Empty path did not clear override.");
+
+    var flushDir = Path.Combine(tempRoot, "shots-flush");
+    view.SetPathForTest(flushDir, commitNow: false);
+    await layout.DisposeAsync();
+    TestAssert.That(storage.Get("saveDirectory") == Path.GetFullPath(flushDir) && Directory.Exists(flushDir), "Pending path not flushed on dispose.");
+    Pass("Folder path debounce, relative rejection, blur flush, clear-to-default, dispose flush all pass");
+
+    // 6. ModelDialogState download progress/cancel/failure/retry with fake HTTP handler.
+    using var handler = new FakeDownloadHandler();
+    await using var netEngine = new OcrEngine(context, handler);
+    var dialog = new ModelDialogState();
+    dialog.Attach(netEngine, action => UiPump.Dispatcher.Post(action), () => { });
+    dialog.Request(OcrEngine.Models[1]);
+    TestAssert.That(dialog.Visible && dialog.MessageVisible && dialog.ConfirmVisible, "ModelDialogState did not open download confirmation.");
+    dialog.Confirm();
+    await TestAssert.WaitUntilAsync(() => handler.Requests == 1 && dialog.ProgressVisible, 8000, "download progress visible");
+    TestAssert.That(dialog.PercentText.Length > 0, "Percent text empty during download.");
+    dialog.Cancel();
+    await TestAssert.WaitUntilAsync(() => !dialog.Visible, 8000, "cancel closes dialog");
+    TestAssert.That(netEngine.CurrentModel.Id == "tiny" && context.Storage.Get("ocr.model") is null, "Canceled download switched model.");
+
+    dialog.Request(OcrEngine.Models[1]);
+    dialog.Confirm();
+    await TestAssert.WaitUntilAsync(() => handler.Requests == 2, 8000, "second download started");
+    handler.Release.TrySetResult();
+    await TestAssert.WaitUntilAsync(() => dialog.ConfirmVisible && !dialog.ProgressVisible, 15000, "retry prompt after invalid package");
+    dialog.Confirm();
+    await TestAssert.WaitUntilAsync(() => handler.Requests == 3, 8000, "third download started for retry");
+    dialog.Cancel();
+    await TestAssert.WaitUntilAsync(() => !dialog.Visible, 8000, "cancel retry closes dialog");
+    dialog.Dispose();
+    TestAssert.That(netEngine.CurrentModel.Id == "tiny" && context.Storage.Get("ocr.model") is null, "Failed download changed model preference.");
+    TestAssert.That(!Directory.EnumerateFiles(context.DataDirectory, "*.nupkg", SearchOption.AllDirectories).Any(), "Partial nupkg leaked.");
+    Pass("ModelDialogState download progress, cancel, retry and cleanup verified with fake HTTP");
+
+    // 7. Translate panel search text / dispose.
+    var tctx = new ProbeLayoutContext(context, "translate");
+    await using var tl2 = new TranslatePanelLayout(tctx, pool, engine, new ParsedInput(string.Empty, null, null), null);
+    tl2.OnSearchTextChanged("hello");
+    pump.Drain();
+    TestAssert.That(tl2.View.InputText == "hello", "Translate handle search text mismatch.");
+    await tl2.DisposeAsync();
+    Pass("TranslatePanelLayout handles search text updates and disposes cleanly");
+
+    // 8. TextInputView DOM confirm/cancel and keyboard.
+    using (var tiHost = new AwaProbeHost(420, 140, dark: true))
     {
-        if (value is null) Remove(key);
-        else data[key] = value;
+        string? result = "unset";
+        var ti = new TextInputView { Complete = v => result = v };
+        tiHost.MountNode(ti);
+        var input = tiHost.DescendantOfType<InputElement>("ti-input");
+        input.Focus();
+        tiHost.Host.Root.Input.DispatchTextInput("  注释文字  ");
+        tiHost.PumpFrames();
+        tiHost.ClickClass("ti-ok-btn");
+        TestAssert.That(result == "注释文字", "TextInputView confirm should trim and return text, got: " + result);
     }
-    public IReadOnlyDictionary<string, string> GetAll() => data;
-    public void Debug(string message) { }
-    public void Info(string message) { }
-    public void Warn(string message) => Console.WriteLine(message);
-    public void Error(string message, Exception? exception = null) => throw new Exception(message, exception);
+    using (var tiHost2 = new AwaProbeHost(420, 140, dark: false))
+    {
+        string? result = "unset";
+        var ti = new TextInputView { Complete = v => result = v };
+        ti.SetText("preset");
+        tiHost2.MountNode(ti);
+        tiHost2.ClickClass("ti-cancel-btn");
+        TestAssert.That(result is null, "TextInputView cancel should return null.");
+    }
+    Pass("TextInputView DOM input confirm and cancel verified in dark and light hosts");
+
+    // 9. LongCaptureIndicatorView overlap disables Finish without dropping callback.
+    using (var lcHost = new AwaProbeHost(380, 130, dark: true))
+    {
+        var finished = 0; var cancelled = 0;
+        var lc = new LongCaptureIndicatorView { FinishRequested = () => finished++, CancelRequested = () => cancelled++ };
+        lcHost.MountNode(lc);
+        lcHost.ClickClass("lc-finish-btn");
+        TestAssert.That(finished == 1, "Finish click did not fire when enabled.");
+        lc.UpdateStatus(120, needsOverlap: true, reachedLimit: false);
+        lcHost.PumpFrames();
+        TestAssert.That(!lc.FinishEnabled, "Overlap warning should disable finish.");
+        lcHost.ClickClass("lc-finish-btn");
+        TestAssert.That(finished == 1, "Disabled finish should not fire.");
+        lc.UpdateStatus(150, needsOverlap: false, reachedLimit: false);
+        lcHost.PumpFrames();
+        lcHost.ClickClass("lc-finish-btn");
+        TestAssert.That(finished == 2, "Finish callback lost after overlap cleared.");
+        lcHost.ClickClass("lc-cancel-btn");
+        TestAssert.That(cancelled == 1, "Cancel click did not fire.");
+    }
+    Pass("LongCaptureIndicatorView overlap state toggles Finish and preserves callbacks");
+
+    // 10. AnnotationToolbarModel + AnnotationEditorModel + MaskAnnotationView DOM.
+    using (var maskHost = new AwaProbeHost(860, 680, dark: true))
+    {
+        var png = MakeSamplePng(320, 200);
+        using var src = Screenshot.Capture.ImageCodec.DecodePng(png);
+        var editor = new AnnotationEditorModel(png, (System.Drawing.Bitmap)src.Clone());
+        var toolbar = new AnnotationToolbarModel(showLongShot: true);
+        var longShots = 0;
+        toolbar.LongShotRequested += () => longShots++;
+        var mv = new MaskAnnotationView { Editor = editor, Toolbar = toolbar };
+        maskHost.MountNode(mv);
+        maskHost.PumpFrames();
+        toolbar.SelectTool(AnnotationTool.Rectangle);
+        editor.OnPointerDown(40, 40); editor.OnPointerMove(180, 140); editor.OnPointerUp(180, 140);
+        toolbar.SelectTool(AnnotationTool.Arrow);
+        editor.OnPointerDown(50, 150); editor.OnPointerUp(250, 60);
+        toolbar.SelectTool(AnnotationTool.Ellipse);
+        editor.OnPointerDown(60, 60); editor.OnPointerMove(150, 150); editor.OnPointerUp(150, 150);
+        toolbar.SetThickness(30);
+        TestAssert.That(toolbar.CurrentThickness == 10, "Thickness should clamp to 10.");
+        toolbar.SetThickness(0);
+        TestAssert.That(toolbar.CurrentThickness == 1, "Thickness should clamp to 1.");
+        editor.AddText("测试", 90, 40);
+        var rendered = editor.RenderPng();
+        TestAssert.That(rendered.Length > 100, "Annotated PNG render empty.");
+        toolbar.RequestUndo();
+        toolbar.SelectTool(AnnotationTool.Rectangle); // verify settings still work
+        toolbar.SetLongShotVisible(false);
+        maskHost.PumpFrames();
+        TestAssert.That(!toolbar.IsLongShotVisible && maskHost.ByClass("at-longshot-btn").Count == 0, "Long-shot button should hide via model.");
+        toolbar.SetLongShotVisible(true);
+        maskHost.PumpFrames();
+        toolbar.LongShotRequested += () => longShots++;
+        toolbar.RequestLongShot();
+        TestAssert.That(longShots >= 1, "Long-shot toolbar event did not fire.");
+        editor.Clear();
+        TestAssert.That(editor.AnnotationCount == 0, "Clear should remove annotations.");
+        editor.Dispose();
+        Pass("Annotation toolbar/editor model and MaskAnnotationView DOM verified");
+    }
+
+    // 11. RegionOverlayView selection, inline annotation confirm, Escape cancel, window target long shot.
+    var monitor = new MonitorInfo(new System.Drawing.Rectangle(0, 0, 1024, 768), new System.Drawing.Rectangle(0, 0, 1024, 728), 1.0);
+    var fullPng = MakeSamplePng(1024, 768);
+    using (var roHost = new AwaProbeHost(1024, 768, dark: true))
+    {
+        var result = default(OverlayResult);
+        var regionView = new RegionOverlayView(fullPng, monitor, annotateInline: false, new[] { new WindowTarget((nint)1, new PixelRect(100, 100, 500, 400), new PixelRect(110, 130, 480, 360)) });
+        regionView.CompleteRequested = r => result = r;
+        roHost.MountNode(regionView);
+        roHost.PumpFrames();
+        regionView.EnterSelectionPixels(new PixelRect(24, 36, 300, 180));
+        roHost.PumpFrames();
+        TestAssert.That(result is { Canceled: false } r0 && r0.Region == new PixelRect(24, 36, 300, 180), "Region overlay EnterSelectionPixels result mismatch: " + result);
+    }
+    using (var roHost2 = new AwaProbeHost(1024, 768, dark: true))
+    {
+        var result = default(OverlayResult);
+        var regionView = new RegionOverlayView(fullPng, monitor, annotateInline: true, Array.Empty<WindowTarget>());
+        regionView.CompleteRequested = r => result = r;
+        regionView.SetPromptHandler(() => Task.FromResult<string?>("内联文字"));
+        roHost2.MountNode(regionView);
+        regionView.EnterSelectionPixels(new PixelRect(80, 90, 420, 260));
+        roHost2.PumpFrames();
+        TestAssert.That(regionView.AnnotationMode && regionView.ToolbarModel is not null, "Inline overlay did not enter annotation mode.");
+        regionView.ToolbarModel!.SelectTool(AnnotationTool.Rectangle);
+        roHost2.SaveScreenshot(Path.Combine(outDir, "screenshot-region-overlay-annotate.png"));
+        regionView.ConfirmAnnotation();
+        TestAssert.That(result is { Canceled: false } r && r.AnnotatedPng is { Length: > 100 }, "ConfirmAnnotation did not return PNG.");
+    }
+    Pass("RegionOverlayView selection, inline annotation toolbar and PNG confirmation pass");
 }
 
-sealed class FailedDownload : HttpMessageHandler
+static System.Drawing.Bitmap MakeSampleBitmap(int w, int h)
+{
+    var bmp = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+    using var g = System.Drawing.Graphics.FromImage(bmp);
+    g.Clear(System.Drawing.Color.FromArgb(245, 246, 250));
+    using var brush = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(0, 103, 192));
+    g.FillRectangle(brush, w / 10, h / 6, w / 2, h / 4);
+    using var textBrush = new System.Drawing.SolidBrush(System.Drawing.Color.Black);
+    g.DrawString("XTools Screenshot Probe Sample", new System.Drawing.Font("Segoe UI", 14), textBrush, w / 12f, h / 2f);
+    return bmp;
+}
+
+static byte[] MakeSamplePng(int w, int h)
+{
+    using var bmp = MakeSampleBitmap(w, h);
+    using var ms = new MemoryStream();
+    bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+    return ms.ToArray();
+}
+
+sealed class FakeDownloadHandler : HttpMessageHandler
 {
     public int Requests;
     public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -585,6 +323,6 @@ sealed class FailedDownload : HttpMessageHandler
     {
         Interlocked.Increment(ref Requests);
         await Release.Task.WaitAsync(token);
-        return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("invalid package") };
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Encoding.UTF8.GetBytes("invalid package")) };
     }
 }

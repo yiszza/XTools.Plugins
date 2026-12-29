@@ -1,0 +1,2 @@
+<AwAUI.UI.DrawingSurface Class="ac-canvas" Draw="OnDraw"
+    OnPointerDown="OnPointerDown" OnPointerMove="OnPointerMove" OnPointerUp="OnPointerUp" OnPointerCancel="OnPointerUp" />

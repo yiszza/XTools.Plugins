@@ -1,0 +1,3 @@
+<AwAUI.UI.Div class="lc-mask-root">
+    <AwAUI.UI.DrawingSurface Class="lc-mask-canvas" Draw="OnDraw" />
+</AwAUI.UI.Div>

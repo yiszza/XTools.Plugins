@@ -7,24 +7,21 @@
     <LangVersion>preview</LangVersion>
     <RootNamespace>OcrProbe</RootNamespace>
     <AssemblyName>OcrProbe</AssemblyName>
+    <IsPackable>false</IsPackable>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
-
   <ItemGroup>
+    <Compile Include="..\ProbeShared\AwaProbeHost.cs" />
     <ProjectReference Include="..\..\Screenshot\Screenshot.csproj" />
     <ProjectReference Include="..\..\..\XTools\src\XTools.Contracts\XTools.Contracts.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.2.1" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
-    <PackageReference Include="FluentAvaloniaUI" Version="3.1.0" />
+    <PackageReference Include="AwAUI.Headless" Version="0.3.25" />
+    <PackageReference Include="AwAUI.Render" Version="0.3.25" />
+    <PackageReference Include="AwAUI.Controls" Version="0.3.25" />
+    <PackageReference Include="AwAUI.Themes.Fluent" Version="0.3.25" />
+    <PackageReference Include="AwAUI.Imaging" Version="0.3.25" />
     <PackageReference Include="System.Drawing.Common" Version="11.0.1" />
     <PackageReference Include="Echoes" Version="0.5.0" />
-    <PackageReference Include="Echoes.Avalonia" Version="0.5.0" />
     <PackageReference Include="Sdcb.SimdPaddleOCR" Version="2.0.0" />
     <PackageReference Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny" Version="1.0.1" />
   </ItemGroup>
-
 </Project>

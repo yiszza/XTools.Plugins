@@ -1,0 +1,11 @@
+<AwAUI.UI.Div class="lc-indicator-root" OnKeyDownCapture="OnKeyDown">
+    <text class="@StatusClass">@StatusText</text>
+    <div class="lc-indicator-actions">
+        <AwAUI.UI.Button Class="lc-btn lc-cancel-btn" AriaLabel="@Strings.view_annotation_toolbar_cancel.CurrentValue" OnClick="OnCancelClick">
+            <text class="lc-glyph">&#xE711;</text><text class="lc-btn-text">@Strings.view_annotation_toolbar_cancel.CurrentValue</text>
+        </AwAUI.UI.Button>
+        <AwAUI.UI.Button Class="lc-btn lc-finish-btn" Disabled="@(!FinishEnabled)" AriaLabel="@Strings.view_long_capture_indicator_done.CurrentValue" OnClick="OnFinishClick">
+            <text class="lc-glyph">&#xE73E;</text><text class="lc-btn-text">@Strings.view_long_capture_indicator_done.CurrentValue</text>
+        </AwAUI.UI.Button>
+    </div>
+</AwAUI.UI.Div>

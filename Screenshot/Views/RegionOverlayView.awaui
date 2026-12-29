@@ -1,0 +1,12 @@
+<AwAUI.UI.Div class="ro-root" TabIndex="0" OnKeyDownCapture="OnKeyDown">
+    <AwAUI.UI.DrawingSurface Class="ro-canvas" Draw="OnDrawSelection"
+        OnPointerDown="OnPointerDown" OnPointerMove="OnPointerMove" OnPointerUp="OnPointerUp" />
+    @if (!_annotationMode)
+    {
+        <div class="ro-hint-wrap"><div class="ro-hint"><text class="ro-hint-text">@HintText</text></div></div>
+    }
+    else
+    {
+        <div class="ro-toolbar-wrap"><AnnotationToolbarView Model="@(ToolbarModel!)" /></div>
+    }
+</AwAUI.UI.Div>

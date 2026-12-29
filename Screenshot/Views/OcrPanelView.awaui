@@ -1,0 +1,135 @@
+<AwAUI.UI.Div @ref="_rootRef" class="ocr-root" OnKeyDownCapture="OnRootKeyDown">
+    @if (_modelDialog.NoticeVisible)
+    {
+        <text class="ocr-model-notice">@_modelDialog.NoticeText</text>
+    }
+    <div class="@ContentClass">
+        <div class="ocr-header">
+            <div class="ocr-title-row"><AwAUI.UI.Svg Document="@SettingsIcons.OcrTitle" Width="26" Height="26" Class="ocr-title-svg" /><text class="ocr-title">@Strings.view_ocr_panel_layout_text_recognition.CurrentValue</text></div>
+            <div class="ocr-status-group">
+                <text class="ocr-status-sep">|</text>
+                <text class="@StatusIconClass">@_statusIcon</text>
+                <text class="ocr-status-text">@_statusChipText</text>
+                <text class="ocr-elapsed">@_elapsed</text>
+            </div>
+            <div class="ocr-header-right">
+                <div class="@ModelPickerClass">
+                    @foreach (var m in OcrEngine.Models)
+                    {
+                        <AwAUI.UI.Button @key="m.Id" Class="@ModelButtonClass(m.Id)" Disabled="@(!_modelPickerEnabled)" AriaLabel="@m.Summary" OnClick="e => SelectModel(m.Id)"><text class="ocr-model-btn-text">@m.Id</text></AwAUI.UI.Button>
+                    }
+                </div>
+                <AwAUI.UI.Button Class="ocr-compact-btn ocr-back-btn" AriaLabel="@Strings.view_ocr_panel_layout_back_esc.CurrentValue" OnClick="OnCloseClick"><text class="ocr-glyph">&#xE72B;</text></AwAUI.UI.Button>
+            </div>
+        </div>
+
+        <div class="ocr-card">
+            <div class="ocr-pane ocr-image-pane">
+                <div class="ocr-pane-header">
+                    <text class="ocr-glyph">&#xEB9F;</text>
+                    <text class="ocr-source-name">@_sourceName</text>
+                    <text class="ocr-dimensions">@_dimensions</text>
+                </div>
+                <div class="ocr-preview-well">
+                    <AwAUI.UI.DrawingSurface Class="ocr-preview-surface" Draw="OnDrawPreview" OnPointerDown="OnPreviewPointerDown" />
+                    @if (!_hasImage)
+                    {
+                        <text class="ocr-preview-placeholder">&#xEB9F;</text>
+                    }
+                    <div class="ocr-zoom-tools">
+                        <AwAUI.UI.Button Class="ocr-compact-btn" Disabled="@(!_zoomOutEnabled)" AriaLabel="Zoom out" OnClick="OnZoomOutClick"><text class="ocr-zoom-glyph">−</text></AwAUI.UI.Button>
+                        <AwAUI.UI.Button Class="ocr-compact-btn ocr-zoom-actual" AriaLabel="Actual size" OnClick="OnActualSizeClick"><text class="ocr-zoom-label">@_zoomLabel</text></AwAUI.UI.Button>
+                        <AwAUI.UI.Button Class="ocr-compact-btn" Disabled="@(!_zoomInEnabled)" AriaLabel="Zoom in" OnClick="OnZoomInClick"><text class="ocr-zoom-glyph">+</text></AwAUI.UI.Button>
+                        <AwAUI.UI.Button Class="ocr-compact-btn" AriaLabel="Fit image" OnClick="OnFitClick"><text class="ocr-fit-text">Fit</text></AwAUI.UI.Button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ocr-divider-v"></div>
+
+            <div class="ocr-pane ocr-text-pane">
+                <div class="ocr-pane-header ocr-text-header">
+                    <text class="ocr-pane-title">@Strings.view_ocr_panel_layout_recognition_result.CurrentValue</text>
+                    <div class="ocr-merge-group">
+                        <AwAUI.Controls.ToggleSwitch IsChecked="@_merge" IsCheckedChanged="OnMergeChanged" AriaLabel="@Strings.view_ocr_panel_layout_join_into_one_line.CurrentValue" />
+                        <text class="ocr-muted">@Strings.view_ocr_panel_layout_join_into_one_line.CurrentValue</text>
+                        <text class="ocr-muted">@_countText</text>
+                    </div>
+                </div>
+                <div class="ocr-output-well">
+                    @if (_outputVisible)
+                    {
+                        <AwAUI.UI.TextArea @ref="_outputRef" Class="ocr-output" Value="@_outputText" OnInput="OnOutputInput" AriaLabel="@Strings.view_ocr_panel_layout_recognition_result.CurrentValue" />
+                    }
+                    else
+                    {
+                        <div class="ocr-empty-state">
+                            <text class="ocr-empty-icon">@_emptyIcon</text>
+                            <text class="ocr-empty-title">@_emptyTitle</text>
+                            @if (_emptyHintVisible)
+                            {
+                                <text class="ocr-empty-hint">@_emptyHint</text>
+                            }
+                            @if (_progressVisible)
+                            {
+                                <text class="ocr-busy-dots">•••</text>
+                            }
+                            @if (_retryVisible)
+                            {
+                                <AwAUI.UI.Button Class="ocr-action-btn ocr-retry-btn" OnClick="OnRetryClipboardClick"><text class="ocr-btn-text">@Strings.view_ocr_panel_layout_reload_clipboard_image.CurrentValue</text></AwAUI.UI.Button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="ocr-divider-h"></div>
+
+            @if (!_confirmSwitchVisible)
+            {
+                <div class="ocr-actions">
+                    @if (_restoreVisible)
+                    {
+                        <AwAUI.UI.Button Class="ocr-compact-btn ocr-restore-btn" AriaLabel="@Strings.view_ocr_panel_layout_restore_original_recognized_text.CurrentValue" OnClick="OnRestoreClick"><text class="ocr-glyph">&#xE7A7;</text></AwAUI.UI.Button>
+                    }
+                    else
+                    {
+                        <div class="ocr-action-spacer"></div>
+                    }
+                    <div class="ocr-action-buttons">
+                        <AwAUI.UI.Button Class="ocr-action-btn ocr-paste-btn" Disabled="@(!_actionsEnabled)" OnClick="OnPasteClick"><text class="ocr-btn-text">@Strings.view_ocr_panel_layout_paste_previous_window.CurrentValue</text></AwAUI.UI.Button>
+                        <AwAUI.UI.Button Class="ocr-action-btn ocr-btn-accent ocr-copy-btn" Disabled="@(!_actionsEnabled)" OnClick="OnCopyClick"><text class="ocr-btn-text">@Strings.view_ocr_panel_layout_copy_all_text_close.CurrentValue</text></AwAUI.UI.Button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="ocr-confirm-switch">
+                    <text class="ocr-switch-prompt">@_switchPrompt</text>
+                    <div class="ocr-action-buttons">
+                        <AwAUI.UI.Button Class="ocr-action-btn ocr-cancel-switch-btn" OnClick="OnCancelModelSwitchClick"><text class="ocr-btn-text">@Strings.view_annotation_toolbar_cancel.CurrentValue</text></AwAUI.UI.Button>
+                        <AwAUI.UI.Button Class="ocr-action-btn ocr-btn-accent ocr-confirm-switch-btn" OnClick="OnConfirmModelSwitchClick"><text class="ocr-btn-text">@Strings.view_ocr_panel_layout_recognize_again.CurrentValue</text></AwAUI.UI.Button>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (_modelDialog.Visible)
+    {
+        <AwAUI.UI.Div Class="md-backdrop" OnKeyDownCapture="OnModelDialogKeyDown">
+            <div class="md-card">
+                <text class="md-title">@_modelDialog.DialogTitle</text>
+                @if (_modelDialog.MessageVisible) { <text class="md-message">@_modelDialog.DialogMessage</text> }
+                @if (_modelDialog.ProgressVisible)
+                {
+                    <div class="md-progress-row"><text class="md-percent">@_modelDialog.PercentText</text></div>
+                }
+                <div class="md-actions">
+                    <AwAUI.UI.Button Class="md-btn md-cancel-btn" Disabled="@(!_modelDialog.CancelEnabled)" OnClick="OnModelCancelClick"><text class="md-btn-text">@Strings.view_annotation_toolbar_cancel.CurrentValue</text></AwAUI.UI.Button>
+                    @if (_modelDialog.ConfirmVisible) { <AwAUI.UI.Button Class="md-btn md-btn-accent md-confirm-btn" OnClick="OnModelConfirmClick"><text class="md-btn-text">@_modelDialog.ConfirmText</text></AwAUI.UI.Button> }
+                </div>
+            </div>
+        </AwAUI.UI.Div>
+    }
+</AwAUI.UI.Div>

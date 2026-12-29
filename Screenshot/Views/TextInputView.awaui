@@ -1,0 +1,11 @@
+<AwAUI.UI.Div class="ti-root" OnKeyDownCapture="OnKeyDown">
+    <AwAUI.UI.Input @ref="_inputRef" Class="ti-input" Value="@Text" Placeholder="@Strings.view_text_input_window_enter_annotation_text.CurrentValue" AriaLabel="@Strings.view_text_input_window_enter_annotation_text.CurrentValue" OnInput="OnInput" />
+    <div class="ti-actions">
+        <AwAUI.UI.Button Class="ti-btn ti-cancel-btn" AriaLabel="@Strings.view_annotation_toolbar_cancel.CurrentValue" OnClick="OnCancelClick">
+            <text class="ti-glyph">&#xE711;</text><text class="ti-btn-text">@Strings.view_annotation_toolbar_cancel.CurrentValue</text>
+        </AwAUI.UI.Button>
+        <AwAUI.UI.Button Class="ti-btn ti-btn-accent ti-ok-btn" AriaLabel="@Strings.view_text_input_window_ok.CurrentValue" OnClick="OnConfirmClick">
+            <text class="ti-glyph">&#xE73E;</text><text class="ti-btn-text">@Strings.view_text_input_window_ok.CurrentValue</text>
+        </AwAUI.UI.Button>
+    </div>
+</AwAUI.UI.Div>
