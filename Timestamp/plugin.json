@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "contractVersion": "1.0.1",
+  "contractVersion": "2.0.0",
   "id": "timestamp",
   "name": "Timestamp Tools",
   "description": "Convert between Unix timestamps and local date-time values",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "XTools",
   "homepage": "https://example.com/xtools/timestamp",
   "icon": "icon.svg",
