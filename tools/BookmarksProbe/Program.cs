@@ -64,9 +64,9 @@ internal static class Program
                 runner.Section("测试宿主：安装 / 禁用 / 重载 / 回收");
                 LifecycleTests.Run(runner, workspace);
             });
-            Guard(runner, "管理面板交互（Avalonia）", () =>
+            Guard(runner, "管理面板交互（AwAUI）", () =>
             {
-                runner.Section("管理面板交互（Avalonia）");
+                runner.Section("管理面板交互（AwAUI）");
                 UiTests.Run(runner, workspace);
             });
         }
@@ -170,7 +170,7 @@ internal static class ManifestTests
             root.GetProperty("entryAssembly").GetString() == "Bookmarks.dll");
         runner.Check("entryType 正确",
             root.GetProperty("entryType").GetString() == "Bookmarks.BookmarksPlugin");
-        runner.Check("version=0.1.0", root.GetProperty("version").GetString() == "0.1.0");
+        runner.Check("version=0.2.0", root.GetProperty("version").GetString() == "0.2.0");
         var iconPath = Path.Combine(pluginDir, root.GetProperty("icon").GetString() ?? string.Empty);
         var iconBytes = File.Exists(iconPath) ? File.ReadAllBytes(iconPath) : [];
         runner.Check("icon 资源存在且格式有效",

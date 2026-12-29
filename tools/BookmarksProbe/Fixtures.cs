@@ -1,7 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using Avalonia.Styling;
-using Avalonia.Threading;
 using XTools.Contracts;
 
 namespace BookmarksProbe;
@@ -153,11 +151,9 @@ internal static class TempWorkspace
 
 internal sealed class ProbeDispatcher : IUiDispatcher
 {
-    public bool CheckAccess() => Dispatcher.UIThread.CheckAccess();
-
-    public void Post(Action action) => Dispatcher.UIThread.Post(action);
-
-    public Task InvokeAsync(Action action) => Dispatcher.UIThread.InvokeAsync(action).GetTask();
+    public bool CheckAccess() => true;
+    public void Post(Action action) => UiPump.Dispatcher.Post(action);
+    public Task InvokeAsync(Action action) => UiPump.Dispatcher.InvokeAsync(action);
 }
 
 internal sealed class ProbeLayoutContext : ILayoutContext

@@ -1,0 +1,263 @@
+<AwAUI.UI.Div @ref="_rootRef" class="bm-root">
+    <div class="bm-layout">
+        <div class="bm-card bm-left-card">
+            <text class="bm-left-title">@Strings.bookmarks_bookmarks_layout_195.CurrentValue</text>
+            <div class="bm-source-scroll">
+                <div class="bm-source-list">
+                    @foreach (var row in SourceRows)
+                    {
+                        <AwAUI.UI.Button @key="row.Key" Class="@row.RowClass" OnClick="e => SelectFilter(row.Key)">
+                            <div class="bm-source-mark-slot">
+                                @if (row.Selected)
+                                {
+                                    <div class="bm-source-mark"></div>
+                                }
+                            </div>
+                            <div class="bm-source-body">
+                                <div class="bm-source-title-row">
+                                    <text class="bm-source-title">@row.Title</text>
+                                    <div class="bm-source-count"><text class="bm-source-count-text">@row.CountText</text></div>
+                                </div>
+                                @if (!string.IsNullOrEmpty(row.SnapshotSubtitle))
+                                {
+                                    <text class="bm-source-subtitle">@row.SnapshotSubtitle</text>
+                                }
+                            </div>
+                        </AwAUI.UI.Button>
+                    }
+                </div>
+            </div>
+
+            <div class="bm-left-footer">
+                <div class="bm-divider"></div>
+                <text class="bm-left-note">@Strings.bookmarks_bookmarks_layout_191.CurrentValue</text>
+                <div class="bm-left-actions">
+                    <AwAUI.UI.Button Class="bm-btn bm-left-add-btn" Disabled="@(IsBusy || IsImportBusy)" AriaLabel="@Strings.bookmarks_bookmarks_layout_112.CurrentValue" OnClick="OnPickClick">
+                        <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_194.CurrentValue</text>
+                    </AwAUI.UI.Button>
+                    <AwAUI.UI.Button Class="bm-icon-btn bm-left-refresh-btn" Disabled="@(!CanManageSource)" AriaLabel="@Strings.bookmarks_bookmarks_layout_193.CurrentValue" OnClick="OnLeftRefreshClick">
+                        <text class="bm-icon-glyph">&#xE72C;</text>
+                    </AwAUI.UI.Button>
+                    <AwAUI.UI.Button Class="bm-icon-btn bm-left-remove-btn" Disabled="@(!CanManageSource)" AriaLabel="@Strings.bookmarks_bookmarks_layout_192.CurrentValue" OnClick="OnLeftRemoveClick">
+                        <text class="bm-icon-glyph">&#xE74D;</text>
+                    </AwAUI.UI.Button>
+                </div>
+                <text class="bm-storage-note">@Strings.bookmarks_bookmarks_layout_190.CurrentValue</text>
+            </div>
+        </div>
+
+        <div class="bm-card bm-main-card">
+            <div class="bm-header">
+                <div class="bm-header-main">
+                    <div class="bm-heading-icon"><text class="bm-heading-glyph">&#xE734;</text></div>
+                    <div class="bm-header-copy">
+                        <text class="bm-panel-title">@_headerTitle</text>
+                        <text class="bm-panel-subtitle">@_headerSubtitle</text>
+                        <text class="bm-snapshot-time">@_snapshotTime</text>
+                    </div>
+                </div>
+                <div class="bm-header-actions">
+                    <AwAUI.UI.Button Class="bm-btn bm-btn-accent bm-header-add-btn" Disabled="@(IsBusy || IsImportBusy)" OnClick="OnHeaderAddClick">
+                        <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_179.CurrentValue</text>
+                    </AwAUI.UI.Button>
+                    <AwAUI.UI.Button Class="bm-btn bm-header-pick-btn" Disabled="@(IsBusy || IsImportBusy)" AriaLabel="@Strings.bookmarks_bookmarks_layout_112.CurrentValue" OnClick="OnPickClick">
+                        <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_178.CurrentValue</text>
+                    </AwAUI.UI.Button>
+                </div>
+            </div>
+
+            @if (Banners.Count > 0)
+            {
+                <div class="bm-banners">
+                    @foreach (var banner in Banners)
+                    {
+                        <div @key="banner.Message + banner.Kind" class="@banner.FrameClass">
+                            <text class="@banner.MessageClass">@banner.Message</text>
+                            @if (!string.IsNullOrEmpty(banner.Detail))
+                            {
+                                <text class="bm-banner-detail">@banner.Detail</text>
+                            }
+                            @if (!string.IsNullOrEmpty(banner.Warning))
+                            {
+                                <text class="bm-banner-warning">@banner.Warning</text>
+                            }
+                            @if (banner.ShowActions)
+                            {
+                                <div class="bm-banner-actions">
+                                    @if (banner.ShowPrimary)
+                                    {
+                                        <AwAUI.UI.Button Class="bm-btn bm-btn-accent bm-banner-primary" Disabled="@(!banner.PrimaryEnabled)" OnClick="e => OnBannerPrimaryClick(banner, e)">
+                                            <text class="bm-btn-text">@banner.PrimaryText</text>
+                                        </AwAUI.UI.Button>
+                                    }
+                                    @if (banner.ShowSecondary)
+                                    {
+                                        <AwAUI.UI.Button Class="bm-btn bm-banner-secondary" Disabled="@(!banner.SecondaryEnabled)" OnClick="e => OnBannerSecondaryClick(banner, e)">
+                                            <text class="bm-btn-text">@banner.SecondaryText</text>
+                                        </AwAUI.UI.Button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="bm-list-scroll">
+                <div class="bm-list-content">
+                    @foreach (var entry in ListEntries)
+                    {
+                        @if (entry.IsForm)
+                        {
+                            <div @key="entry.Key" class="@FormFrameClass">
+                                <div class="bm-form-head">
+                                    <text class="bm-form-heading">@FormHeading</text>
+                                    <text class="bm-form-hint">@FormHint</text>
+                                </div>
+
+                                @if (FormConfirmingDelete)
+                                {
+                                    <text class="bm-delete-warning">@FormDeleteWarning</text>
+                                    <div class="bm-form-actions">
+                                        <AwAUI.UI.Button Class="bm-btn bm-btn-accent bm-form-confirm-delete-btn" Disabled="@IsBusy" OnClick="OnFormConfirmDeleteClick">
+                                            <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_123.CurrentValue</text>
+                                        </AwAUI.UI.Button>
+                                        <AwAUI.UI.Button Class="bm-btn bm-form-delete-cancel-btn" Disabled="@IsBusy" OnClick="OnFormDeleteCancelClick">
+                                            <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_122.CurrentValue</text>
+                                        </AwAUI.UI.Button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="bm-form-fields">
+                                        <div class="bm-field">
+                                            <text class="bm-field-label">@Strings.bookmarks_bookmarks_layout_127.CurrentValue</text>
+                                            <AwAUI.UI.Input @ref="_formTitleRef" Class="bm-input bm-form-title-input" Value="@FormTitle" Placeholder="@Strings.bookmarks_bookmarks_layout_131.CurrentValue" Disabled="@IsBusy" OnInput="OnFormTitleInput" />
+                                        </div>
+                                        <div class="bm-field">
+                                            <text class="bm-field-label">@Strings.bookmarks_bookmarks_layout_126.CurrentValue</text>
+                                            <AwAUI.UI.Input Class="bm-input bm-form-url-input" Value="@FormUrl" Placeholder="https://example.com/" Disabled="@IsBusy" OnInput="OnFormUrlInput" />
+                                        </div>
+                                        <div class="bm-field-row">
+                                            <div class="bm-field bm-field-alias">
+                                                <text class="bm-field-label">@Strings.bookmarks_bookmarks_layout_125.CurrentValue</text>
+                                                <AwAUI.UI.Input Class="bm-input bm-form-alias-input" Value="@FormAlias" Placeholder="@Strings.bookmarks_bookmarks_layout_130.CurrentValue" Disabled="@IsBusy" OnInput="OnFormAliasInput" />
+                                            </div>
+                                            <div class="bm-field bm-field-folder">
+                                                <text class="bm-field-label">@Strings.bookmarks_bookmarks_layout_124.CurrentValue</text>
+                                                <AwAUI.UI.Input Class="bm-input bm-form-folder-input" Value="@FormFolder" Placeholder="@Strings.bookmarks_bookmarks_layout_129.CurrentValue" Disabled="@IsBusy" OnInput="OnFormFolderInput" />
+                                            </div>
+                                        </div>
+                                        <div class="bm-check-row">
+                                            <AwAUI.Controls.CheckBox IsChecked="@FormPinned" IsCheckedChanged="OnFormPinnedChanged" AriaLabel="@Strings.bookmarks_bookmarks_layout_128.CurrentValue" />
+                                            <text class="bm-check-label">@Strings.bookmarks_bookmarks_layout_128.CurrentValue</text>
+                                        </div>
+                                    </div>
+                                    @if (FormHasError)
+                                    {
+                                        <text class="bm-form-error">@FormError</text>
+                                    }
+                                    <div class="bm-form-actions">
+                                        <AwAUI.UI.Button Class="bm-btn bm-btn-accent bm-form-save-btn" Disabled="@IsBusy" OnClick="OnFormSaveClick">
+                                            <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_120.CurrentValue</text>
+                                        </AwAUI.UI.Button>
+                                        <AwAUI.UI.Button Class="bm-btn bm-form-cancel-btn" OnClick="OnFormCancelClick">
+                                            <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_119.CurrentValue</text>
+                                        </AwAUI.UI.Button>
+                                        @if (FormIsEdit)
+                                        {
+                                            <AwAUI.UI.Button Class="bm-btn bm-form-delete-btn" Disabled="@IsBusy" OnClick="OnFormDeleteClick">
+                                                <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_118.CurrentValue</text>
+                                            </AwAUI.UI.Button>
+                                        }
+                                        <AwAUI.UI.Button Class="bm-btn bm-form-copy-btn" Disabled="@IsBusy" OnClick="OnFormCopyClick">
+                                            <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_117.CurrentValue</text>
+                                        </AwAUI.UI.Button>
+                                        <AwAUI.UI.Button Class="bm-btn bm-form-open-btn" Disabled="@IsBusy" OnClick="OnFormOpenClick">
+                                            <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_116.CurrentValue</text>
+                                        </AwAUI.UI.Button>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else if (entry.Row is { } row)
+                        {
+                            <div @key="entry.Key" class="bm-item-row">
+                                <div class="bm-item-info">
+                                    <div class="bm-item-badges">
+                                        <text class="bm-item-title">@row.Item.Title</text>
+                                        @if (row.Item.Pinned)
+                                        {
+                                            <div class="bm-badge bm-pin-badge"><text class="bm-pin-badge-text">@Strings.bookmarks_bookmarks_layout_151.CurrentValue</text></div>
+                                        }
+                                        @if (!string.IsNullOrEmpty(row.Item.Alias))
+                                        {
+                                            <div class="bm-badge"><text class="bm-alias-badge-text">@row.AliasBadgeText</text></div>
+                                        }
+                                        @if (!row.Item.IsCustom)
+                                        {
+                                            <div class="bm-badge"><text class="bm-source-badge-text">@row.SourceBadgeText</text></div>
+                                        }
+                                    </div>
+                                    <text class="bm-item-url">@row.Item.Url</text>
+                                    <text class="bm-item-meta">@row.MetaText</text>
+                                </div>
+                                <div class="bm-item-actions">
+                                    @if (row.Item.IsCustom)
+                                    {
+                                        <AwAUI.UI.Button Class="bm-icon-btn bm-row-edit-btn" Disabled="@(IsBusy || IsImportBusy)" AriaLabel="@Strings.bookmarks_bookmarks_layout_143.CurrentValue" OnClick="e => OnRowEditClick(row, e)">
+                                            <text class="bm-icon-glyph">&#xE70F;</text>
+                                        </AwAUI.UI.Button>
+                                        <AwAUI.UI.Button Class="bm-icon-btn bm-row-pin-btn" Disabled="@(IsBusy || IsImportBusy)" AriaLabel="@row.PinAria" OnClick="e => OnRowPinClick(row, e)">
+                                            <text class="bm-icon-glyph">@row.PinGlyph</text>
+                                        </AwAUI.UI.Button>
+                                    }
+                                    else
+                                    {
+                                        <AwAUI.UI.Button Class="bm-icon-btn bm-row-copy-form-btn" Disabled="@(IsBusy || IsImportBusy)" AriaLabel="@Strings.bookmarks_bookmarks_layout_140.CurrentValue" OnClick="e => OnRowSaveCopyClick(row, e)">
+                                            <text class="bm-icon-glyph">&#xE710;</text>
+                                        </AwAUI.UI.Button>
+                                    }
+                                    <AwAUI.UI.Button Class="bm-icon-btn bm-row-copy-btn" Disabled="@(IsBusy || IsImportBusy)" AriaLabel="@Strings.bookmarks_bookmarks_layout_139.CurrentValue" OnClick="e => OnRowCopyClick(row, e)">
+                                        <text class="bm-icon-glyph">&#xE8C8;</text>
+                                    </AwAUI.UI.Button>
+                                    <AwAUI.UI.Button Class="bm-btn bm-row-open-btn" Disabled="@(IsBusy || IsImportBusy)" OnClick="e => OnRowOpenClick(row, e)">
+                                        <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_138.CurrentValue</text>
+                                    </AwAUI.UI.Button>
+                                </div>
+                            </div>
+                        }
+                    }
+
+                    @if (HasLoadMore)
+                    {
+                        <div class="bm-load-more-row">
+                            <text class="bm-load-more-info">@LoadMoreInfo</text>
+                            <AwAUI.UI.Button Class="bm-btn bm-load-more-btn" Disabled="@(IsBusy || IsImportBusy)" OnClick="OnLoadMoreClick">
+                                <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_161.CurrentValue</text>
+                            </AwAUI.UI.Button>
+                        </div>
+                    }
+
+                    @if (HasEmptyState)
+                    {
+                        <div class="bm-empty-state">
+                            <div class="bm-heading-icon bm-empty-icon"><text class="bm-heading-glyph">&#xE734;</text></div>
+                            <text class="bm-empty-title">@EmptyTitle</text>
+                            <text class="bm-empty-message">@EmptyMessage</text>
+                            <div class="bm-empty-actions">
+                                <AwAUI.UI.Button Class="bm-btn bm-btn-accent bm-empty-add-btn" Disabled="@(IsBusy || IsImportBusy)" OnClick="OnHeaderAddClick">
+                                    <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_157.CurrentValue</text>
+                                </AwAUI.UI.Button>
+                                <AwAUI.UI.Button Class="bm-btn bm-empty-pick-btn" Disabled="@(IsBusy || IsImportBusy)" OnClick="OnPickClick">
+                                    <text class="bm-btn-text">@Strings.bookmarks_bookmarks_layout_156.CurrentValue</text>
+                                </AwAUI.UI.Button>
+                            </div>
+                            <text class="bm-empty-hint">@Strings.bookmarks_bookmarks_layout_212.CurrentValue</text>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</AwAUI.UI.Div>

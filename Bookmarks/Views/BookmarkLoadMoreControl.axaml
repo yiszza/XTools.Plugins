@@ -1,9 +1,0 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Bookmarks.Views.BookmarkLoadMoreControl">
-  <StackPanel Orientation="Horizontal" Spacing="8">
-    <TextBlock x:Name="InfoText" FontSize="12" Foreground="{DynamicResource XFTextTertiaryBrush}"
-               VerticalAlignment="Center" />
-    <Button x:Name="MoreButtonView" Classes="action" Click="OnClick" />
-  </StackPanel>
-</UserControl>

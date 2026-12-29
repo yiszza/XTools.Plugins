@@ -1,0 +1,7 @@
+@using System.Globalization
+@using AwAUI
+@using AwAUI.Controls
+@using Bookmarks.Localization
+@using Bookmarks.Services
+@using Bookmarks.Views
+@using XTools.Contracts
