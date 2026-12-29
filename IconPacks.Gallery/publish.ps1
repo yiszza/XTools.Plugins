@@ -63,7 +63,7 @@ Copy-Item -Path (Join-Path $outputDir 'icons/*.svg') -Destination $iconsTarget -
 
 # 发布前自检：不得混入宿主共享程序集、调试符号或运行时配置。
 $forbidden = Get-ChildItem -Path $resolvedTarget -Recurse -File | Where-Object {
-    $_.Name -match '^(XTools\.Contracts|Avalonia|FluentAvalonia|Echoes|SkiaSharp|ShimSkiaSharp|HarfBuzzSharp|Svg\.)' -or
+    $_.Name -match '^(XTools\.Contracts|Avalonia|FluentAvalonia|AwAUI|AwA\.Arc|Echoes|SkiaSharp|ShimSkiaSharp|HarfBuzzSharp|Svg\.)' -or
     $_.Extension -in @('.pdb', '.pri') -or
     $_.Name -like '*.runtimeconfig*.json'
 }

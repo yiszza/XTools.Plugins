@@ -95,6 +95,7 @@ New-Item -ItemType Directory -Force -Path $targetRoot | Out-Null
 
 $forbiddenNames = @(
     'XTools.Contracts.dll', 'XTools.Contracts.pdb', 'XTools.Contracts.xml',
+    'xtools_pinyin_native.dll', 'System.Drawing.Common.dll',
     'FluentAvalonia.dll', 'MicroCom.Runtime.dll',
     'SkiaSharp.dll', 'HarfBuzzSharp.dll'
 )
@@ -102,6 +103,7 @@ $forbiddenNames = @(
 function Test-HostSharedFile {
     param([System.IO.FileInfo]$File)
     if ($forbiddenNames -contains $File.Name) { return $true }
+    if ($File.Name -like 'AwAUI*.dll' -or $File.Name -like 'AwA.Arc*.dll') { return $true }
     if ($File.Name -like 'Avalonia*.dll') { return $true }
     if ($File.Name -like 'Echoes*.dll') { return $true }
     if ($File.Name -like 'SkiaSharp*.dll') { return $true }
