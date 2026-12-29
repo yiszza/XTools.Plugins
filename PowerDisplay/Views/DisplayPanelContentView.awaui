@@ -1,0 +1,56 @@
+<AwAUI.UI.Div class="pd-root" OnKeyDownCapture="OnRootKeyDown">
+    <div class="pd-header">
+        <div class="pd-heading-icon"><text class="pd-heading-glyph">&#xE706;</text></div>
+        <div class="pd-title-col">
+            <text class="pd-title">@Strings.panel_title.CurrentValue</text>
+            <text class="pd-desc">@Strings.panel_desc.CurrentValue</text>
+        </div>
+        <div class="pd-header-actions">
+            <AwAUI.UI.Button Class="pd-icon-btn" Disabled="@_refreshing" AriaLabel="@Strings.refresh.CurrentValue" OnClick="OnRefreshClick">
+                <text class="pd-icon-glyph">&#xE72C;</text>
+            </AwAUI.UI.Button>
+            <AwAUI.UI.Button Class="pd-icon-btn" AriaLabel="@Strings.back.CurrentValue" OnClick="OnCloseClick">
+                <text class="pd-icon-glyph">&#xE72B;</text>
+            </AwAUI.UI.Button>
+        </div>
+    </div>
+
+    <div class="pd-options">
+        <div class="pd-option">
+            <AwAUI.Controls.ToggleSwitch IsChecked="@_linked" AriaLabel="@Strings.linked_label.CurrentValue" IsCheckedChanged="OnLinkedChanged" />
+            <text class="pd-option-label">@Strings.linked_label.CurrentValue</text>
+        </div>
+        <div class="pd-option">
+            <AwAUI.Controls.ToggleSwitch IsChecked="@_restore" AriaLabel="@Strings.restore_label.CurrentValue" IsCheckedChanged="OnRestoreChanged" />
+            <text class="pd-option-label">@Strings.restore_label.CurrentValue</text>
+        </div>
+    </div>
+
+    @if (_rows.Count == 0)
+    {
+        <div class="pd-hint">@_hintText</div>
+    }
+    else
+    {
+        <div class="pd-cards-scroll">
+            @foreach (var row in _rows)
+            {
+                <div @key="row.Monitor" class="pd-card">
+                    <div class="pd-card-icon"><text class="pd-card-icon-glyph">&#xE7F4;</text></div>
+                    <div class="pd-monitor-info">
+                        <text class="pd-monitor-name">@row.Name</text>
+                        <text class="pd-monitor-detail">@row.Detail</text>
+                    </div>
+                    <div class="pd-slider-slot">
+                        <AwAUI.Controls.Slider Minimum="0" Maximum="100" Value="@row.SliderValue"
+                            AriaLabel="@Strings.brightness_aria.CurrentValue"
+                            ValueChanged="v => OnSliderValueChanged(row, v)" />
+                    </div>
+                    <div class="pd-percent"><text class="pd-percent-text">@row.PercentText</text></div>
+                </div>
+            }
+        </div>
+    }
+
+    <text class="@StatusClass">@_statusText</text>
+</AwAUI.UI.Div>

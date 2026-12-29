@@ -11,7 +11,7 @@ This guide is for maintaining the PowerDisplay brightness plugin. User documenta
 | Enumeration | `Services/DisplayEnumerator.cs` | Enumerates physical active display targets and stable monitor identities. |
 | Hardware access | `Services/DisplayMonitor.cs`, `Services/NativeDisplay.cs` | Prefers the Dxva2 high-level brightness API and falls back to VCP `0x10` DDC/CI reads/writes. |
 | Event watching | `Services/DisplayEventWatcher.cs` | Listens for Windows display device and power resume events on a dedicated message window/thread. |
-| UI | `Views/DisplayPanelView.axaml*`, `DisplayCardView.axaml*` | Per-display cards, sliders, percentages, link/restore toggles, refresh, and error/status messages. |
+| UI | `Views/DisplayPanelContentView.awaui`, `Views/DisplayPanelContentView.awaui.cs`, `Views/DisplayPanelView.cs`, `Styles/PowerDisplay.css`, `Services/PluginStyles.cs` | Per-display cards, AwAUI sliders, percentages, link/restore toggles, refresh, and error/status messages. Markup is `.awaui`, styling is CSS, and `DisplayPanelView` is a thin `ILayout` adapter. |
 | Localization | `../PowerDisplay.Localization` | Echoes-generated `PowerDisplay.Localization.Strings`. |
 
 ## Controller contracts and storage
@@ -43,6 +43,6 @@ Probe modes:
 - `--controller-test`: exercises controller writes and restores the starting value; use only on a monitor you can safely adjust.
 - Default mode enumerates targets and supports `--set <name> <percent>` for targeted hardware checks.
 
-Verify on both a machine with multiple external DDC/CI monitors and one with none. Test link mode, wake restore, hot-plug, cancellation, and plugin disable/re-enable.
+The panel uses AwAUI controls and has no Avalonia dependency. Verify on both a machine with multiple external DDC/CI monitors and one with none. Test link mode, wake restore, hot-plug, cancellation, and plugin disable/re-enable.
 
 Publish with `tools/publish-plugin.ps1` (id `power-display`).

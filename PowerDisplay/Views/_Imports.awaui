@@ -1,0 +1,7 @@
+@using System.Globalization
+@using AwAUI
+@using AwAUI.Controls
+@using PowerDisplay.Localization
+@using PowerDisplay.Services
+@using PowerDisplay.Views
+@using XTools.Contracts

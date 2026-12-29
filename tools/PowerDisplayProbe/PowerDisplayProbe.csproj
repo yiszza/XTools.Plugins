@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\PowerDisplay\Services\*.cs" Link="Services\%(Filename)%(Extension)" />
+    <Compile Include="..\..\PowerDisplay\Services\*.cs" Exclude="..\..\PowerDisplay\Services\PluginStyles.cs" Link="Services\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- 探针是可执行程序而非插件：这里需要 Echoes 的运行时程序集，用于读取本地化文案。 -->
