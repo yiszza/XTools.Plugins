@@ -1,4 +1,3 @@
-using Avalonia.Threading;
 using XTools.Contracts;
 using Color.Capture;
 using Color.Services;
@@ -19,13 +18,23 @@ internal sealed class InlineDispatcher : IUiDispatcher
     }
 }
 
+internal static class ColorUiQueue
+{
+    public static readonly int MainThreadId = Environment.CurrentManagedThreadId;
+    public static readonly System.Collections.Concurrent.ConcurrentQueue<Action> Items = new();
+}
+
 internal sealed class ProbeDispatcher : IUiDispatcher
 {
-    public bool CheckAccess() => Dispatcher.UIThread.CheckAccess();
-
-    public void Post(Action action) => Dispatcher.UIThread.Post(action);
-
-    public Task InvokeAsync(Action action) => Dispatcher.UIThread.InvokeAsync(action).GetTask();
+    public bool CheckAccess() => Environment.CurrentManagedThreadId == ColorUiQueue.MainThreadId;
+    public void Post(Action action) => ColorUiQueue.Items.Enqueue(action);
+    public Task InvokeAsync(Action action)
+    {
+        if (CheckAccess()) { action(); return Task.CompletedTask; }
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ColorUiQueue.Items.Enqueue(() => { try { action(); tcs.TrySetResult(); } catch (Exception ex) { tcs.TrySetException(ex); } });
+        return tcs.Task;
+    }
 }
 
 internal sealed class ProbePluginContext : IPluginContext

@@ -1,0 +1,119 @@
+/* Color converter panel — shared CSS classes, no repeated inline declarations. */
+.col-root {
+    width: 760px;
+    max-width: 100%;
+    height: 356px;
+    min-height: 320px;
+    box-sizing: border-box;
+    padding: 14px 16px 12px;
+    background-color: var(--xt-bg);
+    color: var(--xt-ink);
+    font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.col-main { flex: 1; min-height: 0; display: flex; flex-direction: row; gap: 12px; }
+.col-card {
+    min-height: 0;
+    background-color: var(--xt-card);
+    border: 1px solid var(--xt-line);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    box-sizing: border-box;
+}
+.col-left-card { width: 236px; flex-shrink: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.col-right-card { flex: 1; min-width: 0; padding: 4px 16px; display: flex; flex-direction: column; }
+.col-swatch-box { flex: 1; min-height: 72px; display: flex; }
+.col-swatch-btn {
+    flex: 1;
+    min-height: 64px;
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--xt-line);
+    border-radius: 8px;
+    background-color: var(--xt-well);
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+.col-swatch-btn.is-invalid { border-color: var(--aw-danger); cursor: default; }
+.col-swatch-canvas { position: absolute; left: 0; top: 0; right: 0; bottom: 0; width: 100%; height: 100%; pointer-events: none; }
+.col-swatch-overlay {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: var(--xt-secondary); pointer-events: none;
+}
+.col-input-heading { display: flex; flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
+.col-label-icon { width: 22px; height: 22px; border-radius: 6px; background-color: var(--xt-accent-soft); display: flex; align-items: center; justify-content: center; }
+.col-label-glyph { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 11px; color: var(--xt-accent-ink); }
+.col-label-text { font-size: 12px; font-weight: 600; color: var(--xt-secondary); white-space: nowrap; }
+.col-input-well { border: 1px solid var(--xt-line); border-radius: 6px; background-color: var(--xt-well); box-sizing: border-box; flex-shrink: 0; }
+.col-input-well:focus-within { border-color: var(--xt-accent); }
+.col-input {
+    width: 100%; height: 34px; min-height: 34px; padding: 6px 10px;
+    border: 0; background-color: transparent; color: var(--xt-ink); caret-color: var(--xt-accent);
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace; font-size: 13px; box-sizing: border-box;
+}
+.col-input:focus { outline: none; border: 0; }
+.col-status { text-align: left; font-size: 12px; line-height: 18px; min-height: 32px; color: var(--xt-secondary); white-space: normal; }
+.col-status.is-error { color: var(--aw-danger); }
+
+.col-value-row { flex: 1; min-height: 0; display: flex; flex-direction: row; align-items: center; gap: 14px; }
+.col-value-badge { width: 44px; height: 26px; border-radius: 6px; background-color: var(--xt-accent-soft); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.col-value-label { font-size: 12px; font-weight: 600; color: var(--xt-accent-ink); }
+.col-value-text { flex: 1; min-width: 0; font-family: "Cascadia Mono", Consolas, "Courier New", monospace; font-size: 17px; color: var(--xt-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.col-copy-btn {
+    width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 6px;
+    background-color: transparent; color: var(--xt-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; box-sizing: border-box; flex-shrink: 0;
+}
+.col-copy-btn:hover { background-color: var(--xt-subtle-fill); color: var(--xt-ink); }
+.col-copy-btn:disabled { opacity: 0.4; cursor: default; }
+.col-copy-glyph { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 15px; color: inherit; }
+.col-divider { height: 1px; background-color: var(--xt-divider); flex-shrink: 0; }
+
+.col-footer { min-height: 48px; display: flex; flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+.col-recent-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.col-recent-head { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 18px; }
+.col-recent-title { font-size: 12px; font-weight: 600; color: var(--xt-secondary); white-space: nowrap; }
+.col-recent-empty { font-size: 12px; color: var(--xt-secondary); white-space: nowrap; }
+.col-recent-list { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; }
+.col-recent-btn {
+    width: 24px; height: 24px; min-width: 24px; min-height: 24px; padding: 0; margin: 0 6px 2px 0;
+    border: 1px solid var(--xt-line); border-radius: 6px; background-color: transparent; position: relative; overflow: hidden; cursor: pointer; box-sizing: border-box;
+}
+.col-recent-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.col-format-group { display: flex; flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
+.col-format-label { font-size: 12px; color: var(--xt-secondary); white-space: nowrap; }
+.col-format-combo { width: 92px; flex-shrink: 0; }
+.col-format-combo .aw-combobox { width: 100%; height: 32px; min-height: 32px; border-radius: 6px; font-size: 13px; box-sizing: border-box; }
+.col-clear-btn {
+    height: 32px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--xt-line); border-radius: 6px;
+    background-color: var(--xt-card); color: var(--xt-ink); font-size: 13px; cursor: pointer; box-sizing: border-box;
+}
+.col-clear-btn:hover { background-color: var(--xt-subtle-fill); }
+.col-clear-btn:disabled { opacity: 0.45; cursor: default; }
+.col-clear-text { font-size: 13px; color: inherit; white-space: nowrap; }
+
+/* Screen color picker overlay — shared CSS classes. */
+.picker-overlay-root {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    background-color: #000000;
+    cursor: crosshair;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+}
+.picker-surface { position: absolute; left: 0; top: 0; right: 0; bottom: 0; width: 100%; height: 100%; cursor: crosshair; }
+.picker-hint-wrap { position: absolute; left: 0; right: 0; bottom: 28px; display: flex; justify-content: center; pointer-events: none; }
+.picker-hint-banner { padding: 7px 12px; border-radius: 6px; background-color: rgba(20, 20, 20, 0.78); box-sizing: border-box; }
+.picker-hint-text { font-size: 12px; color: #ffffff; white-space: nowrap; }
+.picker-failure-wrap { position: absolute; left: 0; right: 0; top: 28px; display: flex; justify-content: center; pointer-events: none; }
+.picker-failure-banner { padding: 8px 14px; border-radius: 6px; background-color: rgba(166, 38, 38, 0.92); box-sizing: border-box; }
+.picker-failure-text { font-size: 12px; font-weight: 600; color: #ffffff; white-space: nowrap; }

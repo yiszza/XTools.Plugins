@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "contractVersion": "1.0.1",
+  "contractVersion": "2.0.0",
   "id": "color",
   "name": "Color Picker",
   "description": "Pick a pixel from the screen and copy its color, or convert between HEX, RGB and HSL and reuse recent colors in a panel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "XTools",
   "icon": "icon.svg",
   "minHostVersion": "0.1.0",

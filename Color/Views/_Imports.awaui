@@ -1,0 +1,7 @@
+@using System.Globalization
+@using AwAUI
+@using AwAUI.Controls
+@using global::Color.Localization
+@using global::Color.Services
+@using global::Color.Views
+@using XTools.Contracts

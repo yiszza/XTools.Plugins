@@ -1,0 +1,80 @@
+<AwAUI.UI.Div class="col-root" OnKeyDownCapture="OnRootKeyDown">
+    <div class="col-main">
+        <div class="col-card col-left-card">
+            <div class="col-swatch-box">
+                <AwAUI.UI.Button Class="@SwatchButtonClass" Disabled="@(!_hasValidColor)" AriaLabel="@SwatchAria" OnClick="OnSwatchClick">
+                    <AwAUI.UI.DrawingSurface Class="col-swatch-canvas" Draw="OnDrawSwatch" />
+                    @if (!_hasValidColor)
+                    {
+                        <text class="col-swatch-overlay">@Strings.color_color_layout_051.CurrentValue</text>
+                    }
+                </AwAUI.UI.Button>
+            </div>
+            <div class="col-input-heading">
+                <div class="col-label-icon"><text class="col-label-glyph">&#xE790;</text></div>
+                <text class="col-label-text">@Strings.color_color_layout_050.CurrentValue</text>
+            </div>
+            <div class="col-input-well">
+                <AwAUI.UI.Input @ref="_inputRef" Class="col-input" Value="@_inputText"
+                    Placeholder="#09f, rgb(…), hsl(…)" AriaLabel="@Strings.color_color_layout_050.CurrentValue"
+                    OnInput="OnInputChanged" />
+            </div>
+            <text class="@StatusClass">@_statusText</text>
+        </div>
+
+        <div class="col-card col-right-card">
+            <div class="col-value-row">
+                <div class="col-value-badge"><text class="col-value-label">HEX</text></div>
+                <text class="col-value-text">@HexText</text>
+                <AwAUI.UI.Button Class="col-copy-btn col-hex-copy-btn" Disabled="@(!_hasValidColor)" AriaLabel="@Strings.color_color_layout_049.CurrentValue" OnClick="OnHexCopyClick">
+                    <text class="col-copy-glyph">&#xE8C8;</text>
+                </AwAUI.UI.Button>
+            </div>
+            <div class="col-divider"></div>
+            <div class="col-value-row">
+                <div class="col-value-badge"><text class="col-value-label">RGB</text></div>
+                <text class="col-value-text">@RgbText</text>
+                <AwAUI.UI.Button Class="col-copy-btn col-rgb-copy-btn" Disabled="@(!_hasValidColor)" AriaLabel="@Strings.color_color_layout_048.CurrentValue" OnClick="OnRgbCopyClick">
+                    <text class="col-copy-glyph">&#xE8C8;</text>
+                </AwAUI.UI.Button>
+            </div>
+            <div class="col-divider"></div>
+            <div class="col-value-row">
+                <div class="col-value-badge"><text class="col-value-label">HSL</text></div>
+                <text class="col-value-text">@HslText</text>
+                <AwAUI.UI.Button Class="col-copy-btn col-hsl-copy-btn" Disabled="@(!_hasValidColor)" AriaLabel="@Strings.color_color_layout_047.CurrentValue" OnClick="OnHslCopyClick">
+                    <text class="col-copy-glyph">&#xE8C8;</text>
+                </AwAUI.UI.Button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-footer">
+        <div class="col-recent-col">
+            <div class="col-recent-head">
+                <text class="col-recent-title">@Strings.color_color_layout_045.CurrentValue</text>
+                @if (_recent.Count == 0)
+                {
+                    <text class="col-recent-empty">@Strings.color_color_layout_046.CurrentValue</text>
+                }
+            </div>
+            <div class="col-recent-list">
+                @foreach (var item in RecentItems)
+                {
+                    <AwAUI.UI.Button @key="item.Hex" Class="col-recent-btn" AriaLabel="@item.Tooltip" OnClick="e => SelectRecent(item.Hex)">
+                        <AwAUI.UI.DrawingSurface Class="col-recent-canvas" Draw="ctx => OnDrawRecent(ctx, item)" />
+                    </AwAUI.UI.Button>
+                }
+            </div>
+        </div>
+        <div class="col-format-group">
+            <text class="col-format-label">@Strings.color_color_layout_041.CurrentValue</text>
+            <div class="col-format-combo">
+                <ComboBox ItemsSource="@_formatItems" SelectedIndex="@_formatIndex" SelectedIndexChanged="OnFormatChanged" />
+            </div>
+            <AwAUI.UI.Button Class="col-clear-btn" Disabled="@(_recent.Count == 0)" AriaLabel="@Strings.color_color_layout_042.CurrentValue" OnClick="OnClearClick">
+                <text class="col-clear-text">@_clearText</text>
+            </AwAUI.UI.Button>
+        </div>
+    </div>
+</AwAUI.UI.Div>

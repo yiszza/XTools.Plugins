@@ -1,0 +1,17 @@
+<AwAUI.UI.Div @ref="_rootRef" class="picker-overlay-root" TabIndex="0"
+    OnPointerMove="OnPointerMove" OnPointerDown="OnPointerDown" OnKeyDownCapture="OnKeyDown">
+    <AwAUI.UI.DrawingSurface Class="picker-surface" Draw="OnPaintOverlay" />
+    <div class="picker-hint-wrap">
+        <div class="picker-hint-banner">
+            <text class="picker-hint-text">@Strings.color_picker_overlay_053.CurrentValue</text>
+        </div>
+    </div>
+    @if (_failureVisible)
+    {
+        <div class="picker-failure-wrap">
+            <div class="picker-failure-banner">
+                <text class="picker-failure-text">@Strings.color_picker_overlay_052.CurrentValue</text>
+            </div>
+        </div>
+    }
+</AwAUI.UI.Div>

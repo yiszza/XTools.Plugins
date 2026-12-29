@@ -50,7 +50,7 @@ internal static class Program
         runner.Section("测试宿主：安装 / 禁用 / 重载 / 回收");
         LifecycleTests.Run(runner, workspace);
 
-        runner.Section("颜色面板交互（Avalonia）");
+        runner.Section("颜色面板交互（AwAUI）");
         UiTests.Run(runner, workspace);
 
         runner.PrintSummary();
@@ -132,7 +132,7 @@ internal static class ManifestTests
         runner.Check("中文 name=取色器",
             root.GetProperty("locales").GetProperty("zh").GetProperty("name").GetString() == "取色器");
         runner.Check("插件 description 非空", !string.IsNullOrWhiteSpace(root.GetProperty("description").GetString()));
-        runner.Check("version=0.1.0", root.GetProperty("version").GetString() == "0.1.0");
+        runner.Check("version=0.2.0", root.GetProperty("version").GetString() == "0.2.0");
         runner.Check("entryAssembly=Color.dll",
             root.GetProperty("entryAssembly").GetString() == "Color.dll");
         runner.Check("entryType=Color.ColorPlugin",
@@ -834,16 +834,16 @@ internal static class SessionTests
             var context = new ProbePluginContext("color", AppContext.BaseDirectory);
             var interaction = new PickerOverlayInteraction(snapshot, new PhysicalPoint(-1919, -98), context.Dispatcher, context.Log);
             var choiceTask = interaction.NextChoiceAsync(CancellationToken.None);
-            interaction.HandleKey(Avalonia.Input.Key.Enter);
+            interaction.HandleKey("Enter");
             var first = await choiceTask;
             runner.Check("覆盖层确认：取到初始光标像素", first.Confirmed && first.Color == new RgbColor(0x12, 0x34, 0x56), first.ToString());
             var secondTask = interaction.NextChoiceAsync(CancellationToken.None);
-            interaction.HandleKey(Avalonia.Input.Key.Enter);
+            interaction.HandleKey("Enter");
             await Task.Delay(30);
             runner.Check("确认中再次确认 / 取消被忽略（互斥）", !secondTask.IsCompleted);
             await interaction.NotifyCopyFailedAsync(CancellationToken.None);
             runner.Check("失败提示后复位并允许再次确认", !secondTask.IsCompleted);
-            interaction.HandleKey(Avalonia.Input.Key.Enter);
+            interaction.HandleKey("Enter");
             var retry = await secondTask;
             runner.Check("重试确认得到同一像素", retry.Confirmed && retry.Color == new RgbColor(0x12, 0x34, 0x56));
             await interaction.DisposeAsync();
@@ -862,14 +862,14 @@ internal static class SessionTests
             var snapshot2 = new DesktopSnapshot([frame2]);
             var interaction2 = new PickerOverlayInteraction(snapshot2, new PhysicalPoint(-1915, -95), context.Dispatcher, context.Log);
             var moveTask = interaction2.NextChoiceAsync(CancellationToken.None);
-            interaction2.HandleKey(Avalonia.Input.Key.Right);
-            interaction2.HandleKey(Avalonia.Input.Key.Enter);
+            interaction2.HandleKey("Right");
+            interaction2.HandleKey("Enter");
             var moved = await moveTask;
             runner.Check("方向键右移 1 物理像素命中相邻像素",
                 moved.Confirmed && moved.Color == new RgbColor(0xCC, 0xBB, 0xAA), moved.ToString());
             await interaction2.NotifyCopyFailedAsync(CancellationToken.None);
             var cancelTask = interaction2.NextChoiceAsync(CancellationToken.None);
-            interaction2.HandleKey(Avalonia.Input.Key.Escape);
+            interaction2.HandleKey("Escape");
             var canceled = await cancelTask;
             runner.Check("Esc 取消", !canceled.Confirmed);
             await interaction2.DisposeAsync();
