@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "contractVersion": "1.0.1",
+  "contractVersion": "2.0.0",
   "id": "encode",
   "name": "Encoding Converter",
   "description": "Convert text locally between Base64, URL, HEX and Unicode escapes in both directions with common character sets",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "XTools",
   "icon": "icon.svg",
   "minHostVersion": "0.1.0",

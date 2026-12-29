@@ -10,7 +10,8 @@ This guide is for maintaining the Encoding Converter plugin. User documentation 
 | Input parsing | `Services/EncodeInputParser.cs` | Recognizes mode/direction triggers, carries remaining text into the editor, and detects short encoded candidates when no prefix is present. |
 | Codec engine | `Services/CodecService.cs` | Pure conversion for Base64, URL component, HEX, and Unicode escape modes in both directions. |
 | Character sets | `Services/CharsetFactory.cs` | Maps UTF-8, UTF-16LE, GBK, and GB18030 to strict encoders/decoders and display names. |
-| UI | `Views/EncodeLayout.cs`, `EncodePalette.cs` | Input/output editors, mode/direction controls, swap action, error state, and theme resources. |
+| UI | `Views/EncodeView.awaui`, `Views/EncodeView.awaui.cs`, `Views/EncodeLayout.cs`, `Styles/Encode.css`, `Services/PluginStyles.cs` | `.awaui` markup, AwAUI node view/state logic, thin `ILayout` adapter, extracted CSS, and idempotent `AppStyleSheets` registration. |
+| Contract | `XTools.Contracts` 2.0.0 | Uses AwAUI nodes and `ILayout.BuildNode()` so plugin components are not cached by the host window style table. |
 | Localization | `../Encode.Localization` | Echoes-generated `Encode.Localization.Strings`. |
 
 ## Conversion contracts
@@ -35,6 +36,6 @@ dotnet build .\Encode\Encode.csproj -c Release
 dotnet run --project .\tools\EncodeProbe\EncodeProbe.csproj -c Release
 ```
 
-`EncodeProbe` covers parser detection, every codec mode/direction, all charsets, malformed input, cancellation, limit behavior, swap, UI state, and localization. It supports `--screenshot <path> [light|dark] [width] [scale]`.
+`EncodeProbe` covers parser detection, every codec mode/direction, all charsets, malformed input, cancellation, limit behavior, swap, UI state, and localization on AwAUI Headless (no Avalonia/Skia dependency). It supports `--screenshot <path> [light|dark] [width] [scale]`. Keep UI markup in `.awaui`, styles in `Styles/Encode.css`, and business logic in `EncodeView.awaui.cs`.
 
 Publish with `tools/publish-plugin.ps1` (id `encode`).

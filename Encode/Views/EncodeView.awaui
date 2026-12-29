@@ -1,0 +1,74 @@
+<AwAUI.UI.Div class="enc-root" OnKeyDownCapture="OnRootKeyDown">
+    <div class="enc-toolbar">
+        <div class="enc-field">
+            <text class="enc-label">@Strings.encode_encode_layout_063.CurrentValue</text>
+            <div class="enc-w-mode">
+                <ComboBox ItemsSource="@_modeItems" SelectedIndex="@_modeIndex" SelectedIndexChanged="OnModeChanged" />
+            </div>
+        </div>
+        <div class="enc-field">
+            <text class="enc-label">@Strings.encode_encode_layout_062.CurrentValue</text>
+            <div class="enc-w-direction">
+                <ComboBox ItemsSource="@_directionItems" SelectedIndex="@_directionIndex" SelectedIndexChanged="OnDirectionChanged" />
+            </div>
+        </div>
+        <div class="enc-field">
+            <text class="enc-label">@Strings.encode_encode_layout_061.CurrentValue</text>
+            <div class="enc-w-charset">
+                <ComboBox ItemsSource="@_charsetItems" SelectedIndex="@_charsetIndex" Disabled="@(!_charsetEnabled)" SelectedIndexChanged="OnCharsetChanged" />
+            </div>
+        </div>
+        <div class="enc-toolbar-spacer"></div>
+        <text class="enc-top-hint">@Strings.encode_encode_layout_060.CurrentValue</text>
+    </div>
+
+    <div class="enc-editors">
+        <div class="enc-card enc-editor">
+            <div class="enc-card-head">
+                <div class="enc-card-title-row">
+                    <text class="enc-glyph enc-glyph-accent">&#xE70F;</text>
+                    <text class="enc-card-title">@Strings.encode_encode_layout_057.CurrentValue</text>
+                </div>
+                <div class="enc-badge"><text class="enc-badge-text">@Strings.encode_encode_layout_056.CurrentValue</text></div>
+            </div>
+            <AwAUI.Controls.TextBox Class="enc-code-box" Text="@_inputText" Watermark="@Strings.encode_encode_layout_059.CurrentValue"
+                AcceptsReturn="true" TextChanged="OnInputTextChanged" />
+        </div>
+
+        <div class="enc-card enc-editor">
+            <div class="enc-card-head">
+                <div class="enc-card-title-row">
+                    <text class="enc-glyph enc-glyph-accent">&#xE8A5;</text>
+                    <text class="enc-card-title">@Strings.encode_encode_layout_055.CurrentValue</text>
+                </div>
+                <div class="enc-badge"><text class="enc-badge-text">@Strings.encode_encode_layout_054.CurrentValue</text></div>
+            </div>
+            <AwAUI.Controls.TextBox Class="enc-code-box" Text="@_outputText" Watermark="@Strings.encode_encode_layout_058.CurrentValue"
+                AcceptsReturn="true" ReadOnly="true" />
+        </div>
+    </div>
+
+    <div class="enc-footer">
+        <div class="enc-status-col">
+            <text class="@StatusClass">@_statusText</text>
+            <text class="enc-stats">@_statsText</text>
+        </div>
+        <div class="enc-actions">
+            <AwAUI.UI.Button Class="enc-action enc-clear-btn" OnClick="OnClearClick">
+                <text class="enc-action-text">@Strings.encode_encode_layout_045.CurrentValue</text>
+            </AwAUI.UI.Button>
+            <AwAUI.UI.Button Class="enc-action enc-swap-btn" Disabled="@(!_canSwap)" OnClick="OnSwapClick">
+                <div class="enc-action-content">
+                    <text class="enc-glyph">&#xE8AB;</text>
+                    <text class="enc-action-text">@Strings.encode_encode_layout_050.CurrentValue</text>
+                </div>
+            </AwAUI.UI.Button>
+            <AwAUI.UI.Button Class="enc-action enc-action-accent enc-copy-btn" Disabled="@(!_canCopy)" OnClick="OnCopyClick">
+                <div class="enc-action-content">
+                    <text class="enc-glyph">&#xE8C8;</text>
+                    <text class="enc-action-text">@Strings.encode_encode_layout_048.CurrentValue</text>
+                </div>
+            </AwAUI.UI.Button>
+        </div>
+    </div>
+</AwAUI.UI.Div>

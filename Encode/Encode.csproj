@@ -1,57 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <RootNamespace>Encode</RootNamespace>
-    <AssemblyName>Encode</AssemblyName>
-    <EnableDynamicLoading>true</EnableDynamicLoading>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>preview</LangVersion>
-    <IsPackable>false</IsPackable>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
-  </PropertyGroup>
+  <Import Project="..\Shared\Plugin.props" />
   <ItemGroup>
-    <AvaloniaResource Include="..\shared\FluentPanel.axaml" Link="Shared\FluentPanel.axaml" />
-    <Compile Include="..\shared\FluentSurface.cs" Link="Shared\FluentSurface.cs" />
-    <PackageReference Include="XTools.Contracts" Version="1.0.1" ExcludeAssets="runtime" PrivateAssets="all"/>
-    <ProjectReference Include="..\Encode.Localization\Encode.Localization.csproj" />
+    <InternalsVisibleTo Include="EncodeProbe" />
   </ItemGroup>
-  <ItemGroup>
-    <!-- 仅编译期引用 Avalonia：运行时使用宿主提供的同一版本。 -->
-    <!-- Compile-time reference to Avalonia only: the host supplies the runtime assembly. -->
-    <PackageReference Include="Avalonia" Version="12.2.1" ExcludeAssets="runtime" PrivateAssets="all" />
-    <PackageReference Include="Echoes" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
-    <PackageReference Include="Echoes.Avalonia" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
-  </ItemGroup>
-  <ItemGroup>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
-      <_Parameter1>EncodeProbe</_Parameter1>
-    </AssemblyAttribute>
-  </ItemGroup>
-  <ItemGroup>
-    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="icon.svg;icons/*.svg" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="README.zh.md" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-  <!-- 独立工程不继承仓库的 Directory.Build.targets，这里自行清理宿主共享程序集。 -->
-  <!-- This standalone project does not inherit the repository targets, so host-shared assemblies are removed here. -->
-  <Target Name="RemoveHostSharedAssemblies" AfterTargets="Build">
-    <ItemGroup>
-      <Shared Include="$(OutDir)XTools.Contracts.*" />
-      <Shared Include="$(OutDir)Avalonia*.dll" />
-      <Shared Include="$(OutDir)FluentAvalonia*.dll" />
-      <Shared Include="$(OutDir)SkiaSharp*.dll" />
-      <Shared Include="$(OutDir)HarfBuzzSharp*.dll" />
-      <Shared Include="$(OutDir)*.pdb" />
-      <Shared Include="$(OutDir)*.runtimeconfig*.json" />
-      <StrayNative Include="$(OutDir)runtimes\**\*" />
-      <Shared Include="$(OutDir)Echoes*.dll" />
-    </ItemGroup>
-    <Delete Files="@(Shared)" ContinueOnError="true" />
-    <Delete Files="@(StrayNative)" ContinueOnError="true" />
-    <RemoveDir Directories="$(OutDir)runtimes" ContinueOnError="true" />
-  </Target>
 </Project>

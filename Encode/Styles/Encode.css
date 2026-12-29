@@ -1,0 +1,68 @@
+/* Encode plugin — all visual declarations live here, no inline markup styles. */
+.enc-root {
+    width: 920px;
+    max-width: 100%;
+    height: 460px;
+    box-sizing: border-box;
+    padding: 14px 16px 12px;
+    background-color: var(--xt-bg);
+    color: var(--xt-ink);
+    font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.enc-toolbar { display: flex; flex-direction: row; align-items: center; gap: 16px; flex-shrink: 0; min-height: 34px; }
+.enc-field { display: flex; flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
+.enc-label { font-size: 12px; color: var(--xt-secondary); white-space: nowrap; }
+.enc-w-mode { width: 148px; flex-shrink: 0; }
+.enc-w-direction { width: 100px; flex-shrink: 0; }
+.enc-w-charset { width: 132px; flex-shrink: 0; }
+.enc-field .aw-combobox { width: 100%; height: 32px; min-height: 32px; font-size: 13px; border-radius: 6px; box-sizing: border-box; }
+.enc-toolbar-spacer { flex: 1; min-width: 0; }
+.enc-top-hint { font-size: 12px; color: var(--xt-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.enc-editors { flex: 1; min-height: 240px; display: flex; flex-direction: column; gap: 10px; }
+.enc-card { display: flex; flex-direction: column; min-height: 0; background-color: var(--xt-card); border: 1px solid var(--xt-line); border-radius: 8px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); overflow: hidden; }
+.enc-editor { flex: 1; }
+.enc-card-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px 4px; flex-shrink: 0; }
+.enc-card-title-row { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.enc-glyph { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 15px; line-height: 18px; color: var(--xt-secondary); flex-shrink: 0; }
+.enc-glyph-accent { color: var(--xt-accent-ink); }
+.enc-card-title { font-size: 14px; font-weight: 600; color: var(--xt-ink); white-space: nowrap; }
+.enc-badge { border-radius: 5px; background-color: var(--xt-accent-soft); padding: 2px 8px; box-sizing: border-box; flex-shrink: 0; }
+.enc-badge-text { font-size: 12px; color: var(--xt-accent-ink); white-space: nowrap; }
+.enc-code-box { flex: 1; min-height: 56px; margin: 0; border: 0; border-radius: 0; background-color: transparent; padding: 0 2px 2px 2px; box-sizing: border-box; }
+.enc-code-box .aw-textbox,
+.enc-code-box textarea {
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    color: var(--xt-ink);
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 20px;
+    padding: 8px 12px;
+    resize: none;
+}
+.enc-code-box .aw-textbox:focus,
+.enc-code-box textarea:focus { outline: none; border: 0; box-shadow: none; }
+
+.enc-footer { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; min-height: 40px; }
+.enc-status-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.enc-status { font-size: 12px; line-height: 17px; color: var(--xt-secondary); white-space: normal; }
+.enc-status.is-working { color: var(--xt-accent-ink); }
+.enc-status.is-success { color: var(--aw-success); }
+.enc-status.is-warning { color: var(--aw-warning); }
+.enc-status.is-error { color: var(--aw-danger); }
+.enc-stats { font-size: 12px; line-height: 17px; color: var(--xt-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.enc-actions { display: flex; flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
+.enc-action { height: 32px; min-height: 32px; padding: 4px 12px; border-radius: 6px; font-size: 13px; border: 1px solid var(--xt-line); background-color: var(--xt-card); color: var(--xt-ink); cursor: pointer; box-sizing: border-box; }
+.enc-action:hover { background-color: var(--xt-subtle-fill); }
+.enc-action:disabled { opacity: 0.45; cursor: default; }
+.enc-action.enc-action-accent { background-color: var(--xt-accent); border-color: var(--xt-accent); color: var(--xt-accent-text); }
+.enc-action.enc-action-accent:hover { background-color: var(--xt-accent-hover); border-color: var(--xt-accent-hover); }
+.enc-action-content { display: flex; flex-direction: row; align-items: center; gap: 7px; }
+.enc-action-text { font-size: 13px; line-height: 18px; color: inherit; white-space: nowrap; }

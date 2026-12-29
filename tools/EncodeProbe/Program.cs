@@ -34,7 +34,7 @@ internal static class Program
         runner.Section("测试宿主：安装 / 禁用 / 重载 / 回收");
         LifecycleTests.Run(runner, workspace);
 
-        runner.Section("面板交互（Avalonia）");
+        runner.Section("面板交互（AwAUI Headless）");
         UiTests.Run(runner, workspace);
 
         runner.PrintSummary();
@@ -114,7 +114,7 @@ internal static class ManifestTests
             root.GetProperty("entryAssembly").GetString() == "Encode.dll");
         runner.Check("entryType 正确",
             root.GetProperty("entryType").GetString() == "Encode.EncodePlugin");
-        runner.Check("version=0.1.0", root.GetProperty("version").GetString() == "0.1.0");
+        runner.Check("version=0.2.0", root.GetProperty("version").GetString() == "0.2.0");
         runner.Check("icon.png 存在且非空",
             File.Exists(Path.Combine(pluginDir, root.GetProperty("icon").GetString() ?? string.Empty))
             && new FileInfo(Path.Combine(pluginDir, "icon.png")).Length > 0);

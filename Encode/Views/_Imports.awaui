@@ -1,0 +1,7 @@
+@using System.Globalization
+@using AwAUI
+@using AwAUI.Controls
+@using Encode.Localization
+@using Encode.Services
+@using Encode.Views
+@using XTools.Contracts
