@@ -5,74 +5,64 @@ using System.Drawing.Text;
 
 namespace Screenshot.Capture;
 
-/// <summary>
-/// 把标注合成到原始截图上并输出 PNG。
-/// Flattens annotations onto the original screenshot and produces PNG bytes.
-/// </summary>
-internal static class AnnotationRenderer
+/// <summary>预览和导出共用一份 BGRA 像素，撤销时从原图按顺序重绘。</summary>
+internal sealed class AnnotationRenderer : IDisposable
 {
     private const string FontFamilyName = "Microsoft YaHei UI";
+    private readonly Bitmap _surface;
 
-    /// <summary>
-    /// 合成所有标注并编码为 PNG；没有标注时直接返回原 PNG 字节。
-    /// Flattens all annotations into a PNG; returns the original PNG bytes when there are no annotations.
-    /// </summary>
-    public static byte[] Flatten(byte[] originalPng, Bitmap sourceBitmap, IReadOnlyList<Annotation> annotations)
+    public AnnotationRenderer(Bitmap source)
     {
-        if (annotations.Count == 0)
-        {
-            return originalPng;
-        }
-
-        using var bitmap = new Bitmap(sourceBitmap.Width, sourceBitmap.Height, PixelFormat.Format32bppArgb);
-        using (var graphics = Graphics.FromImage(bitmap))
-        {
-            graphics.CompositingMode = CompositingMode.SourceCopy;
-            graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
-            graphics.PixelOffsetMode = PixelOffsetMode.Half;
-            graphics.DrawImage(
-                sourceBitmap,
-                new Rectangle(0, 0, bitmap.Width, bitmap.Height),
-                new Rectangle(0, 0, sourceBitmap.Width, sourceBitmap.Height),
-                GraphicsUnit.Pixel);
-        }
-
-        Graphics? surface = null;
+        Canvas = new AwAUI.Graphics.Bitmap(new AwAUI.PixelSize(source.Width, source.Height), AwAUI.Graphics.PixelFormat.Bgra8888);
+        // GDI+ borrows the canvas storage. Dispose its wrapper before freeing the pixels.
         try
         {
-            foreach (var annotation in annotations)
-            {
-                if (annotation.Tool == AnnotationTool.Mosaic)
-                {
-                    // 马赛克需要直接锁定像素，先释放当前 Graphics。
-                    // Mosaic locks pixels directly, so release the active Graphics first.
-                    surface?.Dispose();
-                    surface = null;
-
-                    var area = Rectangle.Intersect(
-                        Rectangle.Round(annotation.Rect),
-                        new Rectangle(0, 0, bitmap.Width, bitmap.Height));
-                    ImageEffects.Pixelate(bitmap, area, annotation.BlockSize);
-                    continue;
-                }
-
-                if (surface is null)
-                {
-                    surface = Graphics.FromImage(bitmap);
-                    Configure(surface);
-                }
-
-                Draw(surface, annotation);
-            }
+            _surface = new Bitmap(Canvas.Width, Canvas.Height, Canvas.RowBytes, PixelFormat.Format32bppArgb, Canvas.Address);
+            Reset(source, []);
         }
-        finally
+        catch
         {
-            surface?.Dispose();
+            _surface?.Dispose();
+            Canvas.Dispose();
+            throw;
         }
+    }
 
-        using var stream = new MemoryStream();
-        bitmap.Save(stream, ImageFormat.Png);
-        return stream.ToArray();
+    public AwAUI.Graphics.Bitmap Canvas { get; }
+
+    public void Reset(Bitmap source, IReadOnlyList<Annotation> annotations)
+    {
+        using (var graphics = Graphics.FromImage(_surface))
+        {
+            graphics.CompositingMode = CompositingMode.SourceCopy;
+            graphics.DrawImageUnscaled(source, 0, 0);
+        }
+        foreach (var annotation in annotations) Draw(annotation);
+        Canvas.Invalidate();
+    }
+
+    public void Draw(Annotation annotation)
+    {
+        if (annotation.Tool == AnnotationTool.Mosaic)
+        {
+            var brush = new MosaicBrush(Canvas, annotation.StrokeWidth, annotation.BlockSize);
+            foreach (var point in annotation.Points) brush.PaintTo(point);
+        }
+        else
+        {
+            using var graphics = Graphics.FromImage(_surface);
+            Configure(graphics);
+            Draw(graphics, annotation);
+        }
+        Canvas.Invalidate();
+    }
+
+    public byte[] RenderPng() => ImageCodec.EncodePng(_surface);
+
+    public void Dispose()
+    {
+        _surface.Dispose();
+        Canvas.Dispose();
     }
 
     private static void Configure(Graphics graphics)

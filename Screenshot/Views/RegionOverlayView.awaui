@@ -1,12 +1,15 @@
 <AwAUI.UI.Div class="ro-root" TabIndex="0" OnKeyDownCapture="OnKeyDown">
-    <AwAUI.UI.DrawingSurface Class="ro-canvas" Draw="OnDrawSelection"
-        OnPointerDown="OnPointerDown" OnPointerMove="OnPointerMove" OnPointerUp="OnPointerUp" />
+    <AwAUI.UI.DrawingSurface @ref="_canvas" Class="ro-canvas" Draw="OnDrawSelection"
+        OnPointerDown="OnPointerDown" OnPointerMove="OnPointerMove" OnPointerUp="OnPointerUp"
+        OnPointerLeave="e => _editor?.HideBrushCursor()" OnPointerCancel="OnPointerCancel" />
     @if (!_annotationMode)
     {
         <div class="ro-hint-wrap"><div class="ro-hint"><text class="ro-hint-text">@HintText</text></div></div>
     }
     else
     {
-        <div class="ro-toolbar-wrap"><AnnotationToolbarView Model="@(ToolbarModel!)" /></div>
+        <AwAUI.UI.Div Class="ro-toolbar-wrap" Style="@ToolbarPosition">
+            <AnnotationToolbarView Model="@(ToolbarModel!)" Compact="@CompactToolbar" />
+        </AwAUI.UI.Div>
     }
 </AwAUI.UI.Div>

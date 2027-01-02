@@ -1,2 +1,3 @@
-<AwAUI.UI.DrawingSurface Class="ac-canvas" Draw="OnDraw"
-    OnPointerDown="OnPointerDown" OnPointerMove="OnPointerMove" OnPointerUp="OnPointerUp" OnPointerCancel="OnPointerUp" />
+<AwAUI.UI.DrawingSurface @ref="_canvas" Class="ac-canvas" Draw="OnDraw"
+    OnPointerDown="OnPointerDown" OnPointerMove="OnPointerMove" OnPointerUp="OnPointerUp"
+    OnPointerLeave="e => Editor.HideBrushCursor()" OnPointerCancel="e => Editor.CancelStroke()" />

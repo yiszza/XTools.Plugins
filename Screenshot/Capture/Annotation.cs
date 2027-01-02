@@ -20,7 +20,7 @@ internal enum AnnotationTool
     /// <summary>自由画笔。</summary>
     Pen,
 
-    /// <summary>马赛克。</summary>
+    /// <summary>马赛克画笔。</summary>
     Mosaic,
 
     /// <summary>文字。</summary>
@@ -88,8 +88,8 @@ internal sealed class Annotation
     public double Height { get; set; }
 
     /// <summary>
-    /// 箭头使用前两个点，画笔使用全部点。
-    /// Arrows use the first two points; the pen uses all points.
+    /// 箭头使用前两个点，画笔与马赛克使用全部点。
+    /// Both freehand tools use the entire path.
     /// </summary>
     public List<PointF> Points { get; } = [];
 
@@ -113,7 +113,7 @@ internal sealed class Annotation
     {
         get
         {
-            if (Tool is AnnotationTool.Pen or AnnotationTool.Arrow)
+            if (Tool is AnnotationTool.Pen or AnnotationTool.Arrow or AnnotationTool.Mosaic)
             {
                 if (Points.Count == 0)
                 {
@@ -124,7 +124,11 @@ internal sealed class Annotation
                 var minY = Points.Min(p => p.Y);
                 var maxX = Points.Max(p => p.X);
                 var maxY = Points.Max(p => p.Y);
-                return Rectangle.Round(new RectangleF(minX, minY, maxX - minX, maxY - minY));
+                if (Tool != AnnotationTool.Mosaic)
+                    return Rectangle.Round(new RectangleF(minX, minY, maxX - minX, maxY - minY));
+                var radius = (float)StrokeWidth / 2;
+                return Rectangle.FromLTRB((int)Math.Floor(minX - radius), (int)Math.Floor(minY - radius),
+                    (int)Math.Ceiling(maxX + radius), (int)Math.Ceiling(maxY + radius));
             }
 
             return Rectangle.Round(Rect);

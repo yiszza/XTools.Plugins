@@ -1,6 +1,5 @@
-using System.Globalization;
-using System.Text;
 using AwAUI.Graphics;
+using AwAUI.Platform;
 using AwAUI.Text;
 using AwAUI.UI;
 using Screenshot.Capture;
@@ -15,6 +14,7 @@ public partial class RegionOverlayView : Component
     private readonly bool _annotateInline;
     private readonly IReadOnlyList<WindowTarget> _targets;
     private readonly Bitmap _imageBitmap;
+    private readonly Ref<Element> _canvas = new();
     private readonly List<WindowTarget> _hoverList = new();
     private WindowTarget? _hovered;
     private PixelRect? _pixelSelection;
@@ -39,6 +39,40 @@ public partial class RegionOverlayView : Component
     internal bool AnnotationMode => _annotationMode;
     internal PixelRect? CurrentSelection => _pixelSelection;
     internal AnnotationToolbarModel? ToolbarModel => _toolbar;
+    private const int ToolbarGap = 8;
+    private bool CompactToolbar => _screenW < AnnotationToolbarView.PanelSize(false, _toolbar!.IsLongShotVisible).Width + 2 * ToolbarGap;
+
+    private string ToolbarPosition
+    {
+        get
+        {
+            const int gap = ToolbarGap;
+            var size = AnnotationToolbarView.PanelSize(CompactToolbar, _toolbar!.IsLongShotVisible);
+            var selection = _pixelSelection!.Value;
+            var left = selection.X * _screenW / _monitor.Bounds.Width;
+            var right = selection.Right * _screenW / _monitor.Bounds.Width;
+            var top = selection.Y * _screenH / _monitor.Bounds.Height;
+            var bottom = selection.Bottom * _screenH / _monitor.Bounds.Height;
+            var maxX = Math.Max(gap, _screenW - size.Width - gap);
+            var maxY = Math.Max(gap, _screenH - size.Height - gap);
+            var x = Math.Clamp(right - size.Width, gap, maxX);
+            var y = bottom + gap;
+            if (y > maxY)
+            {
+                // Try above, then beside tall selections before covering any of the image.
+                y = top - size.Height - gap;
+                if (y < gap)
+                {
+                    y = Math.Clamp(bottom - size.Height, gap, maxY);
+                    if (right + gap <= maxX) x = right + gap;
+                    else if (left - size.Width - gap >= gap) x = left - size.Width - gap;
+                    else y = top > _screenH - bottom ? gap : maxY;
+                }
+            }
+            return FormattableString.Invariant($"left: {x}px; top: {y}px;");
+        }
+    }
+
     internal string HintText => _targets.Count == 0
         ? Strings.view_region_overlay_window_drag_select_region_release_mouse_finish.CurrentValue
         : _annotateInline ? Strings.view_region_overlay_window_select_window.CurrentValue : Strings.view_region_overlay_window_select_scrolling_window.CurrentValue;
@@ -61,13 +95,20 @@ public partial class RegionOverlayView : Component
 
     private void OnPointerDown(PointerEvent e)
     {
-        if (_annotationMode || _finished) { if (_annotationMode) _editor?.OnPointerDown((float)e.Position.X, (float)e.Position.Y); return; }
-        if ((e.Button & AwAUI.Platform.PointerButtons.Right) != 0) { FinishCanceled(); return; }
-        if ((e.Button & AwAUI.Platform.PointerButtons.Left) == 0) return;
+        if (_finished) return;
+        if ((e.Button & PointerButtons.Right) != 0) { FinishCanceled(); return; }
+        if ((e.Button & PointerButtons.Left) == 0) return;
         var (lx, ly) = ToLocalPixels(e.Position.X, e.Position.Y);
+        if (_annotationMode && _pixelSelection is { } r && !r.Contains(lx, ly)) return;
+        _canvas.Current?.SetPointerCapture(e.PointerId);
+        e.PreventDefault();
+        if (_annotationMode)
+        {
+            _editor?.OnPointerDown((float)e.Position.X, (float)e.Position.Y);
+            return;
+        }
         PreviewAtLocal(lx, ly);
         _dragStart = (lx, ly); _dragging = false;
-        e.PreventDefault();
     }
 
     private void OnPointerMove(PointerEvent e)
@@ -82,6 +123,7 @@ public partial class RegionOverlayView : Component
 
     private void OnPointerUp(PointerEvent e)
     {
+        _canvas.Current?.ReleasePointerCapture(e.PointerId);
         if (_finished || _annotationMode)
         {
             if (_annotationMode) _editor?.OnPointerUp((float)e.Position.X, (float)e.Position.Y);
@@ -100,6 +142,13 @@ public partial class RegionOverlayView : Component
 
         if (_annotateInline) EnterAnnotationMode(pixelRect);
         else Finish(new OverlayResult(pixelRect, null, false, false));
+    }
+
+    private void OnPointerCancel(PointerEvent e)
+    {
+        _dragStart = null;
+        _dragging = false;
+        _editor?.CancelStroke();
     }
 
     private (int X, int Y) ToLocalPixels(double sx, double sy) =>
@@ -133,16 +182,13 @@ public partial class RegionOverlayView : Component
         using var crop = ImageCodec.Crop(source, new System.Drawing.Rectangle(pixelRect.X, pixelRect.Y, pixelRect.Width, pixelRect.Height));
         var cropPng = ImageCodec.EncodePng(crop);
         _editor = new AnnotationEditorModel(cropPng, crop.Clone(new System.Drawing.Rectangle(0, 0, crop.Width, crop.Height), crop.PixelFormat));
+        _editor.Changed += RepaintCanvas;
         _editor.TextRequested = _ => _promptTextHandler?.Invoke() ?? Task.FromResult<string?>(null);
-        _toolbar = new AnnotationToolbarModel(showLongShot: true);
-        _toolbar.SettingsChanged += () => _editor.SetTool(_toolbar.CurrentTool, _toolbar.CurrentColor, _toolbar.CurrentThickness);
-        _toolbar.UndoRequested += () => _editor.Undo();
-        _toolbar.ClearRequested += () => _editor.Clear();
+        _toolbar = new AnnotationToolbarModel(_editor, showLongShot: true);
         _toolbar.SaveRequested += () => _ = SaveAnnotationAsync();
         _toolbar.LongShotRequested += StartLongShot;
         _toolbar.CancelRequested += FinishCanceled;
         _toolbar.ConfirmRequested += ConfirmAnnotation;
-        _editor.SetTool(_toolbar.CurrentTool, _toolbar.CurrentColor, _toolbar.CurrentThickness);
         RefreshView();
     }
 
@@ -171,6 +217,11 @@ public partial class RegionOverlayView : Component
     private void OnKeyDown(KeyEvent e)
     {
         if (e.Key == "Escape") { e.PreventDefault(); e.StopPropagation(); FinishCanceled(); }
+        else if (_annotationMode && e.Key is "z" or "Z" && (e.Modifiers & KeyModifiers.Control) != 0)
+        {
+            e.PreventDefault();
+            _editor?.Undo();
+        }
         else if (e.Key == "Enter")
         {
             e.PreventDefault();
@@ -217,7 +268,13 @@ public partial class RegionOverlayView : Component
         dc.FillRect(new AwAUI.Rect(b.X, selRect.Y, Math.Max(0, selRect.X - b.X), sh), dim);
         dc.FillRect(new AwAUI.Rect(selRect.Right, selRect.Y, Math.Max(0, b.Right - selRect.Right), sh), dim);
 
-        if (_annotationMode && _editor is not null) _editor.Draw(context, selRect);
+        if (_annotationMode && _editor is not null)
+        {
+            dc.Save();
+            dc.ClipRect(selRect, false);
+            _editor.Draw(context, selRect);
+            dc.Restore();
+        }
         dc.StrokeRect(selRect, AwAUI.Color.FromRgb(58, 160, 255), new Stroke(2));
 
         if (!_annotationMode)
@@ -231,13 +288,22 @@ public partial class RegionOverlayView : Component
         }
     }
 
+    private void RepaintCanvas()
+    {
+        if (!_disposed && _canvas.Current is DrawingSurfaceElement surface) surface.InvalidatePaint();
+    }
+
     private void RefreshView() { if (!_disposed && IsMounted) Invalidate(); }
 
     internal void DisposeView()
     {
         if (_disposed) return;
         _disposed = true;
-        _editor?.Dispose();
+        if (_editor is not null)
+        {
+            _editor.Changed -= RepaintCanvas;
+            _editor.Dispose();
+        }
         _imageBitmap.Dispose();
     }
 

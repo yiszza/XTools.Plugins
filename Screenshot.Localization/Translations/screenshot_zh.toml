@@ -1,9 +1,6 @@
 # capture image codec
 capture_image_codec_capture_region_extends_beyond_screen_bounds = "截图区域超出画面范围。"
 
-# capture image effects
-capture_image_effects_mosaic_processing_requires_32_bit_argb = "马赛克处理需要 32 位 ARGB 位图。"
-
 # capture screen
 capture_screen_capture_region_cannot_empty = "截图区域不能为空。"
 
@@ -139,13 +136,16 @@ view_annotation_toolbar_arrow = "箭头"
 view_annotation_toolbar_pen = "画笔"
 view_annotation_toolbar_text = "文字"
 view_annotation_toolbar_mosaic = "马赛克"
-view_annotation_toolbar_undo = "撤回一步"
+view_annotation_toolbar_undo = "撤销"
 view_annotation_toolbar_clear_annotations = "清空标注"
 view_annotation_toolbar_scrolling_screenshot = "长截图"
 view_annotation_toolbar_save = "保存"
 view_annotation_toolbar_cancel = "取消"
 view_annotation_toolbar_confirm = "确认"
 view_annotation_toolbar_thickness = "粗细"
+view_annotation_toolbar_font_size = "字号"
+view_annotation_toolbar_block_size = "色块大小"
+view_annotation_toolbar_brush_size = "画笔大小"
 
 # View: image save picker
 view_image_save_picker_save_screenshot = "保存截图"

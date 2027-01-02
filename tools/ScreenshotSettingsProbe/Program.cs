@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text;
+using AwAUI.Headless;
+using AwAUI.Platform;
 using AwAUI.UI;
 using Screenshot.Capture;
 using Screenshot.Localization;
@@ -229,39 +231,54 @@ async Task RunAsync()
     {
         var png = MakeSamplePng(320, 200);
         using var src = Screenshot.Capture.ImageCodec.DecodePng(png);
-        var editor = new AnnotationEditorModel(png, (System.Drawing.Bitmap)src.Clone());
-        var toolbar = new AnnotationToolbarModel(showLongShot: true);
+        using var editor = new AnnotationEditorModel(png, (System.Drawing.Bitmap)src.Clone());
+        var toolbar = new AnnotationToolbarModel(editor, showLongShot: true);
         var longShots = 0;
         toolbar.LongShotRequested += () => longShots++;
         var mv = new MaskAnnotationView { Editor = editor, Toolbar = toolbar };
         maskHost.MountNode(mv);
-        maskHost.PumpFrames();
+        var canvas = maskHost.One("ac-canvas").BoundingRect;
+        TestAssert.That(canvas.Height > 0 && canvas == maskHost.One("ma-canvas-host").BoundingRect &&
+            canvas.Bottom <= maskHost.One("at-stack").BoundingRect.Y, "Standalone canvas must fill the area above the toolbar.");
+        TestAssert.That(maskHost.One("at-undo-btn").IsDisabled && maskHost.One("at-clear-btn").IsDisabled,
+            "An empty document must disable history actions.");
         toolbar.SelectTool(AnnotationTool.Rectangle);
         editor.OnPointerDown(40, 40); editor.OnPointerMove(180, 140); editor.OnPointerUp(180, 140);
         toolbar.SelectTool(AnnotationTool.Arrow);
         editor.OnPointerDown(50, 150); editor.OnPointerUp(250, 60);
         toolbar.SelectTool(AnnotationTool.Ellipse);
         editor.OnPointerDown(60, 60); editor.OnPointerMove(150, 150); editor.OnPointerUp(150, 150);
-        toolbar.SetThickness(30);
-        TestAssert.That(toolbar.CurrentThickness == 10, "Thickness should clamp to 10.");
-        toolbar.SetThickness(0);
-        TestAssert.That(toolbar.CurrentThickness == 1, "Thickness should clamp to 1.");
+        toolbar.SetSize(30);
+        TestAssert.That(toolbar.Size.Value == 10, "Thickness should clamp to 10.");
+        toolbar.SetSize(0);
+        TestAssert.That(toolbar.Size.Value == 1, "Thickness should clamp to 1.");
         editor.AddText("测试", 90, 40);
         var rendered = editor.RenderPng();
         TestAssert.That(rendered.Length > 100, "Annotated PNG render empty.");
-        toolbar.RequestUndo();
+        maskHost.PumpFrames();
+        TestAssert.That(editor.AnnotationCount == 4 && !maskHost.One("at-undo-btn").IsDisabled, "Expected four undoable annotations.");
+        maskHost.ClickClass("at-undo-btn");
+        TestAssert.That(editor.AnnotationCount == 3, "Undo should remove the text annotation.");
         toolbar.SelectTool(AnnotationTool.Rectangle); // verify settings still work
         toolbar.SetLongShotVisible(false);
         maskHost.PumpFrames();
         TestAssert.That(!toolbar.IsLongShotVisible && maskHost.ByClass("at-longshot-btn").Count == 0, "Long-shot button should hide via model.");
+        maskHost.SaveScreenshot(Path.Combine(outDir, "screenshot-mask-annotation.png"));
         toolbar.SetLongShotVisible(true);
         maskHost.PumpFrames();
-        toolbar.LongShotRequested += () => longShots++;
-        toolbar.RequestLongShot();
-        TestAssert.That(longShots >= 1, "Long-shot toolbar event did not fire.");
-        editor.Clear();
-        TestAssert.That(editor.AnnotationCount == 0, "Clear should remove annotations.");
-        editor.Dispose();
+        maskHost.ClickClass("at-longshot-btn");
+        TestAssert.That(longShots == 1, "Long-shot toolbar event did not fire exactly once.");
+        maskHost.ClickClass("at-clear-btn");
+        TestAssert.That(editor.AnnotationCount == 0 && maskHost.One("at-clear-btn").IsDisabled, "Clear should remove annotations and disable itself.");
+        toolbar.SelectTool(AnnotationTool.Text);
+        toolbar.SetSize(12);
+        editor.AddText("Sample", 10, 10);
+        var smallText = editor.RenderPng();
+        editor.Undo();
+        toolbar.SetSize(48);
+        editor.AddText("Sample", 10, 10);
+        TestAssert.That(!editor.RenderPng().SequenceEqual(smallText), "Changing font size should change the exported text.");
+        maskHost.Unmount();
         Pass("Annotation toolbar/editor model and MaskAnnotationView DOM verified");
     }
 
@@ -278,6 +295,8 @@ async Task RunAsync()
         regionView.EnterSelectionPixels(new PixelRect(24, 36, 300, 180));
         roHost.PumpFrames();
         TestAssert.That(result is { Canceled: false } r0 && r0.Region == new PixelRect(24, 36, 300, 180), "Region overlay EnterSelectionPixels result mismatch: " + result);
+        roHost.Unmount();
+        regionView.DisposeView();
     }
     using (var roHost2 = new AwaProbeHost(1024, 768, dark: true))
     {
@@ -286,15 +305,162 @@ async Task RunAsync()
         regionView.CompleteRequested = r => result = r;
         regionView.SetPromptHandler(() => Task.FromResult<string?>("内联文字"));
         roHost2.MountNode(regionView);
-        regionView.EnterSelectionPixels(new PixelRect(80, 90, 420, 260));
-        roHost2.PumpFrames();
+        var window = (HeadlessWindow)roHost2.Host.Window;
+        void Pointer(RawPointerEventType type, int x, int y)
+        {
+            window.SendPointer(new RawPointerEvent(type, PointerType.Mouse, 1, new AwAUI.Point(x, y),
+                type == RawPointerEventType.Move ? PointerButtons.None : PointerButtons.Left,
+                type == RawPointerEventType.Up ? PointerButtons.None : PointerButtons.Left,
+                KeyModifiers.None, TimeSpan.FromMilliseconds(Environment.TickCount64)));
+            roHost2.PumpFrames();
+        }
+        void Click(int x, int y)
+        {
+            Pointer(RawPointerEventType.Down, x, y);
+            Pointer(RawPointerEventType.Up, x, y);
+        }
+        void ClickElement(Element element)
+        {
+            var r = element.BoundingRect;
+            Click((int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2));
+        }
+
+        Pointer(RawPointerEventType.Down, 80, 90);
+        Pointer(RawPointerEventType.Move, 500, 350);
+        Pointer(RawPointerEventType.Up, 500, 350);
         TestAssert.That(regionView.AnnotationMode && regionView.ToolbarModel is not null, "Inline overlay did not enter annotation mode.");
-        regionView.ToolbarModel!.SelectTool(AnnotationTool.Rectangle);
+        var tools = roHost2.ByClass("at-tool-btn");
+        var toolbarBounds = roHost2.One("at-surface").BoundingRect;
+        TestAssert.That(Math.Abs(toolbarBounds.Right - 500) < 1 && Math.Abs(toolbarBounds.Y - 358) < 1,
+            "Toolbar should align with the selection's right edge, 8 DIP below it.");
+        TestAssert.That(tools.Count == 12 && roHost2.ByClass("at-color-btn").Count == 6 &&
+            roHost2.One("at-secondary").BoundingRect.Y > toolbarBounds.Bottom,
+            "Expected separate tool and color rows.");
+        // Inspect the displayed frame before taking a snapshot, which can force another paint.
+        var original = window.Framebuffer!.GetPixel(200, 150);
+        Pointer(RawPointerEventType.Down, 140, 150);
+        Pointer(RawPointerEventType.Move, 340, 240);
+        TestAssert.That(!window.Framebuffer.GetPixel(200, 150).Equals(original), "Draft missing from mask.");
+        Pointer(RawPointerEventType.Up, 340, 240);
+        TestAssert.That(!window.Framebuffer.GetPixel(200, 150).Equals(original), "Annotation missing from mask.");
+        roHost2.Host.Root.Input.DispatchClick(tools[6]);
+        roHost2.PumpFrames();
+        TestAssert.That(window.Framebuffer.GetPixel(200, 150).Equals(original), "Undo did not repaint the mask.");
+        TestAssert.That(tools[6].IsDisabled && tools[7].IsDisabled, "Undoing the last edit should disable both history actions.");
+        var toolbar = regionView.ToolbarModel!;
+        ClickElement(roHost2.ByClass("at-color-btn")[4]);
+        TestAssert.That(toolbar.CurrentColor.ToArgb() == System.Drawing.Color.White.ToArgb() &&
+            roHost2.ByClass("at-color-btn")[4].HasClass("is-selected"), "White should be selectable.");
+        ClickElement(roHost2.One("aw-slider"));
+        var stroke = toolbar.Size.Value;
+        TestAssert.That(stroke is 5 or 6 && roHost2.One("at-stroke").BoundingRect.Height == stroke,
+            $"Slider and stroke preview disagree ({stroke}).");
+        ClickElement(tools[4]);
+        TestAssert.That(toolbar.Size.Value == 24 && roHost2.OneOrNull("at-stroke") is null, "Text must have its own size.");
+        ClickElement(roHost2.One("aw-slider"));
+        TestAssert.That(toolbar.Size.Value == 36, $"Text slider should use the font size range ({toolbar.Size.Value}).");
+        Click(140, 150);
+        TestAssert.That(!tools[6].IsDisabled, "Text should enable undo.");
+        window.TypeKey(PhysicalKey.KeyZ, KeyModifiers.Control);
+        roHost2.PumpFrames();
+        TestAssert.That(tools[6].IsDisabled, "Ctrl+Z should refresh toolbar history.");
+        ClickElement(tools[5]);
+        TestAssert.That(toolbar.Size.Value == 8 && roHost2.ByClass("at-color-btn").Count == 0 &&
+            roHost2.ByClass("aw-slider").Count == 2, "Mosaic needs independent brush and block size controls.");
+        ClickElement(roHost2.ByClass("aw-slider")[0]);
+        TestAssert.That(toolbar.MosaicWidth.Value == 52 && toolbar.Size.Value == 8, "Brush width changed block size.");
+        toolbar.SetMosaicWidth(36);
+        toolbar.SetSize(24);
+        roHost2.PumpFrames();
+        var outsideStroke = window.Framebuffer.GetPixel(100, 240);
+        var beforeStroke = window.Framebuffer.GetPixel(100, 150);
+        Pointer(RawPointerEventType.Down, 90, 150);
+        Pointer(RawPointerEventType.Move, 250, 150);
+        var live = window.Framebuffer.GetPixel(100, 150);
+        TestAssert.That(!live.Equals(beforeStroke), "Dragging must show the actual pixelation immediately.");
+        Pointer(RawPointerEventType.Up, 250, 240);
+        TestAssert.That(window.Framebuffer.GetPixel(100, 240).Equals(outsideStroke) &&
+            window.Framebuffer.GetPixel(100, 150).Equals(live), "The bend filled its bounding box or changed after release.");
+        byte[]? saved = null;
+        regionView.SaveHandler = png => { saved = png; return Task.FromResult<string?>(null); };
+        ClickElement(roHost2.One("at-save-btn"));
+        // Image-aligned blocks start at screen x=80. The first block crosses the blue edge at x=102.
+        using (var image = ImageCodec.DecodePng(saved!))
+        {
+            var pixel = image.GetPixel(20, 60);
+            TestAssert.That(pixel == image.GetPixel(23, 60) && pixel != image.GetPixel(24, 60) &&
+                live.Equals(AwAUI.Color.FromRgb(pixel.R, pixel.G, pixel.B)), "Mosaic preview and PNG must use identical pixels.");
+        }
+        ClickElement(tools[6]);
+        TestAssert.That(tools[6].IsDisabled && window.Framebuffer.GetPixel(100, 150).Equals(beforeStroke),
+            "The whole curved stroke must undo as a single action.");
+        Click(100, 150);
+        TestAssert.That(window.Framebuffer.GetPixel(100, 150).Equals(live), "Clicking should apply one round dab.");
+        ClickElement(tools[7]);
+        ClickElement(tools[4]);
+        TestAssert.That(toolbar.Size.Value == 36 && roHost2.ByClass("at-color-btn")[4].HasClass("is-selected"),
+            "Switching tools lost font size or color.");
+        ClickElement(tools[2]);
+        TestAssert.That(toolbar.CurrentTool == AnnotationTool.Arrow && toolbar.Size.Value == stroke, "Arrow must restore the stroke width.");
+        ClickElement(roHost2.ByClass("at-color-btn")[0]);
+        Pointer(RawPointerEventType.Down, 140, 280);
+        Pointer(RawPointerEventType.Move, 360, 150);
+        Pointer(RawPointerEventType.Up, 360, 150);
         roHost2.SaveScreenshot(Path.Combine(outDir, "screenshot-region-overlay-annotate.png"));
-        regionView.ConfirmAnnotation();
+        using (var shot = roHost2.One("at-stack").CaptureSnapshot(2))
+            AwAUI.Imaging.PngCodec.Save(shot!, Path.Combine(outDir, "screenshot-annotation-toolbar.png"));
+        ClickElement(roHost2.One("at-confirm-btn"));
         TestAssert.That(result is { Canceled: false } r && r.AnnotatedPng is { Length: > 100 }, "ConfirmAnnotation did not return PNG.");
+        roHost2.Unmount();
+        regionView.DisposeView();
     }
     Pass("RegionOverlayView selection, inline annotation toolbar and PNG confirmation pass");
+
+    MosaicChecks.Run(outDir);
+    Pass("Mosaic brush footprint, layered preview, per-stroke undo, cancel and PNG pixels agree");
+
+    using (var narrow = new AwaProbeHost(320, 480, dark: false))
+    {
+        var screen = new System.Drawing.Rectangle(0, 0, 640, 960);
+        var regionView = new RegionOverlayView(MakeSamplePng(640, 960), new MonitorInfo(screen, screen, 2.0), annotateInline: true, []);
+        narrow.MountNode(regionView);
+        regionView.EnterSelectionPixels(new PixelRect(0, 600, 200, 360));
+        narrow.PumpFrames();
+        var panel = narrow.One("at-stack").BoundingRect;
+        TestAssert.That(panel.X >= 8 && panel.Right <= 312 && panel.Bottom == 292 &&
+            narrow.ByClass("at-tool-btn").Concat(narrow.ByClass("at-color-btn")).All(b =>
+                b.BoundingRect.X >= panel.X && b.BoundingRect.Right <= panel.Right && b.BoundingRect.Bottom <= panel.Bottom),
+            "Narrow toolbar should stay above a bottom-left selection and contain every button.");
+        narrow.SaveScreenshot(Path.Combine(outDir, "screenshot-narrow.png"));
+        Echoes.TranslationProvider.SetCulture(System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+        narrow.Host.Root.Input.DispatchClick(narrow.ByClass("at-tool-btn")[4]);
+        narrow.PumpFrames();
+        TestAssert.That(narrow.One("aw-slider").AriaLabel == "Font size" && narrow.One("aw-slider").BoundingRect.Width > 60,
+            "Compact font slider should fit the English label.");
+        narrow.SaveScreenshot(Path.Combine(outDir, "screenshot-narrow-text.png"));
+        narrow.Host.Root.Input.DispatchClick(narrow.ByClass("at-tool-btn")[5]);
+        narrow.PumpFrames();
+        var sliders = narrow.ByClass("aw-slider");
+        TestAssert.That(sliders.Count == 2 && sliders[0].BoundingRect.Bottom <= sliders[1].BoundingRect.Y &&
+            sliders.All(s => s.BoundingRect.Width > 60 && s.BoundingRect.Bottom <= panel.Bottom),
+            "Compact mosaic sliders should both be usable.");
+        narrow.SaveScreenshot(Path.Combine(outDir, "screenshot-narrow-mosaic.png"));
+        Echoes.TranslationProvider.SetCulture(System.Globalization.CultureInfo.CurrentUICulture);
+        narrow.Unmount();
+        regionView.DisposeView();
+    }
+    using (var tall = new AwaProbeHost(1024, 768))
+    {
+        var regionView = new RegionOverlayView(fullPng, monitor, annotateInline: true, []);
+        tall.MountNode(regionView);
+        regionView.EnterSelectionPixels(new PixelRect(10, 4, 400, 760));
+        tall.PumpFrames();
+        var panel = tall.One("at-stack").BoundingRect;
+        TestAssert.That(panel.X == 418 && panel.Bottom <= 760, "Toolbar should sit beside a tall selection.");
+        tall.Unmount();
+        regionView.DisposeView();
+    }
+    Pass("Toolbar fits beside tall selections and above bottom-edge selections at 200% scale");
 }
 
 static System.Drawing.Bitmap MakeSampleBitmap(int w, int h)

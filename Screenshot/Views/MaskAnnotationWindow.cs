@@ -14,14 +14,14 @@ internal sealed class MaskAnnotationWindow : ScreenshotWindowBase
     private bool _finished, _saving;
 
     public MaskAnnotationWindow(byte[] png, bool showLongShot, Action<byte[]?> complete)
-        : this(CreateModel(png), new AnnotationToolbarModel(showLongShot), complete) { }
+        : this(new AnnotationEditorModel(png), showLongShot, complete) { }
 
-    private MaskAnnotationWindow(AnnotationEditorModel editor, AnnotationToolbarModel toolbar, Action<byte[]?> complete)
+    private MaskAnnotationWindow(AnnotationEditorModel editor, bool showLongShot, Action<byte[]?> complete)
         : base(CreateOptions(editor), new MaskAnnotationView())
     {
-        _editor = editor; _toolbar = toolbar; _complete = complete;
+        _editor = editor; _toolbar = new AnnotationToolbarModel(editor, showLongShot); _complete = complete;
         var view = (MaskAnnotationView)Window.Content!;
-        view.Editor = editor; view.Toolbar = toolbar;
+        view.Editor = editor; view.Toolbar = _toolbar;
         view.CancelRequested = Cancel; view.ConfirmRequested = Confirm;
 
         editor.TextRequested = position =>
@@ -30,16 +30,10 @@ internal sealed class MaskAnnotationWindow : ScreenshotWindowBase
             return dialog.ShowForResultAsync(Window);
         };
 
-        toolbar.SettingsChanged += ApplySettings;
-        toolbar.UndoRequested += editor.Undo;
-        toolbar.ClearRequested += editor.Clear;
-        toolbar.SaveRequested += () => _ = SaveAsync();
-        toolbar.CancelRequested += Cancel;
-        toolbar.ConfirmRequested += Confirm;
-        ApplySettings();
+        _toolbar.SaveRequested += () => _ = SaveAsync();
+        _toolbar.CancelRequested += Cancel;
+        _toolbar.ConfirmRequested += Confirm;
     }
-
-    private static AnnotationEditorModel CreateModel(byte[] png) => new(png);
 
     private static WindowOptions CreateOptions(AnnotationEditorModel editor)
     {
@@ -65,8 +59,6 @@ internal sealed class MaskAnnotationWindow : ScreenshotWindowBase
             Resizable = false, Topmost = true, ShowInTaskbar = false,
         };
     }
-
-    private void ApplySettings() => _editor.SetTool(_toolbar.CurrentTool, _toolbar.CurrentColor, _toolbar.CurrentThickness);
 
     private async Task SaveAsync()
     {

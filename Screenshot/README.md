@@ -41,8 +41,9 @@ Changes save automatically. The default target language takes effect the next ti
 
 ## Capture and annotate
 
-- Region and fullscreen capture open the annotation editor. Use rectangle, ellipse, arrow, pen, text, and mosaic tools with the available colors and thickness controls.
-- Undo individual edits, clear annotations, then save as PNG or confirm to copy the image to the clipboard.
+- Region and fullscreen capture open the annotation editor. Rectangles, ellipses, arrows, and the pen share a stroke width. Text has its own font size. The editor remembers settings as you switch tools.
+- Select Mosaic and drag to pixelate a path, or click to dab one spot. Brush size controls the width of the stroke. Block size controls the size of the pixels. You can undo each stroke separately.
+- Press `Ctrl+Z` to undo an edit or use Clear to remove all annotations. Save as PNG, press `Enter` to copy the image to the clipboard, or press `Esc` to cancel.
 - Cancelling the save dialog keeps the editor open so no edits are lost.
 - Scrolling screenshot: select the area, scroll the page slowly, and let the indicator stitch new rows. If stitching pauses, scroll back until the overlapping content matches and it continues. Click **Done** to finish; maximum height is enforced.
 - **Recent Screenshots** lists the newest files from the configured save folder and includes an action to open the folder itself.

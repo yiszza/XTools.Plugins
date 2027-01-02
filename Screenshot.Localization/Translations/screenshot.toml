@@ -8,9 +8,6 @@ generated_namespace = "Screenshot.Localization"
 # capture image codec
 capture_image_codec_capture_region_extends_beyond_screen_bounds = "The capture region extends beyond the screen bounds."
 
-# capture image effects
-capture_image_effects_mosaic_processing_requires_32_bit_argb = "Mosaic processing requires a 32-bit ARGB bitmap."
-
 # capture screen
 capture_screen_capture_region_cannot_empty = "The capture region cannot be empty."
 
@@ -153,6 +150,9 @@ view_annotation_toolbar_save = "Save"
 view_annotation_toolbar_cancel = "Cancel"
 view_annotation_toolbar_confirm = "Confirm"
 view_annotation_toolbar_thickness = "Thickness"
+view_annotation_toolbar_font_size = "Font size"
+view_annotation_toolbar_block_size = "Block size"
+view_annotation_toolbar_brush_size = "Brush size"
 
 # View: image save picker
 view_image_save_picker_save_screenshot = "Save screenshot"

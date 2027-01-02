@@ -1,21 +1,62 @@
-/* Annotation toolbar, canvas, mask annotation window */
-.at-stack { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.at-surface { padding: 5px 8px; border-radius: 12px; background-color: rgba(37,37,43,0.96); box-shadow: 0 4px 14px rgba(0,0,0,0.35); display: flex; flex-direction: row; align-items: center; gap: 2px; }
-.at-group { display: flex; flex-direction: row; align-items: center; gap: 2px; }
-.at-tool-btn { width: 34px; height: 34px; min-width: 34px; min-height: 34px; padding: 0; border: 0; border-radius: 8px; background-color: transparent; color: #CDCDD6; cursor: pointer; box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
-.at-tool-btn:hover { background-color: rgba(255,255,255,0.08); }
-.at-tool-btn.is-selected { background-color: #215070; }
-.at-color-btn { width: 24px; height: 24px; min-width: 24px; min-height: 24px; padding: 0; border: 2px solid transparent; border-radius: 12px; background-color: transparent; cursor: pointer; position: relative; box-sizing: border-box; }
+/* Shared floating toolbar for inline and standalone annotation. */
+.at-stack {
+    position: relative; display: flex; flex-direction: column; flex-shrink: 0; box-sizing: border-box;
+    border-radius: 13px; background-color: #22252c; box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+    cursor: default; color: #f3f5fa;
+}
+.at-surface, .at-secondary, .at-palette, .at-size, .at-readout {
+    display: flex; flex-direction: row; align-items: center; box-sizing: border-box;
+}
+.at-surface { height: 46px; flex-shrink: 0; gap: 2px; justify-content: center; }
+.at-tool-btn, .at-color-btn {
+    display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+    padding: 0; border: 0; background-color: transparent; cursor: pointer;
+}
+.at-tool-btn { width: 34px; height: 34px; min-width: 34px; min-height: 34px; border-radius: 8px; }
+.at-tool-btn:hover { background-color: #393d46; }
+.at-tool-btn:active { background-color: #474c56; }
+.at-tool-btn.is-selected { background-color: #166cc4; }
+.at-tool-btn.is-selected:hover { background-color: #237dd5; }
+.at-tool-btn:disabled { background-color: transparent; opacity: 0.36; cursor: default; }
+.at-tool-icon, .at-swatch { pointer-events: none; }
+.at-cancel-btn:hover, .at-clear-btn:hover { background-color: #583538; }
+.at-confirm-btn { background-color: #44d68d; }
+.at-confirm-btn:hover { background-color: #65e7a6; }
+.at-confirm-btn:active { background-color: #32bf79; }
+.at-sep { flex-shrink: 0; width: 1px; height: 18px; margin: 0 4px; background-color: #484c54; }
+.at-divider { flex-shrink: 0; height: 1px; margin: 0 12px; background-color: #3c4049; }
+
+.at-secondary { flex: 1; padding: 0 13px; gap: 9px; justify-content: center; }
+.at-palette { flex-shrink: 0; gap: 4px; }
+.at-color-btn {
+    width: 28px; height: 28px; min-width: 28px; min-height: 28px;
+    border: 2px solid transparent; border-radius: 14px;
+}
+.at-color-btn:hover { border-color: #717888; }
 .at-color-btn.is-selected { border-color: #ffffff; }
-.at-color-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-.at-sep { width: 1px; height: 20px; margin: 0 5px; background-color: rgba(255,255,255,0.25); }
-.at-thickness { width: 70px; padding: 0 4px; }
-.at-longshot-btn { width: auto; padding: 0 10px; }
-.at-longshot-text { font-size: 12px; color: #ffffff; white-space: nowrap; }
-.at-glyph { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 15px; color: #ffffff; }
-.at-message { font-size: 12px; color: #ffd700; }
+.at-swatch { width: 20px; height: 20px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.22); box-sizing: border-box; }
+.at-size { flex: 1; min-width: 0; gap: 6px; }
+.at-hint, .at-value, .at-message { font-size: 12px; color: #dce0e9; white-space: nowrap; }
+.at-thickness { flex: 1; min-width: 0; }
+.at-thickness .aw-slider { width: 100%; --aw-accent: #71baff; --aw-surface: #22252c; --aw-input-edge: #606774; }
+.at-readout { width: 54px; height: 24px; flex-shrink: 0; gap: 6px; justify-content: center; border-radius: 6px; background-color: #14171c; }
+.at-brush-size .at-readout { width: 36px; }
+.at-stroke { width: 20px; border-radius: 6px; }
+.at-value { color: #f7f9ff; font-weight: 600; }
+.at-readout.is-light { background-color: #cbd1db; }
+.at-readout.is-light .at-value { color: #14171c; }
+.at-message {
+    position: absolute; left: 0; right: 0; bottom: -22px; height: 18px; line-height: 18px;
+    text-align: center; pointer-events: none; text-overflow: ellipsis; overflow: hidden; color: #ffb4ad;
+}
+
+/* On narrow displays, group six drawing tools above the six actions. */
+.at-stack.is-compact .at-surface { height: 82px; flex-wrap: wrap; align-content: center; }
+.at-stack.is-compact .at-sep { display: none; }
+.at-stack.is-compact .at-secondary { flex-direction: column; padding: 0 9px; gap: 4px; }
+.at-stack.is-compact .at-size { width: 100%; flex: 0 0 32px; gap: 2px; }
 
 .ma-root { width: 100%; height: 100%; background-color: #0c0c0f; display: flex; flex-direction: column; box-sizing: border-box; }
-.ma-canvas-host { flex: 1; min-height: 0; background-color: #0c0c0f; }
-.ac-canvas { width: 100%; height: 100%; }
-.ma-toolbar-host { padding: 8px 12px; background-color: #18181d; display: flex; justify-content: center; flex-shrink: 0; }
+.ma-canvas-host { position: relative; flex: 1; min-height: 0; background-color: #0c0c0f; }
+.ac-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; cursor: crosshair; }
+.ma-toolbar-host { padding: 8px 12px 26px; background-color: #18181d; display: flex; justify-content: center; flex-shrink: 0; }

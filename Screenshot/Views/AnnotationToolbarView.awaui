@@ -1,39 +1,60 @@
-<AwAUI.UI.Div class="at-stack">
+<AwAUI.UI.Div Class="@(Compact ? "at-stack is-compact" : "at-stack")" Style="@PanelStyle">
     <div class="at-surface">
-        <div class="at-group">
-            @foreach (var item in Model.ToolItems)
-            {
-                <AwAUI.UI.Button @key="item.Tool.ToString()" Class="@item.ButtonClass" AriaLabel="@item.Label" OnClick="e => Model.SelectTool(item.Tool)">
-                    <AwAUI.UI.Svg Document="@ToolbarIcons.Get(item.IconName)" Width="20" Height="20" Class="at-tool-icon" />
-                </AwAUI.UI.Button>
-            }
-        </div>
-        <div class="at-sep"></div>
-        <div class="at-group">
-            @foreach (var swatch in Model.ColorItems)
-            {
-                <AwAUI.UI.Button @key="@($"swatch-{swatch.Color.R}-{swatch.Color.G}-{swatch.Color.B}")" Class="@(swatch.Selected ? "at-color-btn is-selected" : "at-color-btn")" AriaLabel="Color" OnClick="e => Model.SelectColor(swatch.Color)">
-                    <AwAUI.UI.DrawingSurface Class="at-color-canvas" Draw="ctx => DrawSwatch(ctx, swatch.Color)" />
-                </AwAUI.UI.Button>
-            }
-        </div>
-        <div class="at-sep"></div>
-        <div class="at-thickness"><AwAUI.Controls.Slider Minimum="1" Maximum="10" Value="@Model.CurrentThickness" ValueChanged="OnThicknessChanged" AriaLabel="Thickness" /></div>
-        <div class="at-sep"></div>
-        <div class="at-group">
-            <AwAUI.UI.Button Class="at-tool-btn" AriaLabel="@Strings.view_annotation_toolbar_undo.CurrentValue" OnClick="e => Model.RequestUndo()"><text class="at-glyph">&#xE7A7;</text></AwAUI.UI.Button>
-            <AwAUI.UI.Button Class="at-tool-btn" AriaLabel="@Strings.view_annotation_toolbar_clear_annotations.CurrentValue" OnClick="e => Model.RequestClear()"><text class="at-glyph">&#xE894;</text></AwAUI.UI.Button>
-        </div>
-        @if (Model.IsLongShotVisible)
+        @foreach (var item in Model.ToolItems)
         {
-            <div class="at-sep"></div>
-            <AwAUI.UI.Button Class="at-tool-btn at-longshot-btn" AriaLabel="@Strings.view_annotation_toolbar_scrolling_screenshot.CurrentValue" OnClick="e => Model.RequestLongShot()"><text class="at-longshot-text">@Strings.view_annotation_toolbar_scrolling_screenshot.CurrentValue</text></AwAUI.UI.Button>
+            @if (item.SeparatorBefore)
+            {
+                <div @key="@(item.IconName + "-sep")" class="at-sep"></div>
+            }
+            <AwAUI.Controls.ToolTip @key="item.IconName" Content="@item.Tip">
+                <AwAUI.UI.Button Class="@item.ButtonClass" AriaLabel="@item.Label" Disabled="@item.Disabled"
+                    aria-pressed="@Pressed(item.Selected)" OnClick="e => item.Click()">
+                    <AwAUI.UI.Svg Document="@ToolbarIcons.Get(item.IconName)" Width="24" Height="24" Class="at-tool-icon" />
+                </AwAUI.UI.Button>
+            </AwAUI.Controls.ToolTip>
+        }
+    </div>
+    <div class="at-divider"></div>
+    <div class="at-secondary">
+        @if (ShowColors)
+        {
+            <div class="at-palette">
+                @foreach (var swatch in Model.ColorItems)
+                {
+                    <AwAUI.Controls.ToolTip @key="swatch.Label" Content="@swatch.Label">
+                        <AwAUI.UI.Button Class="@(swatch.Selected ? "at-color-btn is-selected" : "at-color-btn")"
+                            AriaLabel="@swatch.Label" aria-pressed="@Pressed(swatch.Selected)" OnClick="e => Model.SelectColor(swatch.Color)">
+                            <AwAUI.UI.Div Class="at-swatch" Style="@swatch.Style" />
+                        </AwAUI.UI.Button>
+                    </AwAUI.Controls.ToolTip>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="at-size at-brush-size">
+                <text class="at-hint">@Model.MosaicWidth.Label</text>
+                <div class="at-thickness">
+                    <AwAUI.Controls.Slider Minimum="@Model.MosaicWidth.Minimum" Maximum="@Model.MosaicWidth.Maximum" SmallChange="1"
+                        Value="@Model.MosaicWidth.Value" ValueChanged="Model.SetMosaicWidth" AriaLabel="@Model.MosaicWidth.Label" />
+                </div>
+                <div class="at-readout"><text class="at-value">@Model.MosaicWidth.Value</text></div>
+            </div>
         }
         <div class="at-sep"></div>
-        <div class="at-group">
-            <AwAUI.UI.Button Class="at-tool-btn at-save-btn" AriaLabel="@Strings.view_annotation_toolbar_save.CurrentValue" OnClick="e => Model.RequestSave()"><text class="at-glyph">&#xE74E;</text></AwAUI.UI.Button>
-            <AwAUI.UI.Button Class="at-tool-btn" AriaLabel="@Strings.view_annotation_toolbar_cancel.CurrentValue" OnClick="e => Model.RequestCancel()"><text class="at-glyph">&#xE711;</text></AwAUI.UI.Button>
-            <AwAUI.UI.Button Class="at-tool-btn is-selected" AriaLabel="@Strings.view_annotation_toolbar_confirm.CurrentValue" OnClick="e => Model.RequestConfirm()"><text class="at-glyph">&#xE73E;</text></AwAUI.UI.Button>
+        <div class="at-size">
+            <text class="at-hint">@Model.Size.Label</text>
+            <div class="at-thickness">
+                <AwAUI.Controls.Slider Minimum="@Model.Size.Minimum" Maximum="@Model.Size.Maximum" SmallChange="1"
+                    Value="@Model.Size.Value" ValueChanged="Model.SetSize" AriaLabel="@Model.Size.Label" />
+            </div>
+            <AwAUI.UI.Div Class="@(ShowStroke && Model.CurrentColor.GetBrightness() < 0.15 ? "at-readout is-light" : "at-readout")">
+                @if (ShowStroke)
+                {
+                    <AwAUI.UI.Div Class="at-stroke" Style="@StrokeStyle" />
+                }
+                <text class="at-value">@SizeText</text>
+            </AwAUI.UI.Div>
         </div>
     </div>
     @if (Model.Message.Length > 0)
