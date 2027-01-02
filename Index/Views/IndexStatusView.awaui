@@ -5,14 +5,18 @@
             <text class="idx-title">@Strings.panel_title.CurrentValue</text>
         </div>
         <div class="idx-actions">
-            <AwAUI.UI.Button Class="idx-icon-btn" AriaLabel="@Strings.refresh_aria.CurrentValue" OnClick="OnRefreshClick">
-                <text class="idx-icon-glyph">&#xE72C;</text>
-            </AwAUI.UI.Button>
+            <AwAUI.Controls.ToolTip Content="@Strings.refresh_aria.CurrentValue">
+                <AwAUI.UI.Button Class="idx-icon-btn" Disabled="@_reading" AriaLabel="@Strings.refresh_aria.CurrentValue" OnClick="OnRefreshClick">
+                    <text class="idx-icon-glyph">&#xE72C;</text>
+                </AwAUI.UI.Button>
+            </AwAUI.Controls.ToolTip>
             @if (_showOpenFolder)
             {
-                <AwAUI.UI.Button Class="idx-icon-btn" AriaLabel="@Strings.open_folder_aria.CurrentValue" OnClick="OnOpenFolderClick">
-                    <text class="idx-icon-glyph">&#xE8B7;</text>
-                </AwAUI.UI.Button>
+                <AwAUI.Controls.ToolTip Content="@Strings.open_folder_aria.CurrentValue">
+                    <AwAUI.UI.Button Class="idx-icon-btn" AriaLabel="@Strings.open_folder_aria.CurrentValue" OnClick="OnOpenFolderClick">
+                        <text class="idx-icon-glyph">&#xE8B7;</text>
+                    </AwAUI.UI.Button>
+                </AwAUI.Controls.ToolTip>
             }
             @if (_showLaunchHost)
             {
@@ -55,7 +59,7 @@
             }
             @if (_showHint)
             {
-                <text class="idx-detail">@_hintText</text>
+                <text class="idx-detail idx-hint">@_hintText</text>
             }
         </div>
     </div>

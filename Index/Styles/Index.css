@@ -26,15 +26,20 @@
 .idx-build-text { font-size: 13px; color: inherit; white-space: nowrap; }
 
 .idx-card { flex: 1; min-height: 0; border: 1px solid var(--xt-line); border-radius: 8px; background-color: var(--xt-card); padding: 10px 14px; box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; }
-.idx-card-content { display: flex; flex-direction: column; gap: 10px; margin-right: 10px; }
+.idx-card-content { display: flex; flex-direction: column; gap: 12px; }
 .idx-headline-row { display: flex; flex-direction: row; align-items: flex-start; gap: 9px; }
 .idx-dot { width: 9px; height: 9px; border-radius: 5px; margin-top: 6px; flex-shrink: 0; background-color: var(--xt-accent); }
-.idx-dot.is-ready { background-color: var(--aw-success); }
-.idx-dot.is-warning { background-color: var(--aw-warning); }
+.idx-dot.is-ready { background-color: var(--xt-success); }
+.idx-dot.is-warning { background-color: var(--xt-warning); }
 .idx-headline { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--xt-ink); white-space: normal; }
 .idx-metrics { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; }
-.idx-metric { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.idx-metric { min-width: 0; background-color: var(--xt-well); padding: 8px 12px; box-sizing: border-box; border-radius: 6px; display: flex; flex-direction: column; gap: 3px; }
 .idx-m1 { flex: 1.4; } .idx-m2 { flex: 1.2; } .idx-m3 { flex: 1; } .idx-m4 { flex: 1.2; }
 .idx-metric-label { font-size: 12px; line-height: 17px; color: var(--xt-secondary); white-space: normal; }
-.idx-metric-value { font-size: 14px; font-weight: 600; line-height: 19px; color: var(--xt-ink); white-space: normal; overflow: hidden; text-overflow: ellipsis; }
+.idx-metric-value { font-size: 16px; font-weight: 600; line-height: 22px; color: var(--xt-ink); white-space: normal; overflow: hidden; text-overflow: ellipsis; }
 .idx-detail { font-size: 12px; line-height: 18px; color: var(--xt-secondary); white-space: normal; }
+.idx-icon-btn:disabled { opacity: 0.45; cursor: default; }
+.idx-hint { padding: 8px 10px; border-radius: 6px; background-color: var(--xt-accent-soft); color: var(--xt-accent-ink); }
+
+.idx-icon-btn:focus-visible,
+.idx-build-btn:focus-visible { outline: 2px solid var(--xt-accent-ink); outline-offset: 1px; }
