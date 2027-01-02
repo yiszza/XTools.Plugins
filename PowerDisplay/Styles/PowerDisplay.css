@@ -2,7 +2,6 @@
 .pd-root {
     width: 760px;
     max-width: 100%;
-    min-height: 420px;
     box-sizing: border-box;
     padding: 14px 16px;
     background-color: var(--xt-bg);
@@ -27,7 +26,8 @@
 .pd-option { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 28px; }
 .pd-option-label { font-size: 13px; color: var(--xt-ink); white-space: nowrap; }
 .pd-option .aw-toggleswitch { min-height: 20px; }
-.pd-cards-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+/* Four 60px cards and three 8px gaps. */
+.pd-cards-scroll { max-height: 264px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .pd-card { display: flex; flex-direction: row; align-items: center; gap: 14px; padding: 10px 14px; background-color: var(--xt-card); border: 1px solid var(--xt-line); border-radius: 8px; box-sizing: border-box; flex-shrink: 0; }
 .pd-card-icon { width: 36px; height: 36px; border-radius: 8px; background-color: var(--xt-well); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .pd-card-icon-glyph { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 18px; color: var(--xt-secondary); }
@@ -38,6 +38,11 @@
 .pd-slider-slot .aw-slider { width: 100%; }
 .pd-percent { width: 64px; height: 32px; border-radius: 6px; background-color: var(--xt-accent-soft); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .pd-percent-text { font-size: 14px; font-weight: 600; color: var(--xt-accent-ink); }
-.pd-hint { flex: 1; min-height: 120px; display: flex; align-items: center; justify-content: center; padding: 8px; font-size: 12px; line-height: 18px; color: var(--xt-secondary); text-align: center; }
+.pd-icon-btn:disabled { opacity: 0.45; cursor: default; }
+.pd-hint { min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px 24px; gap: 8px; background-color: var(--xt-card); border: 1px solid var(--xt-line); border-radius: 8px; box-sizing: border-box; }
+.pd-hint-glyph { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 24px; color: var(--xt-accent-ink); }
+.pd-hint-text { white-space: pre-wrap; font-size: 13px; line-height: 20px; color: var(--xt-secondary); text-align: center; }
 .pd-status { min-height: 16px; margin: 0 2px; font-size: 12px; line-height: 17px; color: var(--xt-secondary); white-space: normal; }
-.pd-status.is-error { color: var(--aw-danger); }
+.pd-status.is-error { color: var(--xt-error); }
+
+.pd-icon-btn:focus-visible { outline: 2px solid var(--xt-accent-ink); outline-offset: 1px; }

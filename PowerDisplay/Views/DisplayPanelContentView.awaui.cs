@@ -223,23 +223,26 @@ public partial class DisplayPanelContentView : Component
         ShowStatus(Strings.detecting_displays_again.CurrentValue, error: false);
         var controller = _controller;
         var context = _context;
+        var failed = false;
         try
         {
             if (controller is not null && context is not null)
                 await controller.RefreshAsync(context.CancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { _log?.Warn($"刷新显示器失败：{ex.Message}"); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            failed = true;
+            _log?.Warn($"刷新显示器失败：{ex.Message}");
+        }
         Post(() =>
         {
             _refreshing = false;
             var count = _controller?.Monitors.Count ?? 0;
-            if (count > 0) ShowStatus(string.Format(Strings.detection_finished.CurrentValue, count), error: false);
-            else RequestRender();
+            if (failed) ShowStatus(Strings.detection_failed.CurrentValue, error: true);
+            else ShowStatus(string.Format(Strings.detection_finished.CurrentValue, count), error: false);
         });
     }
-
-    private void OnCloseClick(PointerEvent e) => _context?.Close(new CommandAction.Hide());
 
     private void OnLinkedChanged(bool value)
     {

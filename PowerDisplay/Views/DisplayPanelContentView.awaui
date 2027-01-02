@@ -6,12 +6,11 @@
             <text class="pd-desc">@Strings.panel_desc.CurrentValue</text>
         </div>
         <div class="pd-header-actions">
-            <AwAUI.UI.Button Class="pd-icon-btn" Disabled="@_refreshing" AriaLabel="@Strings.refresh.CurrentValue" OnClick="OnRefreshClick">
-                <text class="pd-icon-glyph">&#xE72C;</text>
-            </AwAUI.UI.Button>
-            <AwAUI.UI.Button Class="pd-icon-btn" AriaLabel="@Strings.back.CurrentValue" OnClick="OnCloseClick">
-                <text class="pd-icon-glyph">&#xE72B;</text>
-            </AwAUI.UI.Button>
+            <AwAUI.Controls.ToolTip Content="@Strings.refresh.CurrentValue">
+                <AwAUI.UI.Button Class="pd-icon-btn" Disabled="@_refreshing" AriaLabel="@Strings.refresh.CurrentValue" OnClick="OnRefreshClick">
+                    <text class="pd-icon-glyph">&#xE72C;</text>
+                </AwAUI.UI.Button>
+            </AwAUI.Controls.ToolTip>
         </div>
     </div>
 
@@ -28,7 +27,10 @@
 
     @if (_rows.Count == 0)
     {
-        <div class="pd-hint">@_hintText</div>
+        <div class="pd-hint">
+            <text class="pd-hint-glyph">&#xE7F4;</text>
+            <text class="pd-hint-text">@_hintText</text>
+        </div>
     }
     else
     {
@@ -43,7 +45,7 @@
                     </div>
                     <div class="pd-slider-slot">
                         <AwAUI.Controls.Slider Minimum="0" Maximum="100" Value="@row.SliderValue"
-                            AriaLabel="@Strings.brightness_aria.CurrentValue"
+                            AriaLabel="@(row.Name + " · " + Strings.brightness_aria.CurrentValue)"
                             ValueChanged="v => OnSliderValueChanged(row, v)" />
                     </div>
                     <div class="pd-percent"><text class="pd-percent-text">@row.PercentText</text></div>
