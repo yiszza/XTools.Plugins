@@ -398,12 +398,12 @@ internal static class DraftParser
 
             DateTime date;
             var isToday = false;
-            if (string.Equals(dateToken, "今天", StringComparison.Ordinal))
+            if (IsToday(dateToken))
             {
                 date = nowLocal.Date;
                 isToday = true;
             }
-            else if (string.Equals(dateToken, "明天", StringComparison.Ordinal))
+            else if (IsTomorrow(dateToken))
             {
                 date = nowLocal.Date.AddDays(1);
             }
@@ -484,9 +484,11 @@ internal static class DraftParser
         return true;
     }
 
+    private static bool IsToday(string token) => token == "今天" || token.Equals("today", StringComparison.OrdinalIgnoreCase);
+    private static bool IsTomorrow(string token) => token == "明天" || token.Equals("tomorrow", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsDateOnlyToken(string token) =>
-        string.Equals(token, "今天", StringComparison.Ordinal) ||
-        string.Equals(token, "明天", StringComparison.Ordinal) ||
+        IsToday(token) || IsTomorrow(token) ||
         (token.Length == 10 && token[4] == '-' && token[7] == '-');
 
     private static bool TryParseDigits(string text, int start, int length, out int value)

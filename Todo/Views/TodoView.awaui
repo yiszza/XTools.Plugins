@@ -129,19 +129,25 @@
                                 {
                                     @if (!row.Completed)
                                     {
-                                        <AwAUI.UI.Button Class="td-icon-btn td-edit-btn" Disabled="@(!row.CanMutate)" AriaLabel="@Strings.edit.CurrentValue" OnClick="e => OnBeginEditClick(row, e)">
-                                            <text class="td-icon-glyph">&#xE70F;</text>
-                                        </AwAUI.UI.Button>
+                                        <AwAUI.Controls.ToolTip Content="@Strings.edit.CurrentValue">
+                                            <AwAUI.UI.Button Class="td-icon-btn td-edit-btn" Disabled="@(!row.CanMutate)" AriaLabel="@Strings.edit.CurrentValue" OnClick="e => OnBeginEditClick(row, e)">
+                                                <text class="td-icon-glyph">&#xE70F;</text>
+                                            </AwAUI.UI.Button>
+                                        </AwAUI.Controls.ToolTip>
                                     }
                                     @if (row.Completed)
                                     {
-                                        <AwAUI.UI.Button Class="td-icon-btn td-restore-btn" Disabled="@(!row.CanMutate)" AriaLabel="@Strings.restore.CurrentValue" OnClick="e => OnRestoreClick(row, e)">
-                                            <text class="td-icon-glyph">&#xE7A7;</text>
-                                        </AwAUI.UI.Button>
+                                        <AwAUI.Controls.ToolTip Content="@Strings.restore.CurrentValue">
+                                            <AwAUI.UI.Button Class="td-icon-btn td-restore-btn" Disabled="@(!row.CanMutate)" AriaLabel="@Strings.restore.CurrentValue" OnClick="e => OnRestoreClick(row, e)">
+                                                <text class="td-icon-glyph">&#xE7A7;</text>
+                                            </AwAUI.UI.Button>
+                                        </AwAUI.Controls.ToolTip>
                                     }
-                                    <AwAUI.UI.Button Class="td-icon-btn td-delete-btn" Disabled="@(!row.CanMutate)" AriaLabel="@Strings.delete.CurrentValue" OnClick="e => OnDeleteClick(row, e)">
-                                        <text class="td-icon-glyph">&#xE74D;</text>
-                                    </AwAUI.UI.Button>
+                                    <AwAUI.Controls.ToolTip Content="@Strings.delete.CurrentValue">
+                                        <AwAUI.UI.Button Class="td-icon-btn td-delete-btn" Disabled="@(!row.CanMutate)" AriaLabel="@Strings.delete.CurrentValue" OnClick="e => OnDeleteClick(row, e)">
+                                            <text class="td-icon-glyph">&#xE74D;</text>
+                                        </AwAUI.UI.Button>
+                                    </AwAUI.Controls.ToolTip>
                                 }
                             </div>
                         </div>
@@ -156,11 +162,12 @@
                     @if (_emptyExamples)
                     {
                         <div class="td-examples">
-                            <div class="td-example-chip"><text class="td-example-text">@Strings.example_1.CurrentValue</text></div>
-                            <div class="td-example-chip"><text class="td-example-text">@Strings.example_2.CurrentValue</text></div>
-                            <div class="td-example-chip"><text class="td-example-text">@Strings.example_3.CurrentValue</text></div>
-                            <div class="td-example-chip"><text class="td-example-text">@Strings.example_4.CurrentValue</text></div>
-                            <div class="td-example-chip"><text class="td-example-text">@Strings.example_5.CurrentValue</text></div>
+                            @foreach (var example in Examples)
+                            {
+                                <AwAUI.UI.Button @key="example" Class="td-example-chip" Disabled="@(!CanUseExample)" OnClick="e => UseExample(example)">
+                                    <text class="td-example-text">@example</text>
+                                </AwAUI.UI.Button>
+                            }
                         </div>
                     }
                 </div>

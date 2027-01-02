@@ -85,11 +85,19 @@ internal static class UiTests
             using var store = new TodoStore(temp.Path, new ProbeLogger(), time);
             store.Load();
             var nowUtc = time.GetUtcNow();
+            _host = new HeadlessTodoHost(760, 540, false, UiPump.Dispatcher);
+            UiPump.FrameTick = () => _host.Host.RunFrame();
+            var draft = Mount(store, time, string.Empty).View;
+            var examples = _host.MountedByClass("td-example-chip");
+            _runner.Equal("空列表显示五个示例", 5, examples.Count);
+            _host.Host.Root.Input.DispatchClick(examples[3]);
+            await PumpDelayAsync(40);
+            _runner.Check("示例仅预填相对提醒，不直接保存", draft.AddTitle == "休息" && draft.AddTime == "10:15" && store.Current.Items.Count == 0);
+            _runner.Check("已有草稿时示例不可覆盖输入", _host.MountedByClass("td-example-chip").All(e => e.IsDisabled));
+            _runner.Check("英文示例可解析", DraftParser.ParseDraft("Team meeting @tomorrow 09:00", time).LocalRemindDateTime == new DateTime(2026, 12, 30, 9, 0, 0));
             var first = store.Add("写周报", nowUtc.AddMinutes(30));
             var second = store.Add("买牛奶", null);
 
-            _host = new HeadlessTodoHost(760, 540, false, UiPump.Dispatcher);
-            UiPump.FrameTick = () => _host.Host.RunFrame();
             var layout = Mount(store, time, string.Empty);
             var view = layout.View;
             _runner.Equal("面板初始未完成行数", 2, view.Rows.Count);

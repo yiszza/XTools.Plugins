@@ -16,8 +16,8 @@
 .rw-card { padding: 10px 12px; border: 1px solid var(--xt-line); border-radius: 8px; background-color: var(--xt-card); box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; }
 .rw-card-title { font-size: 14px; font-weight: 600; line-height: 19px; color: var(--xt-ink); white-space: normal; }
 .rw-due { font-size: 12px; color: var(--xt-secondary); white-space: normal; }
-.rw-due.is-overdue { color: var(--aw-danger); font-weight: 600; }
-.rw-error { font-size: 12px; color: var(--aw-danger); white-space: normal; }
+.rw-due.is-overdue { color: var(--xt-error); font-weight: 600; }
+.rw-error { font-size: 12px; color: var(--xt-error); white-space: normal; }
 .rw-card-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .rw-btn { height: 30px; min-height: 30px; padding: 4px 10px; border: 1px solid var(--xt-line); border-radius: 6px; background-color: var(--xt-card); color: var(--xt-ink); font-size: 12px; cursor: pointer; box-sizing: border-box; }
 .rw-btn:hover { background-color: var(--xt-subtle-fill); }
@@ -26,3 +26,5 @@
 .rw-btn-accent:hover { background-color: var(--xt-accent-hover); border-color: var(--xt-accent-hover); }
 .rw-btn-text { font-size: 12px; color: inherit; white-space: nowrap; }
 .rw-footer { font-size: 12px; line-height: 17px; color: var(--xt-secondary); white-space: normal; flex-shrink: 0; }
+
+.rw-btn:focus-visible { outline: 2px solid var(--xt-accent-ink); outline-offset: 1px; }

@@ -32,13 +32,15 @@ Append a reminder token at the end of the title, separated by a space:
 | --- | --- |
 | `@HH:mm` | Next occurrence of that local time; if the time has already passed today, it moves to tomorrow. |
 | `@+Nm` | Relative reminder from 1 to 10080 minutes after saving, such as `@+15m`. |
-| `@今天 HH:mm` | Today at the given local 24-hour time; past times are rejected. |
-| `@明天 HH:mm` | Tomorrow at the given local 24-hour time. |
+| `@today HH:mm` or `@今天 HH:mm` | Today at the given local 24-hour time; past times are rejected. |
+| `@tomorrow HH:mm` or `@明天 HH:mm` | Tomorrow at the given local 24-hour time. |
 | `@YYYY-MM-DD HH:mm` | Explicit local date and time; must be in the future. |
 
 Times use the 24-hour `HH:mm` format. Past dates, invalid times, and daylight-saving gaps are rejected with a clear message until corrected. A reminder is optional; leave date and time empty to save a plain task.
 
 ## Todo panel
+
+- When the list is empty, choose an example to fill in a draft. Examples are disabled while you have unsaved input.
 
 - Switch between **Active**, **Today**, and **Completed**; each tab shows its count.
 - Use the top row to add a task with an optional local date and time, or remove the reminder fields to save a plain task.

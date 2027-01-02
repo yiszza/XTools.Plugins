@@ -252,6 +252,23 @@ public partial class TodoView : Component
         }
     }
 
+    private string[] Examples =>
+    [
+        Strings.example_1.CurrentValue, Strings.example_2.CurrentValue,
+        Strings.example_3.CurrentValue, Strings.example_4.CurrentValue,
+        string.Format(Strings.example_5.CurrentValue, _timeProvider.GetLocalNow().Year + 1),
+    ];
+
+    private bool CanUseExample => CanAddEdit && _addTitle.Length == 0 && _addDate.Length == 0 && _addTime.Length == 0;
+
+    private void UseExample(string example)
+    {
+        if (_disposed || !CanUseExample || !DraftParser.TryExtractLauncherArgument(example, out var argument)) return;
+        ClearAddDraft();
+        ApplyLauncherArgument(argument);
+        FocusAddTitle();
+    }
+
     private void ApplyLauncherArgument(string argument)
     {
         if (string.IsNullOrWhiteSpace(argument))
@@ -321,7 +338,9 @@ public partial class TodoView : Component
 
     internal void SetAddTitle(string text)
     {
+        var wasEmpty = _addTitle.Length == 0;
         _addTitle = text ?? string.Empty;
+        if (_emptyExamples && wasEmpty != (_addTitle.Length == 0)) RequestRender();
         if (_settingAddFields || _disposed) return;
         if (_prefillTitle is not null)
         {
