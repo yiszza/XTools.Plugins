@@ -891,6 +891,7 @@ public partial class IconGalleryView : Component
     {
         if (_disposed || e.IsComposing) return;
         var fromInput = e.Target is InputElement;
+        if (!fromInput && e.Target is Element { IsFocusable: true }) return;
         HandleKey(e.Key, e.Modifiers, fromInput, out var handled);
         if (handled)
         {

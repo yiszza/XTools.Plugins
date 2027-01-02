@@ -38,9 +38,11 @@
         <div class="ipg-combo-wrap ipg-w-field">
             <ComboBox ItemsSource="@_fieldOptions" ItemText="@FilterItemText" SelectedIndex="@_fieldIndex" SelectedIndexChanged="OnFieldSelected" />
         </div>
-        <AwAUI.UI.Button Class="ipg-icon-btn" AriaLabel="@Strings.reset_filters_tooltip.CurrentValue" OnClick="OnResetClick">
-            <text class="ipg-reset-glyph">&#xE72C;</text>
-        </AwAUI.UI.Button>
+        <AwAUI.Controls.ToolTip Content="@Strings.reset_filters_tooltip.CurrentValue">
+            <AwAUI.UI.Button Class="ipg-icon-btn" AriaLabel="@Strings.reset_filters_tooltip.CurrentValue" OnClick="OnResetClick">
+                <text class="ipg-reset-glyph">&#xE72C;</text>
+            </AwAUI.UI.Button>
+        </AwAUI.Controls.ToolTip>
     </div>
 
     <div class="ipg-main">
@@ -48,21 +50,26 @@
             <div class="ipg-grid-area">
                 <AwAUI.UI.Div class="ipg-grid-scroll" ScrollController="@_gridScroll">
                     <div class="ipg-grid">
-                        @foreach (var item in _pageItems)
+                        @foreach (var row in _pageItems.Chunk(GridColumns))
                         {
-                            <div @key="item.Entry.QualifiedName" class="ipg-card-cell">
-                                <AwAUI.UI.Div Class="@CardClass(item)" AriaLabel="@item.Name" OnClick="e => SelectCard(item, true)" OnDoubleClick="e => DoubleClickCard(item)">
-                                    <div class="ipg-card-content">
-                                        <div class="ipg-card-icon-box">
-                                            <AwAUI.UI.Svg Document="@CardIconDoc(item)" Width="32" Height="32" Class="ipg-ico" />
-                                        </div>
-                                        <text class="ipg-card-name">@item.Name</text>
-                                        <div class="ipg-pack-pill"><text class="ipg-pack-pill-text">@item.PackText</text></div>
+                            <div @key="row[0].Entry.QualifiedName" class="ipg-grid-row">
+                                @foreach (var item in row)
+                                {
+                                    <div @key="item.Entry.QualifiedName" class="ipg-card-cell">
+                                        <AwAUI.UI.Div Class="@CardClass(item)" AriaLabel="@item.Name" OnClick="e => SelectCard(item, true)" OnDoubleClick="e => DoubleClickCard(item)">
+                                            <div class="ipg-card-content">
+                                                <div class="ipg-card-icon-box">
+                                                    <AwAUI.UI.Svg Document="@CardIconDoc(item)" Width="32" Height="32" Class="ipg-ico" />
+                                                </div>
+                                                <text class="ipg-card-name">@item.Name</text>
+                                                <div class="ipg-pack-pill"><text class="ipg-pack-pill-text">@item.PackText</text></div>
+                                            </div>
+                                            <AwAUI.UI.Button Class="ipg-card-star" AriaLabel="@(item.IsFavorite ? Strings.favorite_remove.CurrentValue : Strings.favorite_add.CurrentValue)" OnClick="e => StarCardClicked(item, e)">
+                                                <AwAUI.UI.Svg Document="@StarDoc(item.IsFavorite, false)" Width="12" Height="12" Class="ipg-ico" />
+                                            </AwAUI.UI.Button>
+                                        </AwAUI.UI.Div>
                                     </div>
-                                    <AwAUI.UI.Button Class="ipg-card-star" AriaLabel="@(item.IsFavorite ? Strings.favorite_remove.CurrentValue : Strings.favorite_add.CurrentValue)" OnClick="e => StarCardClicked(item, e)">
-                                        <AwAUI.UI.Svg Document="@StarDoc(item.IsFavorite, false)" Width="12" Height="12" Class="ipg-ico" />
-                                    </AwAUI.UI.Button>
-                                </AwAUI.UI.Div>
+                                }
                             </div>
                         }
                     </div>
@@ -88,11 +95,11 @@
             <div class="ipg-pager">
                 <text class="ipg-range-text">@RangeText</text>
                 <div class="ipg-pager-right">
-                    <AwAUI.UI.Button Class="ipg-pager-btn" AriaLabel="Previous page" OnClick="OnPrevClick">
+                    <AwAUI.UI.Button Class="ipg-pager-btn" Disabled="@(!PrevEnabled)" AriaLabel="@Strings.previous_page.CurrentValue" OnClick="OnPrevClick">
                         <AwAUI.UI.Svg Document="@UiDoc(Paths.ChevronLeft, InkHex)" Width="13" Height="13" Class="ipg-ico" />
                     </AwAUI.UI.Button>
                     <text class="ipg-page-status">@PageStatus</text>
-                    <AwAUI.UI.Button Class="ipg-pager-btn" AriaLabel="Next page" OnClick="OnNextClick">
+                    <AwAUI.UI.Button Class="ipg-pager-btn" Disabled="@(!NextEnabled)" AriaLabel="@Strings.next_page.CurrentValue" OnClick="OnNextClick">
                         <AwAUI.UI.Svg Document="@UiDoc(Paths.ChevronRight, InkHex)" Width="13" Height="13" Class="ipg-ico" />
                     </AwAUI.UI.Button>
                     <text class="ipg-per-page">@Strings.per_page_label.CurrentValue</text>
@@ -179,7 +186,6 @@
         </div>
     </div>
 
-    <text class="ipg-footer">@Strings.footer_shortcuts.CurrentValue</text>
 </AwAUI.UI.Div>
 
 @code {

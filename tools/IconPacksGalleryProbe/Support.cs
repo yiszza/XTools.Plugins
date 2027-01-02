@@ -126,6 +126,8 @@ internal sealed class ProbeLayoutContext : ILayoutContext
     public string CommandId { get; }
     public CancellationToken CancellationToken { get; }
     public IUiDispatcher Dispatcher { get; }
+    public Element? ThemeRoot { get; init; }
+    public string ResolveThemeColor(string token, string fallback) => ThemeRoot?.GetStyleOverride(token) ?? fallback;
     public CommandAction? ClosedWith { get; private set; }
 
     public void Close(CommandAction action) => ClosedWith = action;
@@ -173,12 +175,17 @@ internal sealed class HeadlessGalleryHost : IDisposable
             ["--xt-surface"] = dark ? "#202020" : "#f3f3f3",
             ["--xt-well"] = dark ? "#303030" : "#f5f5f5",
             ["--xt-control"] = dark ? "#383838" : "#ffffff",
+            ["--xt-error"] = dark ? "#ff99a4" : "#c42b1c",
             ["--xt-ink"] = dark ? "#f7f7f7" : "#191919",
             ["--xt-secondary"] = dark ? "#c8c8c8" : "#606060",
             ["--xt-line"] = dark ? "#3b3b3b" : "#e2e2e2",
             ["--xt-divider"] = dark ? "#3b3b3b" : "#eaeaea",
             ["--xt-hover"] = dark ? "#ffffff09" : "#00000006",
             ["--xt-selection"] = dark ? "#ffffff12" : "#0000000a",
+            ["--xt-tertiary"] = dark ? "#9a9a9a" : "#8a8a8a",
+            ["--xt-accent-ink"] = dark ? "#7fd5ff" : "#005a9c",
+            ["--xt-subtle-fill"] = dark ? "#ffffff14" : "#0000000d",
+            ["--xt-seg-hover"] = dark ? "#28516d" : "#bfe2fa",
             ["--xt-accent"] = accentHex,
             ["--xt-accent-hover"] = accentHex,
             ["--xt-accent-pressed"] = accentHex,

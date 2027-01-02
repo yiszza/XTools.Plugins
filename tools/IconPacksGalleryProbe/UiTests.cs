@@ -131,6 +131,7 @@ internal static class UiTests
                 runner.Check("分页按钮存在", pagerBtns.Count == 2);
                 if (pagerBtns.Count == 2)
                 {
+                    runner.Check("首页禁用上一页，可前往下一页", pagerBtns[0].IsDisabled && !pagerBtns[1].IsDisabled);
                     host.Host.Root.Input.DispatchClick(pagerBtns[1]);
                     PumpDelay(host, 60);
                     runner.Check("DOM 点击下一页后 PageIndex=1 且选中项有效", layout.PageIndex == 1 && layout.SelectedCard is not null);
@@ -646,7 +647,7 @@ internal static class UiTests
                     using var host = new HeadlessGalleryHost(960, 560, dark, pump, dark ? "#4CC2FF" : "#0067C0");
                     var input = LauncherInput.FromFiles(string.Empty, new[] { new FileItem(svg, false) });
                     var layout = (ConvertShapeToPathLayout)((IUiCommandHandler)plugin.GetHandlers()["convert-shape-to-path"]!)
-                        .CreateLayout(new ProbeLayoutContext(pluginContext, "convert-shape-to-path"), input)!;
+                        .CreateLayout(new ProbeLayoutContext(pluginContext, "convert-shape-to-path") { ThemeRoot = host.Host.Root.RootElement }, input)!;
                     host.MountLayout(layout);
                     host.PumpUntil(layout.PendingLoadTask);
                     PumpDelay(host, 400);
@@ -664,9 +665,9 @@ internal static class UiTests
                     "empty" => "icon zzzzznotfound",
                     _ => "icon home",
                 };
-                var gallery = (IconGalleryLayout)((IUiCommandHandler)plugin.GetHandlers()["gallery"]!)
-                    .CreateLayout(new ProbeLayoutContext(pluginContext, "gallery"), LauncherInput.FromText(initialText))!;
                 using var galleryHost = new HeadlessGalleryHost(938, 620, dark, pump, dark ? "#4CC2FF" : "#0067C0");
+                var gallery = (IconGalleryLayout)((IUiCommandHandler)plugin.GetHandlers()["gallery"]!)
+                    .CreateLayout(new ProbeLayoutContext(pluginContext, "gallery") { ThemeRoot = galleryHost.Host.Root.RootElement }, LauncherInput.FromText(initialText))!;
                 galleryHost.MountLayout(gallery);
                 PumpDelay(galleryHost, 300);
 

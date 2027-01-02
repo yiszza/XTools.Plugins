@@ -52,8 +52,8 @@ footer_shortcuts = "方向键选择 · Enter 复制 · 双击复制 · Esc 关�
 
 
 # convertShapetoPath
-convert_title = "convertShapetoPath"
-convert_subtitle = "SVG 图形并集转换 → 单条 Path 路径数据（不保留颜色）"
+convert_title = "SVG 转路径"
+convert_subtitle = "将 SVG 图形合并为一条路径，不保留颜色"
 convert_original_heading = "原始 SVG"
 convert_path_heading = "转换后的 Path Data"
 convert_only_path_label = "仅 pathdata"
@@ -77,3 +77,5 @@ convert_error_io = "读取 SVG 文件失败。"
 convert_native_missing = "无法从插件目录加载 svg_union.dll。"
 convert_failed_format = "转换失败：{0}"
 convert_footer_shortcuts = "Enter 复制 Path · Esc 关闭"
+previous_page = "上一页"
+next_page = "下一页"
