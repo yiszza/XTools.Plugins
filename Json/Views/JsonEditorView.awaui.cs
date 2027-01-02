@@ -296,8 +296,7 @@ public partial class JsonEditorView : Component
         _sizeText = Strings.json_json_editor_view_axaml_066.CurrentValue;
         _statusText = string.Empty;
         _statusTone = JsonStatusTone.Secondary;
-        _outputPlaceholderText =
-            Strings.json_json_editor_view_axaml_069.CurrentValue + SampleText;
+        _outputPlaceholderText = Strings.json_json_editor_view_axaml_029.CurrentValue;
         _outputPlaceholderVisible = true;
         _canCopy = false;
         _errorPositionVisible = false;
@@ -337,6 +336,13 @@ public partial class JsonEditorView : Component
     private void OnCopyClick(PointerEvent e) => Copy();
 
     private void OnClearClick(PointerEvent e) => Clear();
+
+    private void OnSampleClick(PointerEvent e)
+    {
+        if (_disposed || _inputText.Length != 0) return;
+        SetInputText(SampleText);
+        FocusEditor();
+    }
 
     private void OnTextViewClick(PointerEvent e) => SetTextView();
 
@@ -785,8 +791,7 @@ public partial class JsonEditorView : Component
         _currentOutput = null;
         _outputText = string.Empty;
         _canCopy = false;
-        ShowOutputMessage(
-            Strings.json_json_editor_view_axaml_029.CurrentValue + SampleText);
+        ShowOutputMessage(Strings.json_json_editor_view_axaml_029.CurrentValue);
         _treePanel.Reset();
         _treePanel.ShowMessage(Strings.json_json_editor_view_axaml_028.CurrentValue);
         SetStatus(string.Empty, JsonStatusTone.Secondary);

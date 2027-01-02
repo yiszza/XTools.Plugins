@@ -7,12 +7,15 @@
             <AwAUI.UI.Button Class="json-action json-compress json-compress-btn" AriaLabel="@Strings.json_json_editor_view_axaml_088.CurrentValue" OnClick="OnCompressClick">
                 <text class="json-action-text">@Strings.json_json_editor_view_axaml_089.CurrentValue</text>
             </AwAUI.UI.Button>
-            <AwAUI.UI.Button Class="json-action json-action-icon json-action-quiet json-copy-btn" Disabled="@(!_canCopy)" AriaLabel="@Strings.json_json_editor_view_axaml_086.CurrentValue" OnClick="OnCopyClick">
+            <AwAUI.UI.Button Class="json-action json-copy-btn" Disabled="@(!_canCopy)" AriaLabel="@Strings.json_json_editor_view_axaml_086.CurrentValue" OnClick="OnCopyClick">
                 <text class="json-action-glyph">&#xE8C8;</text>
+                <text class="json-action-text">@Strings.json_json_editor_view_axaml_086.CurrentValue</text>
             </AwAUI.UI.Button>
-            <AwAUI.UI.Button Class="json-action json-action-icon json-action-quiet json-clear-btn" AriaLabel="@Strings.json_json_editor_view_axaml_084.CurrentValue" OnClick="OnClearClick">
-                <text class="json-action-glyph">&#xE894;</text>
-            </AwAUI.UI.Button>
+            <AwAUI.Controls.ToolTip Content="@Strings.json_json_editor_view_axaml_084.CurrentValue">
+                <AwAUI.UI.Button Class="json-action json-action-icon json-action-quiet json-clear-btn" Disabled="@(_inputText.Length == 0)" AriaLabel="@Strings.json_json_editor_view_axaml_084.CurrentValue" OnClick="OnClearClick">
+                    <text class="json-action-glyph">&#xE894;</text>
+                </AwAUI.UI.Button>
+            </AwAUI.Controls.ToolTip>
         </div>
 
         <div class="json-toolbar-right">
@@ -62,7 +65,16 @@
                         <text class="json-glyph json-glyph-accent">&#xE8A5;</text>
                         <text class="json-card-title">@_rightHeaderText</text>
                     </div>
-                    <text class="json-card-hint">@_rightSubHeaderText</text>
+                    @if (_inputText.Length == 0)
+                    {
+                        <AwAUI.UI.Button Class="json-sample-btn" OnClick="OnSampleClick">
+                            <text class="json-action-text">@Strings.load_sample.CurrentValue</text>
+                        </AwAUI.UI.Button>
+                    }
+                    else
+                    {
+                        <text class="json-card-hint">@_rightSubHeaderText</text>
+                    }
                 </div>
                 <div class="json-code-well json-right-well">
                     @if (_paneMode == EditorPaneMode.Text)

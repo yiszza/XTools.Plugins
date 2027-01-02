@@ -16,6 +16,7 @@
 
 .json-toolbar {
     display: flex;
+    flex-wrap: wrap;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -25,7 +26,7 @@
 }
 .json-toolbar-left,
 .json-toolbar-right { display: flex; flex-direction: row; align-items: center; gap: 6px; }
-.json-compress { margin-right: 2px; }
+.json-copy-btn { gap: 6px; }
 .json-action {
     height: 32px;
     min-height: 32px;
@@ -120,7 +121,7 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     box-sizing: border-box;
 }
-.json-left-card { margin-right: 5px; }
+.json-left-card { margin-right: 10px; }
 .json-left-card.is-wide { margin-right: 0; }
 .json-card-header {
     display: flex;
@@ -169,7 +170,7 @@
     box-sizing: border-box;
     display: flex;
 }
-.json-code-well:focus-within { border-color: var(--xt-accent); }
+.json-code-well:focus-within { border-color: var(--xt-accent-ink); }
 .json-editor-stack { flex: 1; min-width: 0; min-height: 0; display: flex; position: relative; }
 
 .json-code-box {
@@ -191,7 +192,8 @@
     font-size: 13px;
     line-height: 20px;
     resize: none;
-    white-space: pre;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     overflow: auto;
 }
 .json-code-box:focus { outline: none; border: 0; box-shadow: none; }
@@ -348,9 +350,9 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.json-status.is-success { color: var(--aw-success); }
-.json-status.is-warning { color: var(--aw-warning); }
-.json-status.is-error { color: var(--aw-danger); }
+.json-status.is-success { color: var(--xt-success); }
+.json-status.is-warning { color: var(--xt-warning); }
+.json-status.is-error { color: var(--xt-error); }
 .json-error-link {
     height: 24px;
     min-height: 24px;
@@ -366,3 +368,11 @@
 }
 .json-error-link:hover { background-color: var(--xt-subtle-fill); }
 .json-error-link-text { font-size: 12px; line-height: 17px; color: inherit; white-space: nowrap; }
+
+.json-sample-btn:focus-visible,
+.json-action:focus-visible,
+.json-view-toggle-btn:focus-visible,
+.json-tree-expander:focus-visible,
+.json-error-link:focus-visible { outline: 2px solid var(--xt-accent-ink); outline-offset: 1px; }
+.json-sample-btn { height: 26px; min-height: 26px; margin: -4px 0; padding: 0 8px; border: 0; border-radius: 5px; background-color: var(--xt-accent-soft); color: var(--xt-accent-ink); cursor: pointer; }
+.json-sample-btn:hover { background-color: var(--xt-seg-hover); }

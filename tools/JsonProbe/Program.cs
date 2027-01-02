@@ -672,6 +672,10 @@ internal static class Program
         Assert(view.EditorPlaceholderVisible, "空白输入显示示例占位");
         test.PumpFrames();
         Assert(test.Host.MountedByClass("json-editor-placeholder").Count == 1, "示例占位节点挂载");
+        Assert(test.Host.MountedByClass("json-clear-btn").Single().IsDisabled, "空输入禁用清空");
+        test.ClickDom("json-sample-btn");
+        Assert(WaitUntil(() => view.CanCopy && view.OutputText.Contains("XTools")), "示例通过正常输入流程生成预览");
+        Assert(test.Editor.IsFocused && test.Host.MountedByClass("json-sample-btn").Count == 0, "加载示例后聚焦并隐藏示例按钮");
         AssertEqual(view.Mode, JsonOutputMode.Pretty, "清空复位模式");
         AssertEqual(view.PaneMode, JsonEditorView.EditorPaneMode.Text, "清空复位文本视图");
 
