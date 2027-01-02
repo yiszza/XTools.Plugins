@@ -23,7 +23,7 @@
     </div>
 
     <div class="enc-editors">
-        <div class="enc-card enc-editor">
+        <AwAUI.UI.Div @ref="_inputCard" Class="enc-card enc-editor">
             <div class="enc-card-head">
                 <div class="enc-card-title-row">
                     <text class="enc-glyph enc-glyph-accent">&#xE70F;</text>
@@ -31,9 +31,9 @@
                 </div>
                 <div class="enc-badge"><text class="enc-badge-text">@Strings.encode_encode_layout_056.CurrentValue</text></div>
             </div>
-            <AwAUI.Controls.TextBox Class="enc-code-box" Text="@_inputText" Watermark="@Strings.encode_encode_layout_059.CurrentValue"
+            <AwAUI.Controls.TextBox Class="enc-code-box" AriaLabel="@Strings.encode_encode_layout_057.CurrentValue" Text="@_inputText" Watermark="@Strings.encode_encode_layout_059.CurrentValue"
                 AcceptsReturn="true" TextChanged="OnInputTextChanged" />
-        </div>
+        </AwAUI.UI.Div>
 
         <div class="enc-card enc-editor">
             <div class="enc-card-head">
@@ -43,7 +43,7 @@
                 </div>
                 <div class="enc-badge"><text class="enc-badge-text">@Strings.encode_encode_layout_054.CurrentValue</text></div>
             </div>
-            <AwAUI.Controls.TextBox Class="enc-code-box" Text="@_outputText" Watermark="@Strings.encode_encode_layout_058.CurrentValue"
+            <AwAUI.Controls.TextBox Class="enc-code-box" AriaLabel="@Strings.encode_encode_layout_055.CurrentValue" Text="@_outputText" Watermark="@Strings.encode_encode_layout_058.CurrentValue"
                 AcceptsReturn="true" ReadOnly="true" />
         </div>
     </div>
@@ -54,7 +54,7 @@
             <text class="enc-stats">@_statsText</text>
         </div>
         <div class="enc-actions">
-            <AwAUI.UI.Button Class="enc-action enc-clear-btn" OnClick="OnClearClick">
+            <AwAUI.UI.Button Class="enc-action enc-clear-btn" Disabled="@(_inputText.Length == 0)" OnClick="OnClearClick">
                 <text class="enc-action-text">@Strings.encode_encode_layout_045.CurrentValue</text>
             </AwAUI.UI.Button>
             <AwAUI.UI.Button Class="enc-action enc-swap-btn" Disabled="@(!_canSwap)" OnClick="OnSwapClick">

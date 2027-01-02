@@ -195,6 +195,7 @@ internal static class UiTests
             _runner.Check("面板：底部显示字符数与字节数",
                 (l.StatsText ?? string.Empty).Contains("字符数 2") && (l.StatsText ?? string.Empty).Contains("字节数 6"),
                 l.StatsText);
+            _runner.Check("面板：打开后聚焦输入框", _host.CodeInputs()[0].IsFocused);
             _runner.Check("面板：输入可编辑、输出只读", _host.CodeInputs() is [{ ReadOnly: false }, { ReadOnly: true }]);
             _runner.Check("面板：成功状态提示", l.StatusText == "转换完成", l.StatusText);
 
@@ -507,6 +508,7 @@ internal static class UiTests
             var l = h.Layout.View;
             await WaitForAsync(() => l.OutputText == "5Lit5paH");
             _host.Click("enc-clear-btn");
+            _runner.Check("清空后聚焦输入框并禁用清空按钮", _host.Button("enc-clear-btn").IsDisabled && _host.CodeInputs()[0].IsFocused);
             _runner.Check("清空：输入输出清空、按钮禁用、计数归零、提示恢复",
                 l.InputText == string.Empty
                 && l.OutputText == string.Empty

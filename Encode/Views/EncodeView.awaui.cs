@@ -21,6 +21,7 @@ public partial class EncodeView : Component
 {
     internal const int DebounceMilliseconds = 150;
 
+    private readonly Ref<Element> _inputCard = new();
     private readonly ILayoutContext _context;
     private readonly IPluginLogger _log;
     private readonly string[] _modeItems;
@@ -152,6 +153,7 @@ public partial class EncodeView : Component
     {
         if (_started || _disposed) return;
         _started = true;
+        _context.Dispatcher.Post(FocusInput);
         ScheduleConversion(manual: false);
     }
 
@@ -226,7 +228,7 @@ public partial class EncodeView : Component
 
     private void OnRootKeyDown(KeyEvent e)
     {
-        if (e.Key == "Enter" && (e.Modifiers & KeyModifiers.Control) != 0)
+        if (!e.IsComposing && e.Key == "Enter" && (e.Modifiers & KeyModifiers.Control) != 0)
         {
             e.PreventDefault();
             e.StopPropagation();
@@ -257,6 +259,21 @@ public partial class EncodeView : Component
         if (_disposed) return;
         _inputText = string.Empty;
         ScheduleConversion(manual: false);
+        FocusInput();
+    }
+
+    private void FocusInput()
+    {
+        if (!_disposed && _inputCard.Current is { } card)
+            FindInput(card)?.Focus();
+
+        static InputElement? FindInput(Element element)
+        {
+            if (element is InputElement input) return input;
+            foreach (var child in element.Children)
+                if (FindInput(child) is { } field) return field;
+            return null;
+        }
     }
 
     private void UpdateOptionAvailability()
