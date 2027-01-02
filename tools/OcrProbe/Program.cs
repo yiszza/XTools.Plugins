@@ -68,6 +68,7 @@ static async Task RunUiSmokeAsync(string outDir)
         host.MountLayout(emptyLayout);
         TestAssert.That(host.OneOrNull("ocr-root") is not null, "OCR root missing.");
         TestAssert.That(host.ByClass("ocr-model-btn").Count == 3, "Expected 3 model buttons in DOM.");
+        TestAssert.That(host.OneOrNull("ocr-zoom-tools") is null, "Zoom controls require an image.");
         emptyLayout.ShowActionWarning("Probe warning banner");
         host.PumpFrames();
         TestAssert.That(emptyLayout.View.StatusText == "Probe warning banner", "ShowActionWarning did not update status text.");
@@ -91,10 +92,28 @@ static async Task RunUiSmokeAsync(string outDir)
         host.MountLayout(ocrLayout);
         await TestAssert.WaitUntilAsync(() => ocrLayout.View.OutputText.Trim().Length > 0 || (ocrLayout.View.HasActions && ocrLayout.View.StatusText.Length > 0), 90000, "OCR recognition finished");
         host.PumpFrames();
+        TestAssert.That(host.OneOrNull("ocr-zoom-tools") is not null, "Missing image zoom controls.");
         var outputText = ocrLayout.View.OutputText;
         Console.WriteLine("OCR panel output: " + outputText.Replace("\n", " / "));
         TestAssert.That(outputText.Trim().Length > 0, "OCR produced no text for sample image: status=" + ocrLayout.View.StatusText);
         host.SaveScreenshot(Path.Combine(outDir, "screenshot-ocr-result.png"));
+        var well = host.One("ocr-output-well");
+        var scroll = well.ScrollController;
+        TestAssert.That(scroll.MaxOffset.Y == 0, "Short results should fit without scrolling.");
+        ocrLayout.View.SetOutputTextForTest(string.Join("\n", Enumerable.Range(1, 70).Select(i => $"OCR line {i}")));
+        host.PumpFrames();
+        TestAssert.That(scroll.MaxOffset.Y > 0 && well.BoundingRect.Bottom <= host.One("ocr-actions").BoundingRect.Y,
+            "Long results must scroll above the action bar.");
+        var window = (AwAUI.Headless.HeadlessWindow)host.Host.Window;
+        window.WheelNotches(new AwAUI.Point(well.BoundingRect.X + 40, well.BoundingRect.Y + 40), 3);
+        UiPump.PumpFor(230, () => host.Host.RunFrame());
+        TestAssert.That(scroll.OffsetY > 0, "The wheel should scroll over the result text.");
+        await scroll.ScrollTo(0, scroll.MaxOffset.Y);
+        host.PumpFrames();
+        host.SaveScreenshot(Path.Combine(outDir, "screenshot-ocr-scrolled.png"));
+        ocrLayout.View.RestoreOriginal();
+        host.PumpFrames();
+        TestAssert.That(scroll.MaxOffset.Y == 0 && scroll.OffsetY == 0, "Restoring short results must reset scrolling.");
         Console.WriteLine("PASS OcrPanelLayout real Tiny model recognition and AwAUI TextArea output");
     }
 

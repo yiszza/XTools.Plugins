@@ -1,3 +1,5 @@
+using AwAUI.Graphics;
+using AwAUI.UI;
 using Screenshot.Localization;
 using Screenshot.Ocr;
 
@@ -127,6 +129,14 @@ internal sealed class ModelDialogState : IDisposable
         ConfirmText = action;
         ConfirmVisible = true;
         Changed?.Invoke();
+    }
+
+    public void DrawProgress(DrawingSurfacePaintContext context)
+    {
+        var b = context.ContentBox;
+        context.DrawingContext.FillRoundRect(new AwAUI.RoundRect(new AwAUI.Rect(b.X, b.Y, b.Width, b.Height), 3), AwAUI.Color.FromRgb(60, 64, 72));
+        var fill = (float)(b.Width * Math.Clamp(Percent, 0, 100) / 100.0);
+        if (fill > 0) context.DrawingContext.FillRoundRect(new AwAUI.RoundRect(new AwAUI.Rect(b.X, b.Y, fill, b.Height), 3), AwAUI.Color.FromRgb(0, 103, 192));
     }
 
     private void ShowProgress(OcrModelInfo model, int percent)

@@ -36,12 +36,15 @@
                     {
                         <text class="ocr-preview-placeholder">&#xEB9F;</text>
                     }
-                    <div class="ocr-zoom-tools">
-                        <AwAUI.UI.Button Class="ocr-compact-btn" Disabled="@(!_zoomOutEnabled)" AriaLabel="Zoom out" OnClick="OnZoomOutClick"><text class="ocr-zoom-glyph">−</text></AwAUI.UI.Button>
-                        <AwAUI.UI.Button Class="ocr-compact-btn ocr-zoom-actual" AriaLabel="Actual size" OnClick="OnActualSizeClick"><text class="ocr-zoom-label">@_zoomLabel</text></AwAUI.UI.Button>
-                        <AwAUI.UI.Button Class="ocr-compact-btn" Disabled="@(!_zoomInEnabled)" AriaLabel="Zoom in" OnClick="OnZoomInClick"><text class="ocr-zoom-glyph">+</text></AwAUI.UI.Button>
-                        <AwAUI.UI.Button Class="ocr-compact-btn" AriaLabel="Fit image" OnClick="OnFitClick"><text class="ocr-fit-text">Fit</text></AwAUI.UI.Button>
-                    </div>
+                    else
+                    {
+                        <div class="ocr-zoom-tools">
+                            <AwAUI.UI.Button Class="ocr-compact-btn" Disabled="@(!_zoomOutEnabled)" AriaLabel="@Strings.view_ocr_panel_layout_zoom_out.CurrentValue" OnClick="OnZoomOutClick"><text class="ocr-zoom-glyph">−</text></AwAUI.UI.Button>
+                            <AwAUI.UI.Button Class="ocr-compact-btn ocr-zoom-actual" AriaLabel="@Strings.view_ocr_panel_layout_view_original_size.CurrentValue" OnClick="OnActualSizeClick"><text class="ocr-zoom-label">@_zoomLabel</text></AwAUI.UI.Button>
+                            <AwAUI.UI.Button Class="ocr-compact-btn" Disabled="@(!_zoomInEnabled)" AriaLabel="@Strings.view_ocr_panel_layout_zoom.CurrentValue" OnClick="OnZoomInClick"><text class="ocr-zoom-glyph">+</text></AwAUI.UI.Button>
+                            <AwAUI.UI.Button Class="ocr-compact-btn" AriaLabel="@Strings.view_ocr_panel_layout_fit_image.CurrentValue" OnClick="OnFitClick"><text class="ocr-fit-text">@Strings.ocr_fit_short.CurrentValue</text></AwAUI.UI.Button>
+                        </div>
+                    }
                 </div>
             </div>
 
@@ -123,7 +126,10 @@
                 @if (_modelDialog.MessageVisible) { <text class="md-message">@_modelDialog.DialogMessage</text> }
                 @if (_modelDialog.ProgressVisible)
                 {
-                    <div class="md-progress-row"><text class="md-percent">@_modelDialog.PercentText</text></div>
+                    <div class="md-progress-row">
+                        <AwAUI.UI.DrawingSurface Class="md-progress-bar" Draw="_modelDialog.DrawProgress" />
+                        <text class="md-percent">@_modelDialog.PercentText</text>
+                    </div>
                 }
                 <div class="md-actions">
                     <AwAUI.UI.Button Class="md-btn md-cancel-btn" Disabled="@(!_modelDialog.CancelEnabled)" OnClick="OnModelCancelClick"><text class="md-btn-text">@Strings.view_annotation_toolbar_cancel.CurrentValue</text></AwAUI.UI.Button>

@@ -9,7 +9,7 @@
                 <div class="sp-card">
                     <div class="sp-field-row">
                         <div class="sp-label-wrap"><AwAUI.UI.Svg Document="@SettingsIcons.Folder" Width="20" Height="20" Class="sp-setting-icon" /><text class="sp-label">@Strings.view_screenshot_settings_layout_screenshot_save_folder.CurrentValue</text></div>
-                        <AwAUI.UI.Input Class="sp-input sp-save-directory-input" Value="@_pathText" Placeholder="@Strings.view_screenshot_settings_layout_leave_empty_use_default_folder.CurrentValue" OnInput="OnPathInput" OnBlur="OnPathBlur" />
+                        <AwAUI.UI.Input Class="sp-input sp-save-directory-input" AriaLabel="@Strings.view_screenshot_settings_layout_screenshot_save_folder.CurrentValue" Value="@_pathText" Placeholder="@Strings.view_screenshot_settings_layout_leave_empty_use_default_folder.CurrentValue" OnInput="OnPathInput" OnBlur="OnPathBlur" />
                     </div>
                     <div class="sp-field-row">
                         <div class="sp-label-wrap"><AwAUI.UI.Svg Document="@SettingsIcons.Ocr" Width="20" Height="20" Class="sp-setting-icon" /><text class="sp-label">@Strings.view_screenshot_settings_layout_ocr_model.CurrentValue</text></div>
@@ -25,12 +25,16 @@
                     <div class="sp-providers-head">
                         <text class="sp-section-title">@Strings.view_screenshot_settings_layout_translation_providers.CurrentValue</text>
                         <div class="sp-head-actions">
-                            <AwAUI.UI.Button Class="sp-icon-btn sp-select-all-btn" AriaLabel="@Strings.view_screenshot_settings_layout_select_all.CurrentValue" OnClick="OnSelectAllClick">
-                                <AwAUI.UI.Svg Document="@SettingsIcons.SelectAll" Width="20" Height="20" Class="sp-setting-icon" />
-                            </AwAUI.UI.Button>
-                            <AwAUI.UI.Button Class="sp-icon-btn sp-select-none-btn" AriaLabel="@Strings.view_screenshot_settings_layout_select_none.CurrentValue" OnClick="OnSelectNoneClick">
-                                <AwAUI.UI.Svg Document="@SettingsIcons.SelectNone" Width="20" Height="20" Class="sp-setting-icon" />
-                            </AwAUI.UI.Button>
+                            <AwAUI.Controls.ToolTip Content="@Strings.view_screenshot_settings_layout_select_all.CurrentValue">
+                                <AwAUI.UI.Button Class="sp-icon-btn sp-select-all-btn" AriaLabel="@Strings.view_screenshot_settings_layout_select_all.CurrentValue" OnClick="OnSelectAllClick">
+                                    <AwAUI.UI.Svg Document="@SettingsIcons.SelectAll" Width="20" Height="20" Class="sp-setting-icon" />
+                                </AwAUI.UI.Button>
+                            </AwAUI.Controls.ToolTip>
+                            <AwAUI.Controls.ToolTip Content="@Strings.view_screenshot_settings_layout_select_none.CurrentValue">
+                                <AwAUI.UI.Button Class="sp-icon-btn sp-select-none-btn" AriaLabel="@Strings.view_screenshot_settings_layout_select_none.CurrentValue" OnClick="OnSelectNoneClick">
+                                    <AwAUI.UI.Svg Document="@SettingsIcons.SelectNone" Width="20" Height="20" Class="sp-setting-icon" />
+                                </AwAUI.UI.Button>
+                            </AwAUI.Controls.ToolTip>
                         </div>
                     </div>
                     <text class="sp-hint">@Strings.view_screenshot_settings_layout_only_checked_providers_used_first_one.CurrentValue</text>
@@ -77,7 +81,7 @@
                 @if (_modelDialog.ProgressVisible)
                 {
                     <div class="md-progress-row">
-                        <AwAUI.UI.DrawingSurface Class="md-progress-bar" Draw="OnDrawProgress" />
+                        <AwAUI.UI.DrawingSurface Class="md-progress-bar" Draw="_modelDialog.DrawProgress" />
                         <text class="md-percent">@_modelDialog.PercentText</text>
                     </div>
                 }

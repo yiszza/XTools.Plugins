@@ -23,17 +23,22 @@
 .sp-muted-glyph { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 16px; color: var(--xt-secondary); }
 .sp-hint { font-size: 13px; line-height: 18px; color: var(--xt-secondary); white-space: normal; }
 .sp-provider-list { display: flex; flex-direction: column; gap: 3px; }
-.sp-provider-row { padding: 4px 10px; border-radius: 6px; background-color: var(--xt-well); display: flex; flex-direction: row; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: 34px; }
+.sp-provider-row { flex-shrink: 0; padding: 4px 10px; border-radius: 6px; background-color: var(--xt-well); display: flex; flex-direction: row; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: 34px; }
 .sp-provider-row.is-top { background-color: var(--xt-accent-soft); }
 .sp-provider-left { flex: 1; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 8px; }
-.sp-provider-name { font-size: 13px; color: var(--xt-ink); white-space: normal; }
+.sp-provider-name { flex: 1; min-width: 0; font-size: 13px; color: var(--xt-ink); white-space: normal; }
 .sp-move-actions { display: flex; flex-direction: row; gap: 2px; }
 .sp-move-btn { width: 28px; height: 26px; min-width: 28px; min-height: 26px; padding: 0; border: 0; border-radius: 5px; background-color: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .sp-move-btn:hover { background-color: var(--xt-subtle-fill); }
 .sp-move-glyph { font-size: 12px; color: var(--xt-secondary); }
 .sp-status { font-size: 12px; color: var(--xt-secondary); white-space: normal; }
-.sp-status.is-success { color: var(--aw-success); }
-.sp-status.is-error { color: var(--aw-danger); }
+.sp-status.is-success { color: var(--xt-success); }
+.sp-status.is-error { color: var(--xt-error); }
 
 .sp-setting-icon { flex-shrink: 0; }
 .sp-move-icon { pointer-events: none; }
+.sp-provider-row.is-top .sp-provider-name { color: var(--xt-accent-ink); font-weight: 600; }
+.sp-move-actions { flex-shrink: 0; }
+
+.sp-icon-btn:focus-visible,
+.sp-move-btn:focus-visible { outline: 2px solid var(--xt-accent-ink); outline-offset: 1px; }

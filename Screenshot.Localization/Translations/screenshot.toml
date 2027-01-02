@@ -289,3 +289,4 @@ view_translate_panel_view_axaml_enable_translation_providers_extension_managemen
 view_translate_panel_view_axaml_translates_automatically_after_typing = "Translates automatically after typing"
 view_translate_panel_view_axaml_no_translation_copy_yet = "No translation to copy yet"
 view_translate_panel_view_axaml_no_translation_paste_yet = "No translation to paste yet"
+ocr_fit_short = "Fit"

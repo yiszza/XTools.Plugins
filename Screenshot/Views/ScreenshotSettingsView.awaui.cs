@@ -1,4 +1,3 @@
-using AwAUI.Graphics;
 using AwAUI.Platform;
 using AwAUI.UI;
 using Screenshot.Localization;
@@ -251,14 +250,6 @@ public partial class ScreenshotSettingsView : Component
     private void OnModelCancelClick(PointerEvent e) => _modelDialog.Cancel();
     private void OnModelDialogKeyDown(KeyEvent e) { if (e.Key == "Escape") { e.PreventDefault(); e.StopPropagation(); _modelDialog.Cancel(); } }
     private void OnRootKeyDown(KeyEvent e) { if (e.Key == "Escape" && _modelDialog.Visible) { e.PreventDefault(); _modelDialog.Cancel(); } }
-
-    private void OnDrawProgress(DrawingSurfacePaintContext context)
-    {
-        var b = context.ContentBox;
-        context.DrawingContext.FillRoundRect(new AwAUI.RoundRect(new AwAUI.Rect(b.X, b.Y, b.Width, b.Height), 3), AwAUI.Color.FromRgb(60, 64, 72));
-        var fill = (float)(b.Width * Math.Clamp(_modelDialog.Percent, 0, 100) / 100.0);
-        if (fill > 0) context.DrawingContext.FillRoundRect(new AwAUI.RoundRect(new AwAUI.Rect(b.X, b.Y, fill, b.Height), 3), AwAUI.Color.FromRgb(0, 103, 192));
-    }
 
     internal void DisposeView()
     {
