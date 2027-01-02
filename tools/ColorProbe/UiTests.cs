@@ -345,6 +345,13 @@ internal static class UiTests
                 h.Context.CloseAction?.ToString());
             await UnmountAsync(h);
 
+            h = await MountAsync("color #09f");
+            Control("col-hex-copy-btn").Focus();
+            _host.Window.TypeKey(PhysicalKey.Enter, KeyModifiers.None);
+            _host.PumpFrames();
+            _runner.Check("回车触发聚焦的 HEX 按钮，不使用默认 RGB", h.Context.CloseAction is CommandAction.CopyText { Text: "#0099FF" });
+            await UnmountAsync(h);
+
             // 模拟重启：新插件实例共享同一份 Storage。
             await ResetPluginAsync(_storage);
             h = await MountAsync("color #09f");
@@ -395,6 +402,9 @@ internal static class UiTests
                 l.IsClearArmed && l.RecentColors.Count == 1 && l.RecentItems.Count() == 1
                 && l.ClearText == "确认清空？",
                 l.ClearText);
+            await Task.Delay(3200);
+            _runner.Check("确认超时后自动还原按钮并保留历史", !l.IsClearArmed && l.ClearText == "清空历史" && l.RecentColors.Count == 1);
+            Click("col-clear-btn");
             Click("col-clear-btn");
             _runner.Check("再次点击确认后清空历史",
                 !l.IsClearArmed && l.RecentColors.Count == 0 && l.RecentItems.Count() == 0

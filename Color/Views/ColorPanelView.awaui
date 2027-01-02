@@ -26,25 +26,31 @@
             <div class="col-value-row">
                 <div class="col-value-badge"><text class="col-value-label">HEX</text></div>
                 <text class="col-value-text">@HexText</text>
-                <AwAUI.UI.Button Class="col-copy-btn col-hex-copy-btn" Disabled="@(!_hasValidColor)" AriaLabel="@Strings.color_color_layout_049.CurrentValue" OnClick="OnHexCopyClick">
-                    <text class="col-copy-glyph">&#xE8C8;</text>
-                </AwAUI.UI.Button>
+                <AwAUI.Controls.ToolTip Content="@Strings.color_color_layout_049.CurrentValue">
+                    <AwAUI.UI.Button Class="col-copy-btn col-hex-copy-btn" Disabled="@(!_hasValidColor)" AriaLabel="@Strings.color_color_layout_049.CurrentValue" OnClick="OnHexCopyClick">
+                        <text class="col-copy-glyph">&#xE8C8;</text>
+                    </AwAUI.UI.Button>
+                </AwAUI.Controls.ToolTip>
             </div>
             <div class="col-divider"></div>
             <div class="col-value-row">
                 <div class="col-value-badge"><text class="col-value-label">RGB</text></div>
                 <text class="col-value-text">@RgbText</text>
-                <AwAUI.UI.Button Class="col-copy-btn col-rgb-copy-btn" Disabled="@(!_hasValidColor)" AriaLabel="@Strings.color_color_layout_048.CurrentValue" OnClick="OnRgbCopyClick">
-                    <text class="col-copy-glyph">&#xE8C8;</text>
-                </AwAUI.UI.Button>
+                <AwAUI.Controls.ToolTip Content="@Strings.color_color_layout_048.CurrentValue">
+                    <AwAUI.UI.Button Class="col-copy-btn col-rgb-copy-btn" Disabled="@(!_hasValidColor)" AriaLabel="@Strings.color_color_layout_048.CurrentValue" OnClick="OnRgbCopyClick">
+                        <text class="col-copy-glyph">&#xE8C8;</text>
+                    </AwAUI.UI.Button>
+                </AwAUI.Controls.ToolTip>
             </div>
             <div class="col-divider"></div>
             <div class="col-value-row">
                 <div class="col-value-badge"><text class="col-value-label">HSL</text></div>
                 <text class="col-value-text">@HslText</text>
-                <AwAUI.UI.Button Class="col-copy-btn col-hsl-copy-btn" Disabled="@(!_hasValidColor)" AriaLabel="@Strings.color_color_layout_047.CurrentValue" OnClick="OnHslCopyClick">
-                    <text class="col-copy-glyph">&#xE8C8;</text>
-                </AwAUI.UI.Button>
+                <AwAUI.Controls.ToolTip Content="@Strings.color_color_layout_047.CurrentValue">
+                    <AwAUI.UI.Button Class="col-copy-btn col-hsl-copy-btn" Disabled="@(!_hasValidColor)" AriaLabel="@Strings.color_color_layout_047.CurrentValue" OnClick="OnHslCopyClick">
+                        <text class="col-copy-glyph">&#xE8C8;</text>
+                    </AwAUI.UI.Button>
+                </AwAUI.Controls.ToolTip>
             </div>
         </div>
     </div>
@@ -72,7 +78,7 @@
             <div class="col-format-combo">
                 <ComboBox ItemsSource="@_formatItems" SelectedIndex="@_formatIndex" SelectedIndexChanged="OnFormatChanged" />
             </div>
-            <AwAUI.UI.Button Class="col-clear-btn" Disabled="@(_recent.Count == 0)" AriaLabel="@Strings.color_color_layout_042.CurrentValue" OnClick="OnClearClick">
+            <AwAUI.UI.Button Class="@(IsClearArmed ? "col-clear-btn is-armed" : "col-clear-btn")" Disabled="@(_recent.Count == 0)" AriaLabel="@(IsClearArmed ? _clearText : Strings.color_color_layout_042.CurrentValue)" OnClick="OnClearClick">
                 <text class="col-clear-text">@_clearText</text>
             </AwAUI.UI.Button>
         </div>

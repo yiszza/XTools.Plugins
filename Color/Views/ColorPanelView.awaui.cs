@@ -36,6 +36,7 @@ public partial class ColorPanelView : Component
     private string _hslText = "—";
     private string _clearText = Strings.color_color_layout_033.CurrentValue;
     private DateTime _clearArmedUntil;
+    private CancellationTokenSource? _clearTimeout;
     private bool _disposed;
 
     internal ColorPanelView(ILayoutContext context, IPluginLogger log, ColorStore store, ColorInitialState initial)
@@ -121,14 +122,16 @@ public partial class ColorPanelView : Component
         if (_disposed || _recent.Count == 0) return;
         if (!IsClearArmed)
         {
+            ResetClearButton();
             _clearArmedUntil = DateTime.UtcNow.AddSeconds(ClearConfirmSeconds);
+            _clearTimeout = new CancellationTokenSource();
+            _ = ExpireClearConfirmationAsync(_clearTimeout.Token);
             _clearText = Strings.color_color_layout_039.CurrentValue;
             _log.Debug("清空历史等待确认。");
             RequestRender();
             return;
         }
 
-        _clearArmedUntil = DateTime.MinValue;
         _recent = _store.ClearRecent().ToList();
         ResetClearButton();
         if (_recent.Count == 0) _recent = [];
@@ -140,6 +143,7 @@ public partial class ColorPanelView : Component
     {
         if (_disposed) return;
         _disposed = true;
+        ResetClearButton();
         RefreshRequested = null;
         _log.Debug("颜色面板已释放。");
     }
@@ -148,7 +152,7 @@ public partial class ColorPanelView : Component
 
     private void OnRootKeyDown(KeyEvent e)
     {
-        if (e.Key == "Enter")
+        if (e.Key == "Enter" && !e.IsComposing && e.Target is InputElement)
         {
             e.PreventDefault();
             e.StopPropagation();
@@ -199,15 +203,29 @@ public partial class ColorPanelView : Component
         if (_disposed || !_hasValidColor) return;
         var text = ColorCodec.Format(_color, format);
         _recent = _store.AddRecent(_color).ToList();
-        _clearArmedUntil = DateTime.MinValue;
         ResetClearButton();
         _log.Debug($"颜色面板已复制，格式 {ColorCodec.FormatName(format)}，历史 {_recent.Count} 色。");
         _context.Close(new CommandAction.CopyText(text));
         RequestRender();
     }
 
+    private async Task ExpireClearConfirmationAsync(CancellationToken token)
+    {
+        try { await Task.Delay(TimeSpan.FromSeconds(ClearConfirmSeconds), token).ConfigureAwait(false); }
+        catch (OperationCanceledException) { return; }
+        _context.Dispatcher.Post(() =>
+        {
+            if (_disposed || token.IsCancellationRequested) return;
+            ResetClearButton();
+            RequestRender();
+        });
+    }
+
     private void ResetClearButton()
     {
+        _clearTimeout?.Cancel();
+        _clearTimeout?.Dispose();
+        _clearTimeout = null;
         _clearArmedUntil = DateTime.MinValue;
         _clearText = Strings.color_color_layout_033.CurrentValue;
     }
