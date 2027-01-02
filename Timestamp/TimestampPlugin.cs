@@ -75,16 +75,19 @@ internal sealed class ConvertHandler : IResultsCommandHandler, IInputMatcher
     public Task<IReadOnlyList<CommandResultItem>> QueryAsync(CommandContext context, LauncherInput input)
     {
         context.CancellationToken.ThrowIfCancellationRequested();
-        if (!TimestampParser.TryParse(NormalizeInput(input.Text), out var instant, out var error))
+        var text = NormalizeInput(input.Text);
+        if (!TimestampParser.TryParse(text, out var instant, out var error))
         {
             return Task.FromResult<IReadOnlyList<CommandResultItem>>(
             [
                 new CommandResultItem
                 {
                     Id = "hint",
-                    Title = Strings.timestamp_timestamp_plugin_010.CurrentValue,
+                    Title = text.Length == 0
+                        ? Strings.timestamp_input_hint.CurrentValue
+                        : Strings.timestamp_timestamp_plugin_010.CurrentValue,
                     Subtitle = error,
-                    Icon = IconSpec.FromEmoji("⚠"),
+                    Icon = IconSpec.FromEmoji(text.Length == 0 ? "🕒" : "⚠"),
                 },
             ]);
         }
@@ -127,7 +130,8 @@ internal sealed class ConvertHandler : IResultsCommandHandler, IInputMatcher
     public Task<CommandAction> ActivateAsync(CommandContext context, LauncherInput input, string itemId)
     {
         context.CancellationToken.ThrowIfCancellationRequested();
-        if (!TimestampParser.TryParse(NormalizeInput(input.Text), out var instant, out var error))
+        var text = NormalizeInput(input.Text);
+        if (!TimestampParser.TryParse(text, out var instant, out var error))
         {
             return Task.FromResult<CommandAction>(new CommandAction.KeepOpen(error));
         }
@@ -255,18 +259,21 @@ internal static class TimestampParser
         || DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out instant);
 
     /// <summary>
-/// 本地时间文本，格式 <c>yyyy-MM-dd HH:mm:ss</c>。
-/// Local time text in the format <c>yyyy-MM-dd HH:mm:ss</c>.
-/// </summary>
+    /// 本地时间，保留非零毫秒。
+    /// Local time, retaining nonzero milliseconds.
+    /// </summary>
     public static string FormatLocal(DateTimeOffset instant) =>
-        instant.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+        instant.ToLocalTime().ToString(DateFormat(instant), CultureInfo.CurrentCulture);
 
     /// <summary>
-/// UTC 时间文本，格式 <c>yyyy-MM-dd HH:mm:ss</c>。
-/// UTC time text in the format <c>yyyy-MM-dd HH:mm:ss</c>.
-/// </summary>
+    /// UTC 时间，保留非零毫秒。
+    /// UTC time, retaining nonzero milliseconds.
+    /// </summary>
     public static string FormatUtc(DateTimeOffset instant) =>
-        instant.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        instant.UtcDateTime.ToString(DateFormat(instant), CultureInfo.InvariantCulture);
+
+    private static string DateFormat(DateTimeOffset instant) =>
+        instant.Millisecond == 0 ? "yyyy-MM-dd HH:mm:ss" : "yyyy-MM-dd HH:mm:ss.fff";
 
     /// <summary>
 /// Unix 秒级时间戳文本。

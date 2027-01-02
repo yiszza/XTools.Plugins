@@ -9,7 +9,7 @@ Convert between Unix timestamps and readable local date-time values, or get the 
 - 10-digit Unix seconds and 13-digit Unix milliseconds conversion.
 - Recognizes common local date-time inputs and shows local time, UTC time, seconds, and milliseconds together.
 - A current-timestamp command with both seconds and milliseconds results.
-- One-click copy of any conversion result.
+- Local and UTC results retain nonzero milliseconds. Copying a conversion result preserves the displayed value.
 
 ## Commands
 

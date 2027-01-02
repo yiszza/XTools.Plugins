@@ -168,6 +168,10 @@ static async Task ExerciseAsync(PluginManager manager, string id, bool dark)
         var rows = await manager.QueryAsync(convert, LauncherInput.FromText("1700000000123"), UiPump.Dispatcher, default);
         TestAssert.That(rows.Single(r => r.Id == "seconds").Title == "1700000000" &&
             rows.Single(r => r.Id == "millis").Title == "1700000000123", "Timestamp conversion mismatch");
+        TestAssert.That(rows.Single(r => r.Id == "utc").Title == "2023-11-14 22:13:20.123" &&
+            rows.Single(r => r.Id == "local").Title.EndsWith(".123"), "Time display lost milliseconds");
+        var seconds = await manager.QueryAsync(convert, LauncherInput.FromText("1700000000"), UiPump.Dispatcher, default);
+        TestAssert.That(seconds.Single(r => r.Id == "utc").Title == "2023-11-14 22:13:20", "Whole seconds format changed");
         var invalid = await manager.QueryAsync(convert, LauncherInput.FromText("invalid"), UiPump.Dispatcher, default);
         TestAssert.That(invalid.Single().Id == "hint", "Invalid timestamps must return a hint");
     }
