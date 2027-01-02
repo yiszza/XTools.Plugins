@@ -29,10 +29,10 @@ internal sealed class TranslationPool : IDisposable
     internal event Action? ProvidersChanged;
     internal IReadOnlyList<TranslationProvider> EnabledProviders { get; private set; }
 
-    public TranslationPool(IPluginStorage storage)
+    public TranslationPool(IPluginStorage storage, HttpMessageHandler? handler = null)
     {
         _storage = storage;
-        _http = HttpHelpers.CreateClient();
+        _http = handler is null ? HttpHelpers.CreateClient() : new HttpClient(handler);
         _providers =
         [
             new MicrosoftProvider(_http),
@@ -98,13 +98,13 @@ internal sealed class TranslationPool : IDisposable
         }
 
         var requestedSource = LanguageCatalog.Normalize(source);
+        var effectiveFrom = LanguageCatalog.IsAuto(requestedSource) ? LanguageDetector.Detect(text) : requestedSource;
         var normalizedTarget = LanguageCatalog.Normalize(target);
         if (LanguageCatalog.IsAuto(normalizedTarget))
         {
-            throw new TranslationException(Strings.translation_target_language_cannot_auto.CurrentValue);
+            normalizedTarget = LanguageCatalog.AutoTarget(effectiveFrom, System.Globalization.CultureInfo.CurrentCulture);
         }
 
-        var effectiveFrom = LanguageCatalog.IsAuto(requestedSource) ? LanguageDetector.Detect(text) : requestedSource;
         if (string.Equals(effectiveFrom, normalizedTarget, StringComparison.OrdinalIgnoreCase))
         {
             return new TranslationOutcome
@@ -123,7 +123,8 @@ internal sealed class TranslationPool : IDisposable
             throw new TranslationException(string.Format(Strings.translation_provider_does_not_support_switch_providers.CurrentValue, LanguageCatalog.LabelOf(effectiveFrom), LanguageCatalog.LabelOf(normalizedTarget)));
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        // 每批单独限时 20 秒，多批截图另设整体上限。
+        timeout.CancelAfter(TimeSpan.FromSeconds(60));
         var timer = Stopwatch.StartNew();
         try
         {

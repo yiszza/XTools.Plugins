@@ -123,7 +123,7 @@ translation_provider_returned_empty_translation_retry_switch = "接口返回空�
 translation_request_timed_out_retry_switch_providers = "请求超时，请重试或切换接口。"
 
 # translation provider
-translation_provider_response_not_valid_json = "返回内容不是有效 JSON：{0}"
+translation_provider_response_not_valid_json = "接口返回的内容不是有效的 JSON，请重试或切换接口。"
 translation_provider_returned_empty_translation = "{0}返回了空译文"
 
 # View: annotation toolbar

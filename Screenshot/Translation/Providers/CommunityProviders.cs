@@ -554,6 +554,8 @@ internal sealed class MyMemoryProvider(HttpClient http) : TranslationProvider(ht
         var url = $"{Endpoint}?q={Uri.EscapeDataString(text)}&langpair={Uri.EscapeDataString($"{source}|{target}")}";
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+            throw new TranslationProviderException(Strings.provider_community_mymemory_free_quota_exhausted.CurrentValue);
         using var document = await HttpHelpers.ReadJsonAsync(response, cancellationToken).ConfigureAwait(false);
         var root = document.RootElement;
         var quota = HttpHelpers.Element(root, "quotaFinished");

@@ -12,7 +12,9 @@
             <div class="tr-provider-group">
                 <text class="tr-field-label">@Strings.view_translate_panel_view_axaml_translation_provider.CurrentValue</text>
                 <div class="tr-provider-combo"><ComboBox ItemsSource="@_providerNames" SelectedIndex="@_providerIndex" Disabled="@(_providers.Count == 0)" SelectedIndexChanged="OnProviderSelected" /></div>
-                <AwAUI.UI.Button Class="tr-icon-btn tr-close-btn" AriaLabel="@Strings.view_translate_panel_view_axaml_close.CurrentValue" OnClick="OnCloseClick"><text class="tr-glyph">&#xE711;</text></AwAUI.UI.Button>
+                <AwAUI.Controls.ToolTip Content="@Strings.view_translate_panel_view_axaml_close.CurrentValue">
+                    <AwAUI.UI.Button Class="tr-icon-btn tr-close-btn" AriaLabel="@Strings.view_translate_panel_view_axaml_close.CurrentValue" OnClick="OnCloseClick"><text class="tr-glyph">&#xE711;</text></AwAUI.UI.Button>
+                </AwAUI.Controls.ToolTip>
             </div>
         </div>
 
@@ -24,7 +26,7 @@
                     <div class="tr-preview-box">
                         @if (_previewImage is not null) { <AwAUI.UI.Image Class="tr-preview-image" Source="@_previewImage" Alt="@_imageName" /> }
                         @if (_imageOverlayVisible) { <text class="tr-image-overlay">@_imageOverlayText</text> }
-                        @if (_ocrBusy) { <text class="tr-ocr-busy">识别中…</text> }
+                        @if (_ocrBusy) { <text class="tr-ocr-busy">@Strings.view_ocr_panel_layout_recognizing.CurrentValue</text> }
                     </div>
                     <text class="tr-image-meta">@_imageSize</text>
                     <div class="tr-model-row">
@@ -42,7 +44,7 @@
                         <text class="@DirectionClass">@DirectionText</text>
                         <text class="@CharCountClass">@_charCountText</text>
                     </div>
-                    <AwAUI.UI.TextArea @ref="_inputRef" Class="tr-input" Value="@_inputText" Placeholder="@_inputPlaceholder" OnInput="OnInputChanged" />
+                    <AwAUI.UI.TextArea @ref="_inputRef" Class="tr-input" AriaLabel="@Strings.view_translate_panel_view_axaml_source.CurrentValue" Value="@_inputText" Placeholder="@_inputPlaceholder" OnInput="OnInputChanged" />
                 </div>
                 <div class="tr-divider"></div>
                 <div class="tr-target-pane">
@@ -50,7 +52,9 @@
                         <text class="tr-section-title is-accent">@Strings.view_translate_panel_view_axaml_translation.CurrentValue</text>
                         <div class="tr-lang-combo"><ComboBox ItemsSource="@_targetLabels" SelectedIndex="@_targetIndex" SelectedIndexChanged="OnTargetSelected" /></div>
                         <div class="tr-head-spacer"></div>
-                        <AwAUI.UI.Button Class="tr-retry-btn" Disabled="@(!_retryEnabled)" AriaLabel="@Strings.view_translate_panel_view_axaml_retry.CurrentValue" OnClick="OnRetryClick"><text class="tr-glyph">&#xE72C;</text></AwAUI.UI.Button>
+                        <AwAUI.Controls.ToolTip Content="@Strings.view_translate_panel_view_axaml_retry.CurrentValue">
+                            <AwAUI.UI.Button Class="tr-retry-btn" Disabled="@(!_retryEnabled)" AriaLabel="@Strings.view_translate_panel_view_axaml_retry.CurrentValue" OnClick="OnRetryClick"><text class="tr-glyph">&#xE72C;</text></AwAUI.UI.Button>
+                        </AwAUI.Controls.ToolTip>
                     </div>
                     <div class="tr-result-scroll">
                         @if (_resultVisible)
@@ -68,8 +72,10 @@
 
         <div class="tr-footer">
             <text class="@StatusClass">@_statusText</text>
-            <AwAUI.UI.Button Class="tr-icon-btn tr-paste-btn" Disabled="@(!_canCopyPaste)" AriaLabel="@Strings.view_translate_panel_view_axaml_paste_current_window.CurrentValue" OnClick="OnPasteClick"><text class="tr-icon-glyph">&#xE77F;</text></AwAUI.UI.Button>
-            <AwAUI.UI.Button Class="tr-btn-accent tr-copy-btn" Disabled="@(!_canCopyPaste)" AriaLabel="@Strings.view_translate_panel_view_axaml_copy_translation.CurrentValue" OnClick="OnCopyClick"><text class="tr-copy-glyph">&#xE8C8;</text></AwAUI.UI.Button>
+            <AwAUI.Controls.ToolTip Content="@Strings.view_translate_panel_view_axaml_paste_current_window.CurrentValue">
+                <AwAUI.UI.Button Class="tr-icon-btn tr-paste-btn" Disabled="@(!_canCopyPaste)" AriaLabel="@Strings.view_translate_panel_view_axaml_paste_current_window.CurrentValue" OnClick="OnPasteClick"><text class="tr-icon-glyph">&#xE77F;</text></AwAUI.UI.Button>
+            </AwAUI.Controls.ToolTip>
+            <AwAUI.UI.Button Class="tr-btn-accent tr-copy-btn" Disabled="@(!_canCopyPaste)" AriaLabel="@Strings.view_translate_panel_view_axaml_copy_translation.CurrentValue" OnClick="OnCopyClick"><text class="tr-copy-glyph">&#xE8C8;</text><text class="tr-copy-text">@Strings.view_translate_panel_view_axaml_copy_translation.CurrentValue</text></AwAUI.UI.Button>
         </div>
     </div>
 
@@ -79,7 +85,13 @@
             <div class="md-card">
                 <text class="md-title">@_modelDialog.DialogTitle</text>
                 @if (_modelDialog.MessageVisible) { <text class="md-message">@_modelDialog.DialogMessage</text> }
-                @if (_modelDialog.ProgressVisible) { <div class="md-progress-row"><text class="md-percent">@_modelDialog.PercentText</text></div> }
+                @if (_modelDialog.ProgressVisible)
+                {
+                    <div class="md-progress-row">
+                        <AwAUI.UI.DrawingSurface Class="md-progress-bar" Draw="_modelDialog.DrawProgress" />
+                        <text class="md-percent">@_modelDialog.PercentText</text>
+                    </div>
+                }
                 <div class="md-actions">
                     <AwAUI.UI.Button Class="md-btn md-cancel-btn" Disabled="@(!_modelDialog.CancelEnabled)" OnClick="OnModelCancelClick"><text class="md-btn-text">@Strings.view_annotation_toolbar_cancel.CurrentValue</text></AwAUI.UI.Button>
                     @if (_modelDialog.ConfirmVisible) { <AwAUI.UI.Button Class="md-btn md-btn-accent md-confirm-btn" OnClick="OnModelConfirmClick"><text class="md-btn-text">@_modelDialog.ConfirmText</text></AwAUI.UI.Button> }

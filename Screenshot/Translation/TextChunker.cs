@@ -12,68 +12,55 @@ internal static class TextChunker
     public static async Task<string> TranslateAsync(
         string text,
         int maxChars,
-        Func<string, CancellationToken, Task<string>> translate,
+        int maxSegments,
+        Func<IReadOnlyList<string>, CancellationToken, Task<string[]>> translate,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return text;
-        }
-
-        var limit = Math.Max(64, maxChars);
-        if (!text.Contains('\n') && !text.Contains('\r') && text.Length <= limit)
-        {
-            return await TranslateSegmentAsync(text, translate, cancellationToken).ConfigureAwait(false);
-        }
-
         var output = new StringBuilder(text.Length + 16);
+        var batch = new List<string>();
+        var offsets = new List<int>();
+        var chars = 0;
+        var copied = 0;
+
+        // 只发送正文。按原文位置回填译文，保留空行、缩进和混合换行符。
+        async Task FlushAsync()
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var results = await translate(batch, cancellationToken).ConfigureAwait(false);
+            for (var i = 0; i < batch.Count; i++)
+            {
+                output.Append(text, copied, offsets[i] - copied).Append(results[i]);
+                copied = offsets[i] + batch[i].Length;
+            }
+            batch.Clear();
+            offsets.Clear();
+            chars = 0;
+        }
+
+        var position = 0;
         foreach (var (line, lineBreak) in SplitLines(text))
         {
-            if (line.Length == 0)
+            foreach (var chunk in SplitLine(line, maxChars))
             {
-                output.Append(lineBreak);
-                continue;
-            }
-
-            if (string.IsNullOrWhiteSpace(line))
-            {
-                output.Append(line).Append(lineBreak);
-                continue;
-            }
-
-            foreach (var chunk in SplitLine(line, limit))
-            {
-                if (string.IsNullOrWhiteSpace(chunk))
+                var content = chunk.Trim();
+                if (content.Length > 0 && content.EnumerateRunes().Any(Rune.IsLetter))
                 {
-                    output.Append(chunk);
-                    continue;
+                    if (batch.Count > 0 && (batch.Count >= maxSegments || chars + 1 + content.Length > maxChars))
+                    {
+                        await FlushAsync().ConfigureAwait(false);
+                    }
+
+                    offsets.Add(position + chunk.IndexOf(content, StringComparison.Ordinal));
+                    chars += content.Length + (batch.Count == 0 ? 0 : 1);
+                    batch.Add(content);
                 }
-
-                output.Append(await TranslateSegmentAsync(chunk, translate, cancellationToken).ConfigureAwait(false));
+                position += chunk.Length;
             }
-
-            output.Append(lineBreak);
+            position += lineBreak.Length;
         }
 
-        return output.ToString();
-    }
-
-    private static async Task<string> TranslateSegmentAsync(
-        string segment,
-        Func<string, CancellationToken, Task<string>> translate,
-        CancellationToken cancellationToken)
-    {
-        var content = segment.Trim();
-        if (content.Length == 0)
-        {
-            return segment;
-        }
-
-        var prefixLength = segment.IndexOf(content, StringComparison.Ordinal);
-        var prefix = segment[..prefixLength];
-        var suffix = segment[(prefixLength + content.Length)..];
-        var translated = await translate(content, cancellationToken).ConfigureAwait(false);
-        return prefix + translated + suffix;
+        if (batch.Count > 0) await FlushAsync().ConfigureAwait(false);
+        return output.Append(text, copied, text.Length - copied).ToString();
     }
 
     private static IEnumerable<(string Line, string LineBreak)> SplitLines(string text)

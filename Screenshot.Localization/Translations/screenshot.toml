@@ -130,7 +130,7 @@ translation_provider_returned_empty_translation_retry_switch = "The provider ret
 translation_request_timed_out_retry_switch_providers = "The request timed out; retry or switch providers."
 
 # translation provider
-translation_provider_response_not_valid_json = "Response is not valid JSON: {0}"
+translation_provider_response_not_valid_json = "The provider returned invalid JSON. Retry or switch providers."
 translation_provider_returned_empty_translation = "{0} returned an empty translation"
 
 # View: annotation toolbar

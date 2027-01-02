@@ -175,6 +175,9 @@ async Task RunAsync()
     await tl2.DisposeAsync();
     Pass("TranslatePanelLayout handles search text updates and disposes cleanly");
 
+    await TranslationChecks.RunAsync(new ProbeLayoutContext(context, "translate"), engine);
+    Pass("Translation directions, batching, cancellation and provider responses");
+
     // 8. TextInputView DOM confirm/cancel and keyboard.
     using (var tiHost = new AwaProbeHost(420, 140, dark: true))
     {

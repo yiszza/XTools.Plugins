@@ -17,11 +17,11 @@ internal static class LanguageDetector
         '萬', '與', '從', '兒', '兩', '內', '無', '開', '實', '現', '發', '經', '給', '買', '賣', '聽', '寫', '讀', '話',
         '誰', '嗎', '幾', '種', '頭', '風', '飛', '魚', '鳥', '馬', '龍', '歲', '醫', '藥', '電', '腦', '網', '線', '機',
         '場', '區', '園', '華', '麗', '豐', '農', '產', '業', '務', '員', '師', '傳', '統', '藝', '術', '樂', '劇', '隊',
-        '賽', '運', '動', '練', '習', '題', '試', '驗', '證', '據', '錯', '誤', '譯', '詞', '句', '頁', '標', '準', '確',
-        '認', '識', '記', '憶', '論', '評', '討', '設', '計', '劃', '畫', '圖', '檔', '案', '資', '訊', '軟', '硬', '系',
-        '應', '該', '將', '軍', '戰', '爭', '勝', '負', '貴', '價', '錢', '銀', '鐵', '鋼', '陽', '陰', '雲', '雷', '雪',
-        '霧', '韓', '歐', '亞', '際', '歡', '迎', '謝', '請', '幫', '助', '當', '雖', '畢', '終', '於', '結', '果', '愛',
-        '誰', '裡', '著', '於', '與', '為', '這', '那', '嗎', '呢', '吧', '啊', '喔', '哦', '嗎', '無', '還', '只', '讓',
+        '賽', '運', '動', '練', '習', '題', '試', '驗', '證', '據', '錯', '誤', '譯', '詞', '頁', '標', '準', '確',
+        '認', '識', '記', '憶', '論', '評', '討', '設', '計', '劃', '畫', '圖', '檔', '資', '訊', '軟',
+        '應', '該', '將', '軍', '戰', '爭', '勝', '負', '貴', '價', '錢', '銀', '鐵', '鋼', '陽', '陰', '雲',
+        '霧', '韓', '歐', '亞', '際', '歡', '謝', '請', '幫', '當', '雖', '畢', '終', '於', '結', '愛',
+        '裡', '著',
     ];
 
     private static readonly HashSet<char> SimplifiedOnly =
@@ -31,25 +31,25 @@ internal static class LanguageDetector
         '万', '与', '从', '儿', '两', '内', '无', '开', '实', '现', '发', '经', '给', '买', '卖', '听', '写', '读', '话',
         '谁', '吗', '几', '种', '头', '风', '飞', '鱼', '鸟', '马', '龙', '岁', '医', '药', '电', '脑', '网', '线', '机',
         '场', '区', '园', '华', '丽', '丰', '农', '产', '业', '务', '员', '师', '传', '统', '艺', '术', '乐', '剧', '队',
-        '赛', '运', '动', '练', '习', '题', '试', '验', '证', '据', '错', '误', '译', '词', '句', '页', '标', '准', '确',
-        '认', '识', '记', '忆', '论', '评', '讨', '设', '计', '划', '画', '图', '档', '案', '资', '讯', '软', '硬', '系',
-        '应', '该', '将', '军', '战', '争', '胜', '负', '贵', '价', '钱', '银', '铁', '钢', '阳', '阴', '云', '雷', '雪',
-        '雾', '韩', '欧', '亚', '际', '欢', '迎', '谢', '请', '帮', '助', '当', '虽', '毕', '终', '于', '结', '果', '爱',
-        '里', '着', '于', '与', '为', '这', '那', '吗', '呢', '吧', '啊', '只',
+        '赛', '运', '动', '练', '习', '题', '试', '验', '证', '据', '错', '误', '译', '词', '页', '标', '准', '确',
+        '认', '识', '记', '忆', '论', '评', '讨', '设', '计', '划', '画', '图', '档', '资', '讯', '软',
+        '应', '该', '将', '军', '战', '争', '胜', '负', '贵', '价', '钱', '银', '铁', '钢', '阳', '阴', '云',
+        '雾', '韩', '欧', '亚', '际', '欢', '谢', '请', '帮', '当', '虽', '毕', '终', '于', '结', '爱',
+        '里', '着',
     ];
 
     private static readonly (string Code, string[] Words)[] LatinLanguages =
     [
-        ("en", ["the", "of", "to", "and", "a", "in", "is", "that", "it", "for", "you", "was", "on", "are", "with", "as",
+        ("en", ["hello", "world", "yes", "no", "the", "of", "to", "and", "a", "in", "is", "that", "it", "for", "you", "was", "on", "are", "with", "as",
             "this", "be", "have", "or", "by", "from", "at", "an", "not", "but", "they", "we", "he", "she", "his", "her",
             "will", "would", "can", "if", "when", "what", "which", "who", "how", "all", "their", "has", "had", "been", "i"]),
-        ("es", ["el", "la", "los", "las", "de", "que", "y", "en", "es", "un", "una", "por", "para", "con", "no", "se",
+        ("es", ["hola", "gracias", "el", "la", "los", "las", "de", "que", "y", "en", "es", "un", "una", "por", "para", "con", "no", "se",
             "del", "al", "como", "pero", "sus", "lo", "este", "esta", "entre", "cuando", "muy", "sin", "sobre", "también",
             "hay", "donde", "desde", "todo", "yo", "él", "ella", "eso", "qué", "más", "nos", "hasta"]),
-        ("fr", ["le", "la", "les", "de", "des", "du", "un", "une", "et", "est", "en", "que", "qui", "dans", "pour", "pas",
+        ("fr", ["bonjour", "merci", "le", "la", "les", "de", "des", "du", "un", "une", "et", "est", "en", "que", "qui", "dans", "pour", "pas",
             "sur", "au", "aux", "avec", "ce", "cette", "il", "elle", "ne", "se", "plus", "par", "son", "sa", "ses", "mais",
             "ou", "comme", "ont", "être", "vous", "nous", "je", "tu", "sont", "été", "leur", "leurs"]),
-        ("de", ["der", "die", "das", "und", "ist", "nicht", "ein", "eine", "den", "dem", "des", "ich", "du", "er", "sie",
+        ("de", ["hallo", "danke", "der", "die", "das", "und", "ist", "nicht", "ein", "eine", "den", "dem", "des", "ich", "du", "er", "sie",
             "es", "wir", "ihr", "mit", "von", "zu", "auf", "für", "sich", "im", "war", "wie", "aber", "oder", "auch", "nach",
             "bei", "aus", "um", "werden", "wird", "sind", "haben", "wenn", "noch", "nur"]),
         ("pt", ["o", "a", "os", "as", "de", "que", "e", "do", "da", "dos", "das", "em", "um", "uma", "para", "com", "não",
@@ -114,7 +114,7 @@ internal static class LanguageDetector
             {
                 hiragana++;
             }
-            else if (value is >= 0x30A0 and <= 0x30FF or >= 0x31F0 and <= 0x31FF)
+            else if (value is >= 0x30A1 and <= 0x30FA or >= 0x31F0 and <= 0x31FF or >= 0xFF66 and <= 0xFF9D)
             {
                 katakana++;
             }
@@ -152,57 +152,55 @@ internal static class LanguageDetector
             }
         }
 
-        if (hiragana + katakana > 0)
+        // OCR 常混有其他文字体系的单个字符，避免用一个字符覆盖整段正文。
+        var kana = hiragana + katakana;
+        var dominant = new[] { han, kana, hangul, cyrillic, arabic, thai, hebrew, greek, devanagari }.Max();
+        if (dominant == 0 || dominant * 3 < latin)
+        {
+            return DetectLatin(text);
+        }
+
+        if (kana > 0 && (kana == dominant || han == dominant && kana * 5 >= han))
         {
             return "ja";
         }
 
-        if (hangul > 0)
+        if (hangul == dominant)
         {
             return "ko";
         }
 
-        if (han > 0 && han >= latin * 0.8)
+        if (han == dominant)
         {
             return traditional > simplified ? LanguageCatalog.TraditionalChinese : LanguageCatalog.SimplifiedChinese;
         }
 
-        if (cyrillic > 0)
+        if (cyrillic == dominant)
         {
             return text.Any(static c => c is 'і' or 'ї' or 'є' or 'ґ' or 'І' or 'Ї' or 'Є' or 'Ґ') ? "uk" : "ru";
         }
 
-        if (arabic > 0)
+        if (arabic == dominant)
         {
             return "ar";
         }
 
-        if (thai > 0)
+        if (thai == dominant)
         {
             return "th";
         }
 
-        if (hebrew > 0)
+        if (hebrew == dominant)
         {
             return "he";
         }
 
-        if (greek > 0)
+        if (greek == dominant)
         {
             return "el";
         }
 
-        if (devanagari > 0)
-        {
-            return "hi";
-        }
-
-        if (han > 0 && han * 3 >= (latin + cyrillic))
-        {
-            return traditional > simplified ? LanguageCatalog.TraditionalChinese : LanguageCatalog.SimplifiedChinese;
-        }
-
-        return DetectLatin(text);
+        return "hi";
     }
 
     private static string DetectLatin(string text)

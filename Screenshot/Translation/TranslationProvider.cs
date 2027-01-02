@@ -5,10 +5,10 @@ using System.Text.Json;
 
 namespace Screenshot.Translation;
 
-/// <summary>翻译线路请求失败（业务或协议错误），消息会展示给用户并用于冷却判定。</summary>
+/// <summary>翻译接口请求失败（业务或协议错误），消息会展示给用户。</summary>
 internal sealed class TranslationProviderException(string message) : Exception(message);
 
-/// <summary>整池翻译失败：所有尝试过的线路都失败，或排队等待超时。</summary>
+/// <summary>翻译输入、接口选择或超时错误。</summary>
 internal sealed class TranslationException(string message) : Exception(message);
 
 /// <summary>单条免密钥线路的协议适配器基类。</summary>
@@ -26,6 +26,7 @@ internal abstract class TranslationProvider(HttpClient http)
 
     /// <summary>单次请求的字符预算。</summary>
     public virtual int MaxChars => 1000;
+    protected virtual int MaxSegments => 1;
 
     /// <summary>
     /// 是否支持该语言方向。<paramref name="from"/> 是用户选择的源语言（可能是 auto），
@@ -40,8 +41,26 @@ internal abstract class TranslationProvider(HttpClient http)
         => TextChunker.TranslateAsync(
             text,
             MaxChars,
-            (chunk, token) => TranslateAsync(chunk, from, effectiveFrom, to, token),
+            MaxSegments,
+            async (chunks, token) =>
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                timeout.CancelAfter(TimeSpan.FromSeconds(20));
+                return await TranslateBatchAsync(chunks, from, effectiveFrom, to, timeout.Token).ConfigureAwait(false);
+            },
             cancellationToken);
+
+    protected virtual async Task<string[]> TranslateBatchAsync(
+        IReadOnlyList<string> chunks, string from, string effectiveFrom, string to, CancellationToken cancellationToken)
+    {
+        var results = new string[chunks.Count];
+        for (var i = 0; i < chunks.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            results[i] = await TranslateAsync(chunks[i], from, effectiveFrom, to, cancellationToken).ConfigureAwait(false);
+        }
+        return results;
+    }
 }
 
 /// <summary>HTTP 与 JSON 小工具。</summary>
@@ -78,14 +97,13 @@ internal static class HttpHelpers
     {
         using (response)
         {
-            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                var snippet = body.Length > 120 ? body[..120] : body;
-                throw new TranslationProviderException($"HTTP {(int)response.StatusCode} {snippet}".Trim());
+                // 错误页可能包含原文，不要把响应正文写进状态栏或日志。
+                throw new TranslationProviderException($"HTTP {(int)response.StatusCode} ({response.StatusCode})");
             }
 
-            return body;
+            return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -98,8 +116,7 @@ internal static class HttpHelpers
         }
         catch (JsonException)
         {
-            var snippet = body.Length > 80 ? body[..80] : body;
-            throw new TranslationProviderException(string.Format(Strings.translation_provider_response_not_valid_json.CurrentValue, snippet));
+            throw new TranslationProviderException(Strings.translation_provider_response_not_valid_json.CurrentValue);
         }
     }
 

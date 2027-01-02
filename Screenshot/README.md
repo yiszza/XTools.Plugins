@@ -53,6 +53,7 @@ Changes save automatically. The default target language takes effect the next ti
 - The OCR panel and capture result window show editable text with copy and paste actions.
 - `translate` accepts typed text directly. For an image or image file, it runs local OCR first and then translates the recognized text.
 - The built-in translation pool includes 20 keyless providers and 20 languages, plus automatic source/target detection and selection.
+- An automatic target uses your regional language when supported. For example, a Chinese locale translates other languages into Chinese and Chinese into English. An English locale translates English into Simplified Chinese. You can select both languages manually for short or mixed-language text.
 - Only enabled providers are used. After a failed request, retry or switch to another enabled provider; text is not silently forwarded to the rest of the providers.
 
 ## Privacy and data

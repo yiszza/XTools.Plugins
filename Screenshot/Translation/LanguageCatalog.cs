@@ -50,16 +50,17 @@ internal static class LanguageCatalog
 
     public static string AutoTarget(string source, System.Globalization.CultureInfo locale)
     {
-        if (Primary(source) != English)
-            return English;
-
         var local = Normalize(locale.Name);
-        if (local.StartsWith("zh-hant-", StringComparison.Ordinal))
-            return TraditionalChinese;
-        if (Primary(local) == "zh")
-            return local == TraditionalChinese ? TraditionalChinese : SimplifiedChinese;
-
-        return IsAuto(local) ? English : Primary(local);
+        var preferred = Primary(local) switch
+        {
+            "zh" => local == TraditionalChinese || local.StartsWith("zh-hant-", StringComparison.Ordinal)
+                ? TraditionalChinese : SimplifiedChinese,
+            var code when TargetOptions.Any(option => option.Code == code && code != Auto) => code,
+            _ => English,
+        };
+        // 外语优先译成本地语言。本地语言译成英语，英语环境下英译中。
+        if (Primary(source) != Primary(preferred)) return preferred;
+        return preferred == English ? SimplifiedChinese : English;
     }
 
     /// <summary>供提示文案使用的简短中文语言名。</summary>

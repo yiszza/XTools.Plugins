@@ -1,5 +1,4 @@
 using Screenshot.Services;
-using System.Globalization;
 using XTools.Contracts;
 using AwAUI.Platform;
 using AwAUI.UI;
@@ -21,7 +20,7 @@ public partial class TranslatePanelView : Component
     private readonly ModelDialogState _modelDialog = new();
     private readonly Ref<Element> _inputRef = new();
     private CancellationTokenSource? _workCts, _ocrCts;
-    private int _ocrGeneration;
+    private int _ocrGeneration, _translationGeneration;
     private bool _disposed, _searchHadText, _hasResult, _ocrStatusIsError, _statusError;
     private string _resultText = string.Empty, _ocrStatus = string.Empty, _detectedDirection = string.Empty;
     private OcrSource? _imageSource;
@@ -194,7 +193,12 @@ public partial class TranslatePanelView : Component
 
     private void OnRootKeyDown(KeyEvent e)
     {
-        if (e.Key == "Enter" && (e.Modifiers & KeyModifiers.Control) != 0 && !string.IsNullOrWhiteSpace(_inputText))
+        if (_modelDialog.Visible)
+        {
+            OnModelDialogKeyDown(e);
+            return;
+        }
+        if (e.Key == "Enter" && !e.IsComposing && (e.Modifiers & KeyModifiers.Control) != 0 && !string.IsNullOrWhiteSpace(_inputText))
         {
             e.PreventDefault(); e.StopPropagation(); ScheduleTranslate(0);
         }
@@ -310,13 +314,11 @@ public partial class TranslatePanelView : Component
         if (text.Length > TranslationPool.MaxInputLength) { ApplyError(string.Format(Strings.translation_text_too_long_characters_most_characters.CurrentValue, text.Length, TranslationPool.MaxInputLength)); return; }
         if (_providers.Count == 0 || _providerIndex < 0 || _providerIndex >= _providers.Count) { ShowIdle(); return; }
         var provider = _providers[_providerIndex];
+        var generation = _translationGeneration;
 
         var requestedSource = LanguageCatalog.SourceOptions[Math.Clamp(_sourceIndex, 0, LanguageCatalog.SourceOptions.Count - 1)].Code;
         var requestedTargetOption = LanguageCatalog.TargetOptions[Math.Clamp(_targetIndex, 0, LanguageCatalog.TargetOptions.Count - 1)].Code;
-        var detected = LanguageCatalog.IsAuto(requestedSource) ? LanguageDetector.Detect(text) : requestedSource;
-        var target = requestedTargetOption == LanguageCatalog.Auto ? LanguageCatalog.AutoTarget(detected, CultureInfo.CurrentCulture) : requestedTargetOption;
-        _detectedDirection = (LanguageCatalog.IsAuto(requestedSource) || requestedTargetOption == LanguageCatalog.Auto)
-            ? string.Format(Strings.view_translate_panel_view_axaml_detected.CurrentValue, LanguageCatalog.LabelOf(detected)) : string.Empty;
+        _detectedDirection = string.Empty;
 
         _statusError = false; _hasResult = false; _canCopyPaste = false; _resultVisible = false;
         _resultPlaceholder = Strings.view_translate_panel_view_axaml_translating.CurrentValue;
@@ -325,14 +327,14 @@ public partial class TranslatePanelView : Component
 
         try
         {
-            var outcome = await pool.TranslateAsync(text, requestedSource, target, provider, token).ConfigureAwait(false);
-            if (!token.IsCancellationRequested) Post(() => { if (!token.IsCancellationRequested) ApplyOutcome(outcome, requestedSource, requestedTargetOption); });
+            var outcome = await pool.TranslateAsync(text, requestedSource, requestedTargetOption, provider, token).ConfigureAwait(false);
+            Post(() => { if (generation == _translationGeneration && !token.IsCancellationRequested) ApplyOutcome(outcome, requestedSource, requestedTargetOption); });
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _log?.Warn($"翻译失败：{ex.Message}");
-            if (!token.IsCancellationRequested) Post(() => { if (!token.IsCancellationRequested) ApplyError(ex.Message); });
+            _log?.Warn($"翻译失败（{provider.Id}）：{ex.Message}");
+            Post(() => { if (generation == _translationGeneration && !token.IsCancellationRequested) ApplyError(ex.Message); });
         }
     }
 
@@ -385,7 +387,7 @@ public partial class TranslatePanelView : Component
     private void OnModelConfirmClick(PointerEvent e) => _modelDialog.Confirm();
     private void OnModelDialogKeyDown(KeyEvent e) { if (e.Key == "Escape") { e.PreventDefault(); e.StopPropagation(); _modelDialog.Cancel(); } }
 
-    private void CancelWork() { var cts = _workCts; _workCts = null; try { cts?.Cancel(); } catch (ObjectDisposedException) { } }
+    private void CancelWork() { _translationGeneration++; var cts = _workCts; _workCts = null; try { cts?.Cancel(); } catch (ObjectDisposedException) { } }
     private void CancelOcr() { var cts = _ocrCts; _ocrCts = null; try { cts?.Cancel(); } catch (ObjectDisposedException) { } }
     private void Post(Action action) => _context?.Dispatcher.Post(() => { if (!_disposed) action(); });
     private void RequestRender() { if (!_disposed) RefreshRequested?.Invoke(); }
