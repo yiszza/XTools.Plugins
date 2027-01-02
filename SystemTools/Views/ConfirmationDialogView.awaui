@@ -1,5 +1,6 @@
 <AwAUI.UI.Div class="st-confirm-root" OnKeyDownCapture="OnDialogKeyDown">
     <div class="st-confirm-header">
+        <div class="st-confirm-icon"><text class="st-confirm-glyph">&#xE7BA;</text></div>
         <text class="st-confirm-title">@Title</text>
         <AwAUI.UI.Button Class="st-confirm-close" AriaLabel="@CancelText" OnClick="OnCancelClick">
             <text class="st-confirm-close-glyph">&#xE8BB;</text>
@@ -34,6 +35,6 @@
     private void OnDialogKeyDown(KeyEvent e)
     {
         if (e.Key == "Escape") { e.PreventDefault(); Decide(false); HostWindow?.Close(); }
-        else if (e.Key == "Enter") { e.PreventDefault(); Decide(true); HostWindow?.Close(); }
+        else if (e.Key == "Enter" && e.Target is not Element { IsFocusable: true }) { e.PreventDefault(); Decide(true); HostWindow?.Close(); }
     }
 }

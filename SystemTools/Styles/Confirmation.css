@@ -1,14 +1,19 @@
 /* System Tools confirmation dialog — AwAUI classes. */
 .st-confirm-root { width: 100%; height: 100%; box-sizing: border-box; padding: 18px 20px 16px; background-color: var(--xt-card); color: var(--xt-ink); display: flex; flex-direction: column; gap: 14px; font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif; font-size: 14px; }
 .st-confirm-header { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
-.st-confirm-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; color: var(--xt-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-confirm-title { flex: 1; min-width: 0; font-size: 18px; font-weight: 600; color: var(--xt-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-confirm-close { width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 6px; background-color: transparent; color: var(--xt-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .st-confirm-close:hover { background-color: var(--xt-subtle-fill); color: var(--xt-ink); }
 .st-confirm-close-glyph { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 12px; }
-.st-confirm-message { flex: 1; min-height: 0; font-size: 14px; line-height: 21px; color: var(--xt-ink); white-space: normal; overflow-y: auto; }
+.st-confirm-message { flex: 1; min-height: 0; font-size: 14px; line-height: 21px; color: var(--xt-secondary); white-space: normal; overflow-y: auto; }
 .st-confirm-actions { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px; flex-shrink: 0; }
-.st-confirm-btn { height: 32px; min-height: 32px; padding: 4px 14px; border-radius: 6px; border: 1px solid var(--xt-line); background-color: var(--xt-card); color: var(--xt-ink); font-size: 13px; cursor: pointer; box-sizing: border-box; }
+.st-confirm-btn { min-width: 88px; height: 34px; min-height: 34px; padding: 4px 14px; border-radius: 6px; border: 1px solid var(--xt-line); background-color: var(--xt-card); color: var(--xt-ink); font-size: 13px; cursor: pointer; box-sizing: border-box; }
 .st-confirm-btn:hover { background-color: var(--xt-subtle-fill); }
 .st-confirm-btn.is-primary { background-color: var(--xt-accent); border-color: var(--xt-accent); color: var(--xt-accent-text); }
 .st-confirm-btn.is-primary:hover { background-color: var(--xt-accent-hover); border-color: var(--xt-accent-hover); }
 .st-confirm-btn-text { font-size: 13px; color: inherit; white-space: nowrap; }
+.st-confirm-icon { width: 32px; height: 32px; border-radius: 8px; background-color: var(--xt-warning-soft); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.st-confirm-glyph { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 17px; color: var(--xt-warning); }
+
+.st-confirm-close:focus-visible,
+.st-confirm-btn:focus-visible { outline: 2px solid var(--xt-accent-ink); outline-offset: 1px; }
