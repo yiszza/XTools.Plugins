@@ -119,24 +119,37 @@ static async Task RunAsync(string package, string root)
 // Keep references to handlers, layouts and DOM elements out of the caller's GC assertions.
 static async Task ExerciseAsync(PluginManager manager, string id, bool dark)
 {
+    void SavePreview(AwaProbeHost host, string name)
+    {
+        var directory = Environment.GetEnvironmentVariable("XTOOLS_PREVIEW_DIR");
+        if (!string.IsNullOrWhiteSpace(directory))
+            host.SaveScreenshot(Path.Combine(directory, $"{id}-{name}-{(dark ? "dark" : "light")}.png"));
+    }
+
     if (manager.GetPluginInfo(id)!.HasSettings || id == "screenshot")
     {
         await using var settings = manager.GetSettingsPage(id) ?? throw new InvalidOperationException("Settings page null");
         using var host = new AwaProbeHost(1040, 860, dark);
         CheckFirstFrame(settings, "settings");
         host.MountLayout(settings);
+        SavePreview(host, "settings");
         if (id == "screenshot") TestAssert.That(host.OneOrNull("sp-root") != null, "Settings DOM missing");
     }
 
     foreach (var entry in manager.Commands.Where(c => c.PluginId == id && c.ReturnType == CommandReturnType.Ui))
     {
-        var context = new ProbeLayoutContext(entry.PluginContext!, entry.CommandId);
+        using var host = new AwaProbeHost(980, 560, dark);
+        var context = new ProbeLayoutContext(entry.PluginContext!, entry.CommandId) { ThemeRoot = host.Host.Root.RootElement };
         await using var layout = manager.CreateLayout(entry, context, LauncherInput.FromText(id == "bookmarks" ? "bmgr" : ""))
             ?? throw new InvalidOperationException($"Null layout: {entry.Key}");
-        using var host = new AwaProbeHost(980, 560, dark);
         CheckFirstFrame(layout, entry.Key);
         host.MountLayout(layout);
         TestAssert.That(host.One("probe-layout-slot").Children.Any(), $"Empty DOM for {entry.Key}");
+        if (id == "iconpacks-gallery" && entry.CommandId == "gallery")
+        {
+            var pager = host.One("ipg-pager").GetBoundingClientRect();
+            TestAssert.That(pager.Height > 0 && pager.Y + pager.Height <= 560, "Gallery pager clipped at 560px");
+        }
         if (id == "screenshot")
         {
             var selector = entry.CommandId == "recognize" ? "ocr-root" : "tr-root";
@@ -144,6 +157,7 @@ static async Task ExerciseAsync(PluginManager manager, string id, bool dark)
         }
         layout.OnSearchTextChanged("");
         host.PumpFrames();
+        SavePreview(host, entry.CommandId);
         context.Cancel();
         Console.WriteLine($"PASS {entry.Key} ({(dark ? "dark" : "light")})");
     }

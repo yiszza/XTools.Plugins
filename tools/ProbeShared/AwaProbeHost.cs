@@ -127,6 +127,11 @@ internal sealed class AwaProbeHost : IDisposable
             ["--xt-surface"] = dark ? "#202020" : "#f3f3f3",
             ["--xt-well"] = dark ? "#333333" : "#f3f3f3",
             ["--xt-control"] = dark ? "#383838" : "#ffffff",
+            ["--xt-success"] = dark ? "#6ccb5f" : "#0f7b0f",
+            ["--xt-warning"] = dark ? "#fce100" : "#9d5d00",
+            ["--xt-warning-soft"] = dark ? "#433822" : "#fff4ce",
+            ["--xt-error"] = dark ? "#ff99a4" : "#c42b1c",
+            ["--xt-error-soft"] = dark ? "#472b30" : "#fde7e9",
             ["--xt-ink"] = dark ? "#ffffff" : "#1a1a1a",
             ["--xt-secondary"] = dark ? "#bdbdbd" : "#5f5f5f",
             ["--xt-tertiary"] = dark ? "#9a9a9a" : "#8a8a8a",
@@ -134,6 +139,8 @@ internal sealed class AwaProbeHost : IDisposable
             ["--xt-divider"] = dark ? "#3a3a3a" : "#ebebeb",
             ["--xt-subtle-fill"] = dark ? "#ffffff14" : "#0000000d",
             ["--xt-accent"] = "#0067C0",
+            ["--xt-accent-hover"] = "#0059a8",
+            ["--xt-seg-hover"] = dark ? "#28516d" : "#bfe2fa",
             ["--xt-accent-text"] = "#ffffff",
             ["--xt-accent-soft"] = dark ? "#1b3444" : "#d6e8f7",
             ["--xt-accent-ink"] = dark ? "#7fd5ff" : "#005a9c",
@@ -286,6 +293,8 @@ internal sealed class ProbeLayoutContext : ILayoutContext
     public string CommandId { get; }
     public CancellationToken CancellationToken => _cts.Token;
     public IUiDispatcher Dispatcher => Plugin.Dispatcher;
+    public Element? ThemeRoot { get; init; }
+    public string ResolveThemeColor(string token, string fallback) => ThemeRoot?.GetStyleOverride(token) ?? fallback;
     public CommandAction? ClosedWith { get; private set; }
     public void Close(CommandAction action) => ClosedWith = action;
     public void Cancel() { try { _cts.Cancel(); } catch { } }

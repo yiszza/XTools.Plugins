@@ -16,6 +16,8 @@ This repository contains the plugin library for [XTools](https://github.com/yisz
 pwsh -NoProfile -File .\tools\test-plugins.ps1
 ```
 
+设置环境变量 `XTOOLS_PREVIEW_DIR` 为本地目录后，宿主探针还会导出各界面命令和设置页的深浅色 PNG 预览。
+
 脚本在 `.tmp/acceptance-<id>/` 中生成 Release 包和日志，不写入商店。每个包都通过宿主的 `PluginManager` 检查命令注册、界面挂载、禁用、启用、重载、同版本重装、卸载和程序集回收。脚本还会执行各插件的交互测试与 SystemTools 单元测试。取色测试会短暂显示覆盖窗口。
 
 - 加上 `-LiveDiagnostics` 可查询本机 PulseIndex 服务和显示器亮度。需已安装 PulseIndex。索引插件会尝试启动已有服务，验收时先等待索引就绪，超时记为失败。此选项不会写入亮度。
