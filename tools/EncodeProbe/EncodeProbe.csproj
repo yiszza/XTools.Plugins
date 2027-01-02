@@ -9,11 +9,10 @@
     <AssemblyName>EncodeProbe</AssemblyName>
     <PlatformTarget>x64</PlatformTarget>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <XToolsContractsProject Condition="'$(XToolsContractsProject)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../XTools/src/XTools.Contracts/XTools.Contracts.csproj'))</XToolsContractsProject>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Encode\Encode.csproj" />
-    <ProjectReference Include="$(XToolsContractsProject)" />
+    <PackageReference Include="XTools.Contracts" Version="$(XToolsContractsVersion)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="AwAUI.Headless" Version="0.3.25" />

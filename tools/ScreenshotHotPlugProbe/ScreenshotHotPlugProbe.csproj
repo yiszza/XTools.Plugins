@@ -11,7 +11,6 @@
   <ItemGroup>
     <Compile Include="..\ProbeShared\AwaProbeHost.cs" />
     <ProjectReference Include="..\..\..\XTools\src\XTools.Core\XTools.Core.csproj" />
-    <ProjectReference Include="..\..\..\XTools\src\XTools.Contracts\XTools.Contracts.csproj" />
     <PackageReference Include="AwAUI.Headless" Version="0.3.25" />
     <PackageReference Include="AwAUI.Render" Version="0.3.25" />
     <PackageReference Include="AwAUI.Controls" Version="0.3.25" />

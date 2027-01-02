@@ -4,7 +4,9 @@ This repository contains the plugin library for [XTools](https://github.com/yisz
 
 ## AwAUI 实验分支
 
-在 Windows x64 上使用 .NET 11 SDK 和 PowerShell 7。将宿主仓库放在同级的 `XTools` 目录，并切换到 `experiment/awaui`。本分支使用 XTools.Contracts 2.0.0 和 AwAUI 0.3.25。契约和布局示例见同级宿主仓库的 `xtools-plugins-dev.md`。
+在 Windows x64 上使用 .NET 11 SDK 和 PowerShell 7。本分支通过 NuGet 包引用 XTools.Contracts 2.0.0，界面依赖 AwAUI 0.3.25；构建插件本身不再需要宿主源码。契约和布局示例见同级宿主仓库的 `xtools-plugins-dev.md`。
+
+运行本地验收前，将宿主仓库放在同级的 `XTools` 目录并切换到 `experiment/awaui`；宿主探针会引用该仓库中的 XTools.Core。
 
 图标库依赖 IconPacks 源码。优先使用同级 `IconPacks/src/IconPacks.Tags/IconPacks.Tags.csproj`，也可以通过环境变量 `IconPacksTagsProject` 指定该项目的绝对路径。
 

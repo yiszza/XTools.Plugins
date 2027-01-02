@@ -14,7 +14,7 @@
   <!-- 直接编译插件的 Services 源码：探针与插件跑的是同一份枚举 / 解析 / DDC 代码。 -->
   <!-- Compiles the plugin's Services sources directly so the probe exercises the same enumeration, parsing and DDC code as the plugin. -->
   <ItemGroup>
-    <ProjectReference Include="..\..\..\XTools\src\XTools.Contracts\XTools.Contracts.csproj" />
+    <PackageReference Include="XTools.Contracts" Version="$(XToolsContractsVersion)" />
     <!-- Services 源码现在通过 Echoes 本地化类库取文案，探针需要同一份本地化程序集。 -->
     <ProjectReference Include="..\..\PowerDisplay.Localization\PowerDisplay.Localization.csproj" />
   </ItemGroup>

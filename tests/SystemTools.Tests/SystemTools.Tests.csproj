@@ -10,11 +10,10 @@
     <RootNamespace>SystemTools.Tests</RootNamespace>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <XToolsContractsProject Condition="'$(XToolsContractsProject)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../XTools/src/XTools.Contracts/XTools.Contracts.csproj'))</XToolsContractsProject>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\SystemTools\SystemTools.csproj" />
-    <ProjectReference Include="$(XToolsContractsProject)" />
+    <PackageReference Include="XTools.Contracts" Version="$(XToolsContractsVersion)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

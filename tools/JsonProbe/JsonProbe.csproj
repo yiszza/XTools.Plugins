@@ -11,11 +11,10 @@
     <IsPackable>false</IsPackable>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <XToolsContractsProject Condition="'$(XToolsContractsProject)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../XTools/src/XTools.Contracts/XTools.Contracts.csproj'))</XToolsContractsProject>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Json\Json.csproj" />
-    <ProjectReference Include="$(XToolsContractsProject)" />
+    <PackageReference Include="XTools.Contracts" Version="$(XToolsContractsVersion)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="AwAUI.Headless" Version="0.3.25" />

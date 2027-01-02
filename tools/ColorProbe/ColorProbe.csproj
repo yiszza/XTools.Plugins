@@ -9,11 +9,10 @@
     <RootNamespace>ColorProbe</RootNamespace>
     <AssemblyName>ColorProbe</AssemblyName>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <XToolsContractsProject Condition="'$(XToolsContractsProject)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../XTools/src/XTools.Contracts/XTools.Contracts.csproj'))</XToolsContractsProject>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Color\Color.csproj" />
-    <ProjectReference Include="$(XToolsContractsProject)" />
+    <PackageReference Include="XTools.Contracts" Version="$(XToolsContractsVersion)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="AwAUI.Headless" Version="0.3.25" />

@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup>
+    <XToolsContractsVersion Condition="'$(XToolsContractsVersion)' == ''">2.0.0</XToolsContractsVersion>
+  </PropertyGroup>
+</Project>

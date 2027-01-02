@@ -8,12 +8,11 @@
     <LangVersion>preview</LangVersion>
     <IsPackable>false</IsPackable>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <XToolsContractsProject Condition="'$(XToolsContractsProject)' == ''">$(MSBuildThisFileDirectory)..\..\XTools\src\XTools.Contracts\XTools.Contracts.csproj</XToolsContractsProject>
     <AwAUIVersion Condition="'$(AwAUIVersion)' == ''">0.3.25</AwAUIVersion>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="$(XToolsContractsProject)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="XTools.Contracts" Version="$(XToolsContractsVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
     <ProjectReference Include="..\$(MSBuildProjectName).Localization\$(MSBuildProjectName).Localization.csproj" />
     <PackageReference Include="Echoes" Version="0.5.0" ExcludeAssets="runtime" PrivateAssets="all" />
     <None Update="plugin.json;icon.svg;icons/**/*.svg;README.md;README.zh.md" CopyToOutputDirectory="PreserveNewest" />
@@ -29,7 +28,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)PluginLayout.cs" Link="Shared\PluginLayout.cs" />
   </ItemGroup>
 
-  <!-- The host also copies its native pinyin library through the Contracts project. -->
+  <!-- Keep host-owned contract and UI runtime files out of plugin output. -->
   <Target Name="RemoveHostSharedAssemblies" AfterTargets="Build">
     <ItemGroup>
       <HostFile Include="$(OutDir)XTools.Contracts.*;$(OutDir)xtools_pinyin_native.dll" />
